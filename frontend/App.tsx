@@ -1,28 +1,24 @@
 import React from 'react';
-import { SafeAreaView, Text, useColorScheme, StyleSheet } from 'react-native';
-import { Colors } from 'react-native/Libraries/NewAppScreen';
+import { SafeAreaView, StyleSheet, StatusBar, Platform } from 'react-native';
+import PhoneSignupScreen from './src/screens/auth/PhoneSignupScreen';
 
 function App(): React.JSX.Element {
-  const isDarkMode = useColorScheme() === 'dark';
-
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: isDarkMode ? Colors.black : Colors.white }]}>
-      <Text style={[styles.text, { color: isDarkMode ? Colors.white : Colors.black }]}>
-        Hello, world!  
-      </Text>
+    <SafeAreaView style={styles.container}>
+      <StatusBar
+        barStyle="dark-content"
+        backgroundColor="#FFFFFF"
+      />
+      <PhoneSignupScreen />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,               
-    justifyContent: 'center', 
-    alignItems: 'center',    
-  },
-  text: {
-    fontSize: 24,
-    fontWeight: '600',
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
   },
 });
 
