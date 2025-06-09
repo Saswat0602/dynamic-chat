@@ -37,7 +37,7 @@ export class UserService {
 
     const hashedPassword = await bcrypt.hash(password, 10);
     const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
-    const otpExpiresAt = new Date(Date.now() + 15 * 60 * 1000);
+    const otpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
     const user = await this.prisma.user.create({
       data: {

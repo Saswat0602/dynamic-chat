@@ -7,16 +7,17 @@ services:
       - "5050:3000"
     depends_on:
       - db
+      - redis
     environment:
       DATABASE_URL: postgres://postgres:postgres@db:5432/mydb
       JWT_SECRET: ${JWT_SECRET}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
-      JWT_EXPIRES_IN: 15m
-      JWT_REFRESH_EXPIRES_IN: 7d
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
     volumes:
       - .:/app
-      - /app/node_modules  # prevent overwriting node_modules from host
-    command: npm run start:dev  # use dev mode with hot-reload (ts-node-dev or similar)
+      - /app/node_modules
+    command: npm run start:dev
 
   db:
     image: postgres:15
@@ -29,6 +30,12 @@ services:
       - pgdata:/var/lib/postgresql/data
     ports:
       - "5432:5432"
+
+  redis:
+    image: redis:7
+    restart: always
+    ports:
+      - "6379:6379"
 
   adminer:
     image: adminer
