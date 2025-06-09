@@ -1,9 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider = "prisma-client-js"
   output   = "../generated/prisma"
@@ -13,8 +7,6 @@ datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
-
-
 
 model User {
   id             Int       @id @default(autoincrement())
@@ -28,6 +20,112 @@ model User {
   resetExpiresAt DateTime?
   fcmToken       String?
   profilePicture String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  // Relations
+  messages       Message[]
+  participants   ConversationParticipant[]
+  reactions      MessageReaction[]
+  readStatuses   MessageReadStatus[]
+
+  // Calls
+  callLogsMade   CallLog[] @relation("CallerCallLogs")
+  callLogsReceived CallLog[] @relation("ReceiverCallLogs")
+}
+
+model Conversation {
+  id          Int       @id @default(autoincrement())
+  name        String?
+  isGroup     Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Relations
+  messages     Message[]
+  participants ConversationParticipant[]
+  callLogs     CallLog[]
+}
+
+model ConversationParticipant {
+  id              Int       @id @default(autoincrement())
+  userId          Int
+  conversationId  Int
+  joinedAt        DateTime  @default(now())
+
+  user            User       @relation(fields: [userId], references: [id])
+  conversation    Conversation @relation(fields: [conversationId], references: [id])
+
+  @@unique([userId, conversationId])
+}
+
+model Message {
+  id             Int       @id @default(autoincrement())
+  conversationId Int
+  senderId       Int
+  content        String?
+  type           MessageType @default(TEXT) // TEXT, IMAGE, AUDIO, VIDEO, FILE, VOICE_NOTE
+  mediaUrl       String?
+  thumbnailUrl   String?
+  isDeleted      Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+
+  // Relations
+  conversation   Conversation @relation(fields: [conversationId], references: [id])
+  sender         User         @relation(fields: [senderId], references: [id])
+  reactions      MessageReaction[]
+  readStatus     MessageReadStatus[]
+}
+
+model MessageReadStatus {
+  id        Int      @id @default(autoincrement())
+  messageId Int
+  userId    Int
+  isRead    Boolean  @default(false)
+  readAt    DateTime?
+
+  message   Message  @relation(fields: [messageId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@unique([messageId, userId])
+}
+
+model MessageReaction {
+  id        Int      @id @default(autoincrement())
+  messageId Int
+  userId    Int
+  emoji     String
+
+  message   Message  @relation(fields: [messageId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model CallLog {
+  id             Int       @id @default(autoincrement())
+  conversationId Int?
+  callerId       Int
+  receiverId     Int
+  callType       CallType  // AUDIO, VIDEO
+  startedAt      DateTime  @default(now())
+  endedAt        DateTime?
+  duration       Int?      // Duration in seconds
+
+  // Relations
+  conversation   Conversation? @relation(fields: [conversationId], references: [id])
+  caller         User          @relation("CallerCallLogs", fields: [callerId], references: [id])
+  receiver       User          @relation("ReceiverCallLogs", fields: [receiverId], references: [id])
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  AUDIO
+  VIDEO
+  FILE
+  VOICE_NOTE
+}
+
+enum CallType {
+  AUDIO
+  VIDEO
 }
