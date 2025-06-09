@@ -1,0 +1,28 @@
+# base image
+FROM node:18
+
+# install postgresql-client (for pg_isready)
+RUN apt-get update && apt-get install -y postgresql-client
+
+# install ts-node-dev globally
+RUN npm install -g ts-node-dev
+
+# set working directory
+WORKDIR /app
+
+# install dependencies
+COPY package*.json ./
+RUN npm install
+
+# copy wait-for script and make it executable
+COPY scripts/wait-for.sh ./wait-for.sh
+RUN chmod +x wait-for.sh
+
+# copy everything else
+COPY . .
+
+# generate prisma client only
+RUN npx prisma generate
+
+# start app with hot-reload
+CMD ["./wait-for.sh", "db", "ts-node-dev", "--respawn", "--transpile-only", "src/main.ts"]
