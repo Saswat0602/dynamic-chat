@@ -7,8 +7,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../utils/prisma.service';
 import * as bcrypt from 'bcrypt';
-import { Role } from '@prisma/client';
-import { randomUUID } from 'crypto';
+import { v4 as uuidv4 } from 'uuid';
 import { MailerService } from '../mailer/mailer.service';
 
 @Injectable()
@@ -22,17 +21,18 @@ export class UserService {
     email: string;
     password: string;
     name: string;
-    role?: Role;
-    secretKey?: string;
   }) {
-    const { email, password, name, role = Role.REGULAR, secretKey } = data;
+    const { email, password, name } = data;
 
     if (!password) {
       throw new BadRequestException('Password is required');
     }
 
-    if (role === Role.SUPERADMIN && secretKey !== process.env.SUPER_ADMIN_SECRET) {
-      throw new ForbiddenException('Invalid secret key for super admin');
+    const existingUser = await this.prisma.user.findUnique({
+      where: { email },
+    });
+    if (existingUser) {
+      throw new BadRequestException('Email already exists');
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
@@ -44,7 +44,6 @@ export class UserService {
         email,
         password: hashedPassword,
         name,
-        role,
         isActive: false,
         otpCode,
         otpExpiresAt,
@@ -65,7 +64,6 @@ export class UserService {
     if (!isMatch) throw new UnauthorizedException('Invalid credentials');
   
     if (!user.isActive) {
-      // Generate new OTP
       const newOtp = Math.floor(100000 + Math.random() * 900000).toString();
       const newExpiry = new Date(Date.now() + 15 * 60 * 1000);
   
@@ -115,7 +113,7 @@ export class UserService {
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user) throw new NotFoundException('User not found');
 
-    const resetToken = randomUUID();
+    const resetToken = uuidv4();
     const resetExpiresAt = new Date(Date.now() + 30 * 60 * 1000);
 
     await this.prisma.user.update({

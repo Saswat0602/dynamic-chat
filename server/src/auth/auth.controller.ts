@@ -14,7 +14,6 @@ import { JwtService } from '@nestjs/jwt';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
 import { UserService } from '../user/user.service';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
-import { Role } from '@prisma/client';
 
 @Controller('auth')
 export class AuthController {
@@ -25,16 +24,12 @@ export class AuthController {
   ) {}
 
   @Post('register')
-  async register(@Body() body: { email: string; password: string; name: string; role?: string; secretKey?: string }) {
+  async register(@Body() body: { email: string; password: string; name: string; }) {
     try {
-      const role = body.role ? (Role[body.role.toUpperCase() as keyof typeof Role] ?? Role.REGULAR) : Role.REGULAR;
-  
       const user = await this.userService.createUserWithOTP({
         email: body.email,
         password: body.password,
         name: body.name,
-        role,
-        secretKey: body.secretKey,
       });
   
       return { message: 'OTP sent to your email', userId: user.id };
