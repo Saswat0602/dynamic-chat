@@ -19,7 +19,7 @@ const AppNavigator = () => (
                 component={require('../screens/Home').default}
                 options={{ headerShown: false }}
             />
-  \
+  
 
         </Stack.Navigator>
     </NavigationContainer>
