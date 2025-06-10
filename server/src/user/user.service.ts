@@ -113,41 +113,42 @@ export class UserService {
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user) throw new NotFoundException('User not found');
 
-    const resetToken = uuidv4();
-    const resetExpiresAt = new Date(Date.now() + 30 * 60 * 1000);
+    const resetOtpCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const resetOtpExpiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes expiry
 
     await this.prisma.user.update({
       where: { email },
       data: {
-        resetToken,
-        resetExpiresAt,
+        resetOtpCode,
+        resetOtpExpiresAt,
       },
     });
 
-    await this.mailService.sendResetToken(email, resetToken);
+    await this.mailService.sendResetOTPEmail(email, resetOtpCode);
 
     return true;
   }
 
-  async resetPassword(token: string, newPassword: string) {
+  async resetPassword(email: string, otp: string, newPassword: string) {
     const user = await this.prisma.user.findFirst({
       where: {
-        resetToken: token,
-        resetExpiresAt: {
+        email,
+        resetOtpCode: otp,
+        resetOtpExpiresAt: {
           gt: new Date(),
         },
       },
     });
 
-    if (!user) throw new UnauthorizedException('Invalid or expired token');
+    if (!user) throw new UnauthorizedException('Invalid or expired OTP');
 
     const hashed = await bcrypt.hash(newPassword, 10);
     return this.prisma.user.update({
       where: { id: user.id },
       data: {
         password: hashed,
-        resetToken: null,
-        resetExpiresAt: null,
+        resetOtpCode: null,
+        resetOtpExpiresAt: null,
       },
     });
   }
