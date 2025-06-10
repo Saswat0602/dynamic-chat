@@ -1,6 +1,18 @@
 import React from 'react';
 import { SafeAreaView, StyleSheet, StatusBar, Platform } from 'react-native';
+import { PaperProvider, MD3LightTheme } from 'react-native-paper';
 import PhoneSignupScreen from './src/screens/auth/PhoneSignupScreen';
+import { Provider } from 'react-redux';
+import store from './src/redux/store';
+import { GlobalProvider } from './src/context/GlobalContext';
+
+const theme = {
+  ...MD3LightTheme,
+  colors: {
+    ...MD3LightTheme.colors,
+    primary: '#6200EE', 
+  },
+};
 
 function App(): React.JSX.Element {
   return (
@@ -9,7 +21,13 @@ function App(): React.JSX.Element {
         barStyle="dark-content"
         backgroundColor="#FFFFFF"
       />
-      <PhoneSignupScreen />
+      <PaperProvider theme={theme}>
+        <Provider store={store}>
+          <GlobalProvider>
+            <PhoneSignupScreen />
+          </GlobalProvider>
+        </Provider>
+      </PaperProvider>
     </SafeAreaView>
   );
 }
