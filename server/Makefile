@@ -18,11 +18,23 @@ logs:
 	docker compose -p $(PROJECT) logs -f
 
 # Prisma commands (runs inside the backend container)
+generate:
+	docker compose -p $(PROJECT) exec backend npx prisma generate
+
 migrate:
 	docker compose -p $(PROJECT) exec backend npx prisma migrate dev --name init
 
-generate:
-	docker compose -p $(PROJECT) exec backend npx prisma generate
+migrate-reset:
+	docker compose -p $(PROJECT) exec backend npx prisma migrate reset --force
+
+migrate-deploy:
+	docker compose -p $(PROJECT) exec backend npx prisma migrate deploy
+
+migrate-status:
+	docker compose -p $(PROJECT) exec backend npx prisma migrate status
+
+migrate-dev:
+	docker compose -p $(PROJECT) exec backend npx prisma migrate dev
 
 studio:
 	docker compose -p $(PROJECT) exec backend npx prisma studio
