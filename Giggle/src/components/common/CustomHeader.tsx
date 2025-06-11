@@ -9,6 +9,7 @@ import {
   Platform,
 } from 'react-native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import { useTheme } from '../../utils/themeHelper';
 
 interface CustomHeaderProps {
   screenName: string;
@@ -33,16 +34,7 @@ const CustomHeader: React.FC<CustomHeaderProps> = ({
   rightActions = 'default',
   customRightActions,
 }) => {
-  const isDark = useColorScheme() === 'dark';
-
-  const colors = {
-    primary: '#075E54',
-    primaryDark: '#128C7E',
-    surface: isDark ? '#1F2C34' : '#FFFFFF',
-    onSurface: isDark ? '#E1E7E4' : '#000000',
-    onSurfaceVariant: isDark ? '#8A9A9D' : '#667781',
-    shadow: isDark ? '#000000' : '#00000020',
-  };
+  const theme = useTheme();
 
   const getGreeting = (): string => {
     const hour = new Date().getHours();
@@ -65,14 +57,14 @@ const CustomHeader: React.FC<CustomHeaderProps> = ({
               onPress={onSearchPress}
               activeOpacity={0.7}
             >
-              <MaterialIcons name="search" size={24} color={colors.onSurface} />
+              <MaterialIcons name="search" size={24} color={theme.onSurface} />
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.actionButton}
               onPress={onMorePress}
               activeOpacity={0.7}
             >
-              <MaterialIcons name="more-vert" size={24} color={colors.onSurface} />
+              <MaterialIcons name="more-vert" size={24} color={theme.onSurface} />
             </TouchableOpacity>
           </View>
         );
@@ -85,14 +77,14 @@ const CustomHeader: React.FC<CustomHeaderProps> = ({
               onPress={onSettingsPress}
               activeOpacity={0.7}
             >
-              <MaterialIcons name="settings" size={24} color={colors.onSurface} />
+              <MaterialIcons name="settings" size={24} color={theme.onSurface} />
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.actionButton}
               onPress={onMorePress}
               activeOpacity={0.7}
             >
-              <MaterialIcons name="more-vert" size={24} color={colors.onSurface} />
+              <MaterialIcons name="more-vert" size={24} color={theme.onSurface} />
             </TouchableOpacity>
           </View>
         );
@@ -105,21 +97,21 @@ const CustomHeader: React.FC<CustomHeaderProps> = ({
               onPress={onSearchPress}
               activeOpacity={0.7}
             >
-              <MaterialIcons name="search" size={24} color={colors.onSurface} />
+              <MaterialIcons name="search" size={24} color={theme.onSurface} />
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.actionButton}
               onPress={onSettingsPress}
               activeOpacity={0.7}
             >
-              <MaterialIcons name="settings" size={24} color={colors.onSurface} />
+              <MaterialIcons name="settings" size={24} color={theme.onSurface} />
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.actionButton}
               onPress={onMorePress}
               activeOpacity={0.7}
             >
-              <MaterialIcons name="more-vert" size={24} color={colors.onSurface} />
+              <MaterialIcons name="more-vert" size={24} color={theme.onSurface} />
             </TouchableOpacity>
           </View>
         );
@@ -128,8 +120,8 @@ const CustomHeader: React.FC<CustomHeaderProps> = ({
 
   return (
     <>
-      <View style={[styles.container, { backgroundColor: colors.surface }]}>
-        <View style={[styles.shadow, { shadowColor: colors.shadow }]} />
+      <View style={[styles.container, { backgroundColor: theme.surface }]}>
+        <View style={[styles.shadow, { shadowColor: theme.onSurface }]} />
         <View style={styles.content}>
           <View style={styles.leftSection}>
             {showBackButton && (
@@ -141,20 +133,20 @@ const CustomHeader: React.FC<CustomHeaderProps> = ({
                 <MaterialIcons
                   name="arrow-back"
                   size={24}
-                  color={colors.onSurface}
+                  color={theme.onSurface}
                 />
               </TouchableOpacity>
             )}
             
             <View style={styles.titleContainer}>
-              <Text style={[styles.greeting, { color: colors.onSurfaceVariant }]}>
+              <Text style={[styles.greeting, { color: theme.onSurfaceVariant }]}>
                 {getGreeting()}
               </Text>
-              <Text style={[styles.screenName, { color: colors.onSurface }]}>
+              <Text style={[styles.screenName, { color: theme.onSurface }]}>
                 {screenName}
               </Text>
               {subtitle && (
-                <Text style={[styles.subtitle, { color: colors.onSurfaceVariant }]}>
+                <Text style={[styles.subtitle, { color: theme.onSurfaceVariant }]}>
                   {subtitle}
                 </Text>
               )}

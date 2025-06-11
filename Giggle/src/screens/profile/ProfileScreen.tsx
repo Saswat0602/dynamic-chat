@@ -10,12 +10,13 @@ import {
   Modal,
   Alert,
   StatusBar,
+  useColorScheme,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation, CommonActions } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RootStackParamList } from '../../navigation/Appnavigator';
-import { styles } from './ProffileScreen.style';
+import { useProfileStyles } from './ProffileScreen.style';
 import { PROFILE_COLORS } from '../../utils/themeHelper';
 import CustomHeader from '../../components/common/CustomHeader';
 
@@ -33,6 +34,8 @@ interface UserProfile {
 
 const ProfileScreen = () => {
   const navigation = useNavigation<ProfileScreenNavigationProp>();
+  const styles = useProfileStyles();
+  const colorScheme = useColorScheme();
   const [userProfile, setUserProfile] = useState<UserProfile>({
     name: 'John Doe',
     email: 'john.doe@example.com',
