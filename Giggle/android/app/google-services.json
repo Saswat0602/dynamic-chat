@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "578902786797",
+    "project_id": "giggle-1b0b0",
+    "storage_bucket": "giggle-1b0b0.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:578902786797:android:8e3c2b33b52df5b92ec2e4",
+        "android_client_info": {
+          "package_name": "com.giggle"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBm2PRFSby42qL-bwaw891cV42kehRR0u0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
