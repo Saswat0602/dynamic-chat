@@ -8,36 +8,6 @@ export const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: PROFILE_COLORS.background,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: PROFILE_COLORS.primary,
-    paddingBottom: 16,
-    paddingHorizontal: 16,
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-  },
-  backButton: {
-    padding: 8,
-    marginRight: 8,
-  },
-  backButtonText: {
-    color: PROFILE_COLORS.onPrimary,
-    fontSize: 24,
-    fontWeight: '400',
-  },
-  headerTitle: {
-    color: PROFILE_COLORS.onPrimary,
-    fontSize: 20,
-    fontWeight: '500',
-    flex: 1,
-  },
-  headerRight: {
-    width: 40,
-  },
   scrollView: {
     flex: 1,
   },

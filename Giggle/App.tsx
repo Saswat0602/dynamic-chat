@@ -10,31 +10,37 @@ const theme = {
   ...MD3LightTheme,
   colors: {
     ...MD3LightTheme.colors,
-    primary: '#6200EE', 
+    primary: '#6200EE',
   },
 };
 
 function App(): React.JSX.Element {
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
       <StatusBar
         barStyle="dark-content"
+        backgroundColor="transparent"
+        animated={true}
+        hidden={false}
+        showHideTransition="fade"
+        networkActivityIndicatorVisible={true}
         translucent={Platform.OS === 'android'}
       />
       <PaperProvider theme={theme}>
         <Provider store={store}>
           <GlobalProvider>
-            <AppNavigator/>
+            <AppNavigator />
           </GlobalProvider>
         </Provider>
       </PaperProvider>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
   },
 });
 

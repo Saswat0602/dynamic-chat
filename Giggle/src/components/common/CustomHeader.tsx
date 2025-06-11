@@ -35,7 +35,6 @@ const CustomHeader: React.FC<CustomHeaderProps> = ({
 }) => {
   const isDark = useColorScheme() === 'dark';
 
-  // WhatsApp-like color scheme
   const colors = {
     primary: '#075E54',
     primaryDark: '#128C7E',
@@ -129,17 +128,9 @@ const CustomHeader: React.FC<CustomHeaderProps> = ({
 
   return (
     <>
-      <StatusBar
-        backgroundColor={colors.primary}
-        barStyle={isDark ? 'light-content' : 'dark-content'}
-        translucent={false}
-      />
       <View style={[styles.container, { backgroundColor: colors.surface }]}>
-        {/* Shadow/Elevation */}
         <View style={[styles.shadow, { shadowColor: colors.shadow }]} />
-        
         <View style={styles.content}>
-          {/* Left Section */}
           <View style={styles.leftSection}>
             {showBackButton && (
               <TouchableOpacity
