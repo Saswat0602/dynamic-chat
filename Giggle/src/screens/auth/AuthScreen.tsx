@@ -126,7 +126,10 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
               {renderInput('password', '••••••••', 'Password', 'default', true)}
 
               {!isSignUp && (
-                <TouchableOpacity style={styles.forgotPassword}>
+                <TouchableOpacity 
+                  style={styles.forgotPassword}
+                  onPress={() => navigation.navigate('ForgotPassword')}
+                >
                   <Text style={[styles.forgotPasswordText, { color: theme.primary }]}>
                     Forgot Password?
                   </Text>

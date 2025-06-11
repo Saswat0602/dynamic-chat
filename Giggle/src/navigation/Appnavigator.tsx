@@ -8,6 +8,7 @@ import { Text } from 'react-native';
 import VerifyOTPScreen from '../screens/auth/VerifyOTPScreen';
 import WelcomeScreen from '../screens/WelcomeScreen';
 import AuthScreen from '../screens/auth/AuthScreen';
+import ForgotPasswordScreen from '../screens/auth/ForgotPasswordScreen';
 
 export type RootStackParamList = {
   Auth: undefined;
@@ -15,6 +16,7 @@ export type RootStackParamList = {
   dashboard: undefined;
   welcome: undefined;
   Main: undefined;
+  ForgotPassword: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -54,6 +56,7 @@ const AppNavigator = () => {
         }} component={BottomTabNavigator} />
         <Stack.Screen name="welcome" options={{ headerShown: false }} component={WelcomeScreen} />
         <Stack.Screen name="VerifyOTP" options={{ headerShown: false }} component={VerifyOTPScreen} />
+        <Stack.Screen name="ForgotPassword" options={{ headerShown: false }} component={ForgotPasswordScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

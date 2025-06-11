@@ -103,29 +103,56 @@ export const styles = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 16,
     alignItems: 'center',
-    marginBottom: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 6,
+    marginBottom: 16,
   },
   submitButtonText: {
-    fontSize: 16,
-    fontWeight: '700',
     color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '600',
   },
   toggleContainer: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 8,
   },
   toggleText: {
     fontSize: 14,
+    marginRight: 4,
   },
   toggleButton: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '600',
+  },
+  // New styles for ForgotPasswordScreen
+  otpContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 24,
+  },
+  otpInput: {
+    width: 45,
+    height: 45,
+    borderRadius: 8,
+    borderWidth: 2,
+    textAlign: 'center',
+    fontSize: 20,
+    fontWeight: '600',
+  },
+  resendContainer: {
+    alignItems: 'center',
+    marginTop: 16,
+    marginBottom: 24,
+  },
+  resendText: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  backButton: {
+    alignItems: 'center',
+    paddingVertical: 8,
+  },
+  backButtonText: {
+    fontSize: 14,
+    fontWeight: '500',
   },
 });
