@@ -1,10 +1,10 @@
 import React from 'react';
-import { SafeAreaView, StyleSheet, StatusBar, Platform } from 'react-native';
+import { SafeAreaView, StyleSheet, StatusBar, Platform, View } from 'react-native';
 import { PaperProvider, MD3LightTheme } from 'react-native-paper';
 import { Provider } from 'react-redux';
 import store from './src/redux/store';
 import { GlobalProvider } from './src/context/GlobalContext';
-import AppNavigator from './src/navigation/AppNavigator';
+import AppNavigator from './src/navigation/Appnavigator';
 
 const theme = {
   ...MD3LightTheme,
@@ -16,7 +16,7 @@ const theme = {
 
 function App(): React.JSX.Element {
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
       <StatusBar
         barStyle="dark-content"
         translucent={Platform.OS === 'android'}
@@ -28,7 +28,7 @@ function App(): React.JSX.Element {
           </GlobalProvider>
         </Provider>
       </PaperProvider>
-    </SafeAreaView>
+    </View>
   );
 }
 
