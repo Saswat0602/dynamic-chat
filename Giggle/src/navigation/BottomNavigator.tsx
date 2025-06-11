@@ -2,9 +2,10 @@ import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Text, useColorScheme, View, Animated } from 'react-native';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
-import ChatScreen from '../screens/ChatScreen';
-import ProfileScreen from '../screens/ProfileScreen';
-import HomeScreen from '../screens/HomeScreen';
+import ChatScreen from '../screens/dashboard/ChatScreen';
+import ProfileScreen from '../screens/profile/ProfileScreen';
+import CallLogScreen from '../screens/callLog/CallLogScreen';
+
 
 const Tab = createBottomTabNavigator();
 
@@ -139,7 +140,7 @@ const BottomTabNavigator = () => {
         };
       }}
     >
-      <Tab.Screen name="Home" component={HomeScreen} />
+      <Tab.Screen name="Home" component={CallLogScreen} />
       <Tab.Screen name="Calls" component={ChatScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
