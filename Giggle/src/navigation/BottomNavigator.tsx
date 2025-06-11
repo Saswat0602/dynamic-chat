@@ -1,15 +1,16 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Text, useColorScheme, View, Animated } from 'react-native';
+import { Text, View, Animated } from 'react-native';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import ChatScreen from '../screens/dashboard/ChatScreen';
 import ProfileScreen from '../screens/profile/ProfileScreen';
 import CallLogScreen from '../screens/callLog/CallLogScreen';
-
+import { useTheme } from '../utils/themeHelper';
 
 const Tab = createBottomTabNavigator();
 
 const AnimatedTabIcon = ({ focused, iconName, label, size = 20 }: any) => {
+  const theme = useTheme();
   const scaleValue = React.useRef(new Animated.Value(focused ? 1 : 0.8)).current;
   const opacityValue = React.useRef(new Animated.Value(focused ? 1 : 0.6)).current;
 
@@ -45,25 +46,30 @@ const AnimatedTabIcon = ({ focused, iconName, label, size = 20 }: any) => {
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: '#FFFFFF',
+            backgroundColor: theme.primary,
             borderRadius: 20,
             width: 120,
             height: 40,
             paddingHorizontal: 12,
             paddingVertical: 8,
+            shadowColor: theme.shadow,
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.25,
+            shadowRadius: 3.84,
+            elevation: 5,
           }}
         >
           <FontAwesome
             name={iconName}
             size={size}
-            color="#000000"
+            color={theme.onPrimary}
             style={{ marginRight: 6 }}
           />
           <Text
             style={{
-              color: '#000000',
+              color: theme.onPrimary,
               fontSize: 14,
-              fontWeight: '500',
+              fontWeight: '600',
             }}
           >
             {label}
@@ -77,9 +83,16 @@ const AnimatedTabIcon = ({ focused, iconName, label, size = 20 }: any) => {
             alignItems: 'center',
             justifyContent: 'center',
             height: 40,
+            width: 40,
+            borderRadius: 20,
+            backgroundColor: theme.surfaceVariant,
           }}
         >
-          <FontAwesome name={iconName} size={size} color="#FFFFFF" />
+          <FontAwesome 
+            name={iconName} 
+            size={size} 
+            color={theme.onSurfaceVariant} 
+          />
         </Animated.View>
       )}
     </View>
@@ -87,7 +100,7 @@ const AnimatedTabIcon = ({ focused, iconName, label, size = 20 }: any) => {
 };
 
 const BottomTabNavigator = () => {
-  const isDark = useColorScheme() === 'dark';
+  const theme = useTheme();
 
   return (
     <Tab.Navigator
@@ -97,15 +110,15 @@ const BottomTabNavigator = () => {
 
         switch (route.name) {
           case 'Chats':
-            iconName = 'comment'; // Chat icon
+            iconName = 'comment';
             label = 'Chat';
             break;
           case 'Calls':
-            iconName = 'phone'; // Call icon
+            iconName = 'phone';
             label = 'Calls';
             break;
           case 'Profile':
-            iconName = 'user'; // Profile icon
+            iconName = 'user';
             label = 'Profile';
             break;
         }
@@ -120,10 +133,11 @@ const BottomTabNavigator = () => {
             />
           ),
           tabBarStyle: {
-            backgroundColor: '#1A2639',
+            backgroundColor: theme.surface,
             height: 70,
-            borderTopWidth: 0,
-            shadowColor: '#000',
+            borderTopWidth: 1,
+            borderTopColor: theme.outline,
+            shadowColor: theme.shadow,
             shadowOffset: { width: 0, height: -2 },
             shadowOpacity: 0.1,
             shadowRadius: 8,

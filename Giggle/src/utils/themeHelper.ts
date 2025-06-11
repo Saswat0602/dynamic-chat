@@ -1,27 +1,79 @@
 import { useColorScheme } from 'react-native';
 
 export const LIGHT_THEME = {
+  // Primary colors
   primary: '#007AFF',
+  primaryDark: '#0056B3',
+  secondary: '#5856D6',
+  
+  // Background colors
   background: '#F2F2F7',
   surface: '#FFFFFF',
   surfaceVariant: '#F2F2F7',
+  
+  // Text colors
   onSurface: '#000000',
   onSurfaceVariant: '#666666',
+  onPrimary: '#FFFFFF',
+  
+  // Border and divider colors
   outline: '#E5E5EA',
+  border: '#E5E5EA',
+  
+  // Status colors
   error: '#FF3B30',
   success: '#34C759',
+  warning: '#FF9500',
+  
+  // Input colors
+  inputBackground: '#F2F2F7',
+  placeholder: '#8E8E93',
+  
+  // Tab bar colors
+  tabBarBackground: '#FFFFFF',
+  tabBarActive: '#007AFF',
+  tabBarInactive: '#8E8E93',
+  
+  // Shadow colors
+  shadow: 'rgba(0, 0, 0, 0.1)',
 };
 
 export const DARK_THEME = {
+  // Primary colors
   primary: '#0A84FF',
+  primaryDark: '#007AFF',
+  secondary: '#5E5CE6',
+  
+  // Background colors
   background: '#000000',
   surface: '#1C1C1E',
   surfaceVariant: '#2C2C2E',
+  
+  // Text colors
   onSurface: '#FFFFFF',
   onSurfaceVariant: '#EBEBF5',
+  onPrimary: '#FFFFFF',
+  
+  // Border and divider colors
   outline: '#38383A',
+  border: '#38383A',
+  
+  // Status colors
   error: '#FF453A',
   success: '#32D74B',
+  warning: '#FF9F0A',
+  
+  // Input colors
+  inputBackground: '#2C2C2E',
+  placeholder: '#8E8E93',
+  
+  // Tab bar colors
+  tabBarBackground: '#1C1C1E',
+  tabBarActive: '#0A84FF',
+  tabBarInactive: '#8E8E93',
+  
+  // Shadow colors
+  shadow: 'rgba(0, 0, 0, 0.3)',
 };
 
 export const useTheme = () => {

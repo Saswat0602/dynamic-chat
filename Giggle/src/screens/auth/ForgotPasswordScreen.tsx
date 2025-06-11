@@ -12,21 +12,21 @@ import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RootStackParamList } from '../../navigation/AppNavigator';
 import { styles } from './AuthScreen.style';
+import { useTheme } from '../../utils/themeHelper';
 
 type ForgotPasswordScreenNavigationProp = StackNavigationProp<RootStackParamList, 'ForgotPassword'>;
 
 const ForgotPasswordScreen = () => {
   const navigation = useNavigation<ForgotPasswordScreenNavigationProp>();
-  const [isDarkMode, setIsDarkMode] = useState(true);
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [showOtpInput, setShowOtpInput] = useState(false);
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const inputRefs = useRef<Array<TextInput | null>>([]);
+  const theme = useTheme();
 
   const handleGetOtp = async () => {
     if (email) {
-      // Here you would typically make an API call to send OTP
       setShowOtpInput(true);
     }
   };
@@ -54,7 +54,6 @@ const ForgotPasswordScreen = () => {
     const otpString = otp.join('');
     if (otpString.length === 6) {
       try {
-        // Here you would typically verify the OTP with your backend
         navigation.navigate('Auth');
       } catch (error) {
         console.error('Error verifying OTP:', error);
@@ -63,11 +62,8 @@ const ForgotPasswordScreen = () => {
   };
 
   const handleResendOtp = () => {
-    // Here you would typically make an API call to resend OTP
     setOtp(['', '', '', '', '', '']);
   };
-
-  const theme = isDarkMode ? darkTheme : lightTheme;
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
@@ -84,8 +80,8 @@ const ForgotPasswordScreen = () => {
               <View style={[styles.logoCircle, { backgroundColor: theme.primary }]}>
                 <Text style={styles.logoText}>🔑</Text>
               </View>
-              <Text style={[styles.appName, { color: theme.text }]}>Reset Password</Text>
-              <Text style={[styles.tagline, { color: theme.textSecondary }]}>
+              <Text style={[styles.appName, { color: theme.onSurface }]}>Reset Password</Text>
+              <Text style={[styles.tagline, { color: theme.onSurfaceVariant }]}>
                 {showOtpInput 
                   ? 'Enter the 6-digit code sent to your email'
                   : 'Enter your email to receive a verification code'}
@@ -93,12 +89,12 @@ const ForgotPasswordScreen = () => {
             </View>
           </View>
 
-          <View style={[styles.formContainer, { backgroundColor: theme.cardBackground }]}>
+          <View style={[styles.formContainer, { backgroundColor: theme.surface }]}>
             {!showOtpInput ? (
               <>
                 <View style={styles.form}>
                   <View style={styles.inputContainer}>
-                    <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>Email Address</Text>
+                    <Text style={[styles.inputLabel, { color: theme.onSurfaceVariant }]}>Email Address</Text>
                     <View style={[
                       styles.inputWrapper,
                       {
@@ -107,7 +103,7 @@ const ForgotPasswordScreen = () => {
                       }
                     ]}>
                       <TextInput
-                        style={[styles.input, { color: theme.text }]}
+                        style={[styles.input, { color: theme.onSurface }]}
                         placeholder="your@email.com"
                         placeholderTextColor={theme.placeholder}
                         keyboardType="email-address"
@@ -126,7 +122,7 @@ const ForgotPasswordScreen = () => {
                   onPress={handleGetOtp}
                   activeOpacity={0.9}
                 >
-                  <Text style={styles.submitButtonText}>Get OTP</Text>
+                  <Text style={[styles.submitButtonText, { color: theme.onPrimary }]}>Get OTP</Text>
                 </TouchableOpacity>
               </>
             ) : (
@@ -146,7 +142,7 @@ const ForgotPasswordScreen = () => {
                           {
                             backgroundColor: theme.inputBackground,
                             borderColor: focusedField === `otp-${index}` ? theme.primary : theme.border,
-                            color: theme.text
+                            color: theme.onSurface
                           }
                         ]}
                         maxLength={1}
@@ -166,7 +162,7 @@ const ForgotPasswordScreen = () => {
                   onPress={handleVerifyOtp}
                   activeOpacity={0.9}
                 >
-                  <Text style={styles.submitButtonText}>Verify OTP</Text>
+                  <Text style={[styles.submitButtonText, { color: theme.onPrimary }]}>Verify OTP</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
@@ -184,7 +180,7 @@ const ForgotPasswordScreen = () => {
               style={styles.backButton}
               onPress={() => navigation.goBack()}
             >
-              <Text style={[styles.backButtonText, { color: theme.textSecondary }]}>
+              <Text style={[styles.backButtonText, { color: theme.onSurfaceVariant }]}>
                 Back to Sign In
               </Text>
             </TouchableOpacity>
@@ -193,28 +189,6 @@ const ForgotPasswordScreen = () => {
       </KeyboardAvoidingView>
     </View>
   );
-};
-
-const lightTheme = {
-  background: '#f8f9fa',
-  cardBackground: '#ffffff',
-  text: '#1a1a1a',
-  textSecondary: '#6c757d',
-  primary: '#007bff',
-  border: '#e9ecef',
-  inputBackground: '#f8f9fa',
-  placeholder: '#adb5bd',
-};
-
-const darkTheme = {
-  background: '#121212',
-  cardBackground: '#1e1e1e',
-  text: '#ffffff',
-  textSecondary: '#b3b3b3',
-  primary: '#4285f4',
-  border: '#333333',
-  inputBackground: '#2a2a2a',
-  placeholder: '#666666',
 };
 
 export default ForgotPasswordScreen; 

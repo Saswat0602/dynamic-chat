@@ -12,6 +12,7 @@ import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RootStackParamList } from '../../navigation/AppNavigator';
 import { styles } from './AuthScreen.style';
+import { useTheme } from '../../utils/themeHelper';
 
 type AuthScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Auth'>;
 
@@ -20,7 +21,6 @@ interface AuthScreenProps { }
 const AuthScreen: React.FC<AuthScreenProps> = () => {
   const navigation = useNavigation<AuthScreenNavigationProp>();
   const [isSignUp, setIsSignUp] = useState(false);
-  const [isDarkMode, setIsDarkMode] = useState(true);
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
@@ -28,6 +28,7 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
     phoneNumber: '',
   });
   const [focusedField, setFocusedField] = useState<string | null>(null);
+  const theme = useTheme();
 
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({
@@ -38,8 +39,6 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
 
   const handleSubmit = async () => {
     try {
-      // Here you would typically make an API call to sign in/sign up
-      // For now, we'll just navigate to OTP screen
       navigation.navigate('VerifyOTP');
     } catch (error) {
       console.error('Error during authentication:', error);
@@ -56,8 +55,6 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
     });
   };
 
-  const theme = isDarkMode ? darkTheme : lightTheme;
-
   const renderInput = (
     field: string,
     placeholder: string,
@@ -66,7 +63,7 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
     secureTextEntry = false
   ) => (
     <View style={styles.inputContainer}>
-      <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>{label}</Text>
+      <Text style={[styles.inputLabel, { color: theme.onSurfaceVariant }]}>{label}</Text>
       <View style={[
         styles.inputWrapper,
         {
@@ -75,7 +72,7 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
         }
       ]}>
         <TextInput
-          style={[styles.input, { color: theme.text }]}
+          style={[styles.input, { color: theme.onSurface }]}
           placeholder={placeholder}
           placeholderTextColor={theme.placeholder}
           keyboardType={keyboardType}
@@ -105,16 +102,16 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
               <View style={[styles.logoCircle, { backgroundColor: theme.primary }]}>
                 <Text style={styles.logoText}>A</Text>
               </View>
-              <Text style={[styles.appName, { color: theme.text }]}>Welcome</Text>
-              <Text style={[styles.tagline, { color: theme.textSecondary }]}>
+              <Text style={[styles.appName, { color: theme.onSurface }]}>Welcome</Text>
+              <Text style={[styles.tagline, { color: theme.onSurfaceVariant }]}>
                 {isSignUp ? 'Create your account to get started' : 'Sign in to your account'}
               </Text>
             </View>
           </View>
 
-          <View style={[styles.formContainer, { backgroundColor: theme.cardBackground }]}>
+          <View style={[styles.formContainer, { backgroundColor: theme.surface }]}>
             <View style={styles.formHeader}>
-              <Text style={[styles.formTitle, { color: theme.text }]}>
+              <Text style={[styles.formTitle, { color: theme.onSurface }]}>
                 {isSignUp ? 'Sign Up' : 'Sign In'}
               </Text>
             </View>
@@ -142,13 +139,13 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
               onPress={handleSubmit}
               activeOpacity={0.9}
             >
-              <Text style={styles.submitButtonText}>
+              <Text style={[styles.submitButtonText, { color: theme.onPrimary }]}>
                 {isSignUp ? 'Create Account' : 'Sign In'}
               </Text>
             </TouchableOpacity>
 
             <View style={styles.toggleContainer}>
-              <Text style={[styles.toggleText, { color: theme.textSecondary }]}>
+              <Text style={[styles.toggleText, { color: theme.onSurfaceVariant }]}>
                 {isSignUp ? 'Already have an account?' : "Don't have an account?"}
               </Text>
               <TouchableOpacity onPress={toggleAuthMode}>
@@ -162,28 +159,6 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
       </KeyboardAvoidingView>
     </View>
   );
-};
-
-const lightTheme = {
-  background: '#f8f9fa',
-  cardBackground: '#ffffff',
-  text: '#1a1a1a',
-  textSecondary: '#6c757d',
-  primary: '#007bff',
-  border: '#e9ecef',
-  inputBackground: '#f8f9fa',
-  placeholder: '#adb5bd',
-};
-
-const darkTheme = {
-  background: '#121212',
-  cardBackground: '#1e1e1e',
-  text: '#ffffff',
-  textSecondary: '#b3b3b3',
-  primary: '#4285f4',
-  border: '#333333',
-  inputBackground: '#2a2a2a',
-  placeholder: '#666666',
 };
 
 export default AuthScreen;

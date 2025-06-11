@@ -14,6 +14,7 @@ import { useNavigation, CommonActions } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RootStackParamList } from '../../navigation/AppNavigator';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useTheme, DARK_THEME } from '../../utils/themeHelper';
 
 const { height } = Dimensions.get('window');
 
@@ -22,9 +23,9 @@ type VerifyOTPScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Ve
 const VerifyOTPScreen = () => {
   const navigation = useNavigation<VerifyOTPScreenNavigationProp>();
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
-  const [isDarkMode, setIsDarkMode] = useState(true);
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
   const inputRefs = useRef<Array<TextInput | null>>([]);
+  const theme = useTheme();
 
   const handleOtpChange = (text: string, index: number) => {
     const numericText = text.replace(/[^0-9]/g, '');
@@ -67,12 +68,11 @@ const VerifyOTPScreen = () => {
   };
 
   const isOtpComplete = otp.every(digit => digit !== '');
-  const theme = isDarkMode ? darkTheme : lightTheme;
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       <StatusBar 
-        barStyle={isDarkMode ? "light-content" : "dark-content"} 
+        barStyle={theme.background === DARK_THEME.background ? "light-content" : "dark-content"} 
         backgroundColor={theme.background} 
         translucent={false}
       />
@@ -87,16 +87,16 @@ const VerifyOTPScreen = () => {
               <View style={[styles.logoCircle, { backgroundColor: theme.primary }]}>
                 <Text style={styles.logoText}>✓</Text>
               </View>
-              <Text style={[styles.appName, { color: theme.text }]}>Verify Code</Text>
-              <Text style={[styles.tagline, { color: theme.textSecondary }]}>
+              <Text style={[styles.appName, { color: theme.onSurface }]}>Verify Code</Text>
+              <Text style={[styles.tagline, { color: theme.onSurfaceVariant }]}>
                 Enter the 6-digit verification code sent to your email
               </Text>
             </View>
           </View>
 
-          <View style={[styles.formContainer, { backgroundColor: theme.cardBackground }]}>
+          <View style={[styles.formContainer, { backgroundColor: theme.surface }]}>
             <View style={styles.formHeader}>
-              <Text style={[styles.formTitle, { color: theme.text }]}>
+              <Text style={[styles.formTitle, { color: theme.onSurface }]}>
                 Enter Verification Code
               </Text>
             </View>
@@ -117,7 +117,7 @@ const VerifyOTPScreen = () => {
                     ref={(ref) => {
                       inputRefs.current[index] = ref;
                     }}
-                    style={[styles.otpInput, { color: theme.text }]}
+                    style={[styles.otpInput, { color: theme.onSurface }]}
                     maxLength={1}
                     keyboardType="number-pad"
                     value={digit}
@@ -143,11 +143,11 @@ const VerifyOTPScreen = () => {
               activeOpacity={0.9}
               disabled={!isOtpComplete}
             >
-              <Text style={styles.submitButtonText}>Verify Code</Text>
+              <Text style={[styles.submitButtonText, { color: theme.onPrimary }]}>Verify Code</Text>
             </TouchableOpacity>
 
             <View style={styles.resendContainer}>
-              <Text style={[styles.resendText, { color: theme.textSecondary }]}>
+              <Text style={[styles.resendText, { color: theme.onSurfaceVariant }]}>
                 Didn't receive the code?
               </Text>
               <TouchableOpacity onPress={handleResendOTP} style={styles.resendButton}>
@@ -158,7 +158,7 @@ const VerifyOTPScreen = () => {
             </View>
 
             <View style={styles.helpContainer}>
-              <Text style={[styles.helpText, { color: theme.textSecondary }]}>
+              <Text style={[styles.helpText, { color: theme.onSurfaceVariant }]}>
                 Check your spam folder if you don't see the email
               </Text>
             </View>
@@ -167,28 +167,6 @@ const VerifyOTPScreen = () => {
       </KeyboardAvoidingView>
     </View>
   );
-};
-
-const lightTheme = {
-  background: '#f8f9fa',
-  cardBackground: '#ffffff',
-  text: '#1a1a1a',
-  textSecondary: '#6c757d',
-  primary: '#007bff',
-  border: '#e9ecef',
-  inputBackground: '#f8f9fa',
-  placeholder: '#adb5bd',
-};
-
-const darkTheme = {
-  background: '#121212',
-  cardBackground: '#1e1e1e',
-  text: '#ffffff',
-  textSecondary: '#b3b3b3',
-  primary: '#4285f4',
-  border: '#333333',
-  inputBackground: '#2a2a2a',
-  placeholder: '#666666',
 };
 
 const styles = StyleSheet.create({
