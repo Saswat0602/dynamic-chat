@@ -96,7 +96,7 @@ const BottomTabNavigator = () => {
         let label = '';
 
         switch (route.name) {
-          case 'Home':
+          case 'Chats':
             iconName = 'comment'; // Chat icon
             label = 'Chat';
             break;
@@ -140,8 +140,8 @@ const BottomTabNavigator = () => {
         };
       }}
     >
-      <Tab.Screen name="Home" component={CallLogScreen} />
-      <Tab.Screen name="Calls" component={ChatScreen} />
+      <Tab.Screen name="Chats" component={ChatScreen} />
+      <Tab.Screen name="Calls" component={CallLogScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
   );
