@@ -1,12 +1,10 @@
 import React from 'react';
 import { SafeAreaView, StyleSheet, StatusBar, Platform } from 'react-native';
 import { PaperProvider, MD3LightTheme } from 'react-native-paper';
-import PhoneSignupScreen from './src/screens/auth/PhoneSignupScreen';
 import { Provider } from 'react-redux';
 import store from './src/redux/store';
 import { GlobalProvider } from './src/context/GlobalContext';
 import AuthScreen from './src/screens/auth/AuthScreen';
-import VerifyOTPScreen from './src/screens/auth/VerifyOTPScreen';
 
 const theme = {
   ...MD3LightTheme,
@@ -21,7 +19,7 @@ function App(): React.JSX.Element {
     <SafeAreaView style={styles.container}>
       <StatusBar
         barStyle="dark-content"
-        backgroundColor="#FFFFFF"
+        translucent={Platform.OS === 'android'}
       />
       <PaperProvider theme={theme}>
         <Provider store={store}>
@@ -38,8 +36,6 @@ function App(): React.JSX.Element {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
-    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
   },
 });
 

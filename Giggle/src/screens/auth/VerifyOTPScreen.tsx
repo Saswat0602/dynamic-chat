@@ -25,12 +25,16 @@ const VerifyOTPScreen: React.FC<VerifyOTPScreenProps> = ({ onVerify, onResendOTP
   const inputRefs = useRef<Array<TextInput | null>>([]);
 
   const handleOtpChange = (text: string, index: number) => {
+    // Only allow numbers
+    const numericText = text.replace(/[^0-9]/g, '');
+    if (numericText !== text) return;
+
     const newOtp = [...otp];
-    newOtp[index] = text;
+    newOtp[index] = numericText;
     setOtp(newOtp);
 
     // Auto-focus next input
-    if (text && index < 5) {
+    if (numericText && index < 5) {
       inputRefs.current[index + 1]?.focus();
     }
   };
@@ -48,10 +52,6 @@ const VerifyOTPScreen: React.FC<VerifyOTPScreenProps> = ({ onVerify, onResendOTP
     }
   };
 
-  const toggleTheme = () => {
-    setIsDarkMode(!isDarkMode);
-  };
-
   const isOtpComplete = otp.every(digit => digit !== '');
 
   const theme = isDarkMode ? darkTheme : lightTheme;
@@ -65,21 +65,11 @@ const VerifyOTPScreen: React.FC<VerifyOTPScreenProps> = ({ onVerify, onResendOTP
       />
       
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.keyboardView}
       >
         <View style={styles.scrollContainer}>
-          {/* Header Section */}
           <View style={styles.headerSection}>
-            <TouchableOpacity 
-              style={[styles.themeToggle, { backgroundColor: theme.cardBackground }]}
-              onPress={toggleTheme}
-            >
-              <Text style={[styles.themeToggleText, { color: theme.text }]}>
-                {isDarkMode ? '☀️' : '🌙'}
-              </Text>
-            </TouchableOpacity>
-            
             <View style={styles.logoContainer}>
               <View style={[styles.logoCircle, { backgroundColor: theme.primary }]}>
                 <Text style={styles.logoText}>✓</Text>
@@ -91,7 +81,6 @@ const VerifyOTPScreen: React.FC<VerifyOTPScreenProps> = ({ onVerify, onResendOTP
             </View>
           </View>
 
-          {/* OTP Form */}
           <View style={[styles.formContainer, { backgroundColor: theme.cardBackground }]}>
             <View style={styles.formHeader}>
               <Text style={[styles.formTitle, { color: theme.text }]}>
@@ -201,39 +190,21 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   headerSection: {
-    flex: 1,
+    flex: 0.8,
     justifyContent: 'center',
     alignItems: 'center',
-    minHeight: height * 0.35,
-  },
-  themeToggle: {
-    position: 'absolute',
-    top: 20,
-    right: 0,
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  themeToggleText: {
-    fontSize: 20,
+    minHeight: height * 0.12,
   },
   logoContainer: {
     alignItems: 'center',
   },
   logoCircle: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    width: 70,
+    height: 70,
+    borderRadius: 35,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 24,
+    marginBottom: 20,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
@@ -241,29 +212,30 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   logoText: {
-    fontSize: 32,
+    fontSize: 28,
     fontWeight: '700',
     color: '#ffffff',
   },
   appName: {
-    fontSize: 32,
+    fontSize: 28,
     fontWeight: '700',
-    marginBottom: 8,
+    marginBottom: 6,
   },
   tagline: {
-    fontSize: 16,
+    fontSize: 14,
     textAlign: 'center',
     paddingHorizontal: 32,
-    lineHeight: 24,
+    lineHeight: 20,
   },
   formContainer: {
     borderRadius: 24,
-    padding: 26,
+    padding: 24,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.1,
     shadowRadius: 16,
     elevation: 8,
+    marginTop: -20,
   },
   formHeader: {
     alignItems: 'center',

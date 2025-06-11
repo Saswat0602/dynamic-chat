@@ -1,20 +1,17 @@
 import React, { useState } from 'react';
 import {
-  StyleSheet,
   Text,
   View,
   TextInput,
   TouchableOpacity,
-  Dimensions,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  StatusBar,
 } from 'react-native';
+import { styles } from './AuthScreen.style';
 
-const { width, height } = Dimensions.get('window');
 
-interface AuthScreenProps {}
+interface AuthScreenProps { }
 
 const AuthScreen: React.FC<AuthScreenProps> = () => {
   const [isSignUp, setIsSignUp] = useState(false);
@@ -66,7 +63,7 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
       <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>{label}</Text>
       <View style={[
         styles.inputWrapper,
-        { 
+        {
           backgroundColor: theme.inputBackground,
           borderColor: focusedField === field ? theme.primary : theme.border
         }
@@ -89,11 +86,7 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
-      <StatusBar 
-        barStyle={isDarkMode ? "light-content" : "dark-content"} 
-        backgroundColor={theme.background} 
-        translucent={false}
-      />
+
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.keyboardView}
@@ -136,7 +129,7 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
               )}
             </View>
 
-            <TouchableOpacity 
+            <TouchableOpacity
               style={[styles.submitButton, { backgroundColor: theme.primary }]}
               onPress={handleSubmit}
               activeOpacity={0.9}
@@ -185,132 +178,6 @@ const darkTheme = {
   placeholder: '#666666',
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  keyboardView: {
-    flex: 1,
-  },
-  scrollContainer: {
-    flexGrow: 1,
-    padding: 24,
-  },
-  headerSection: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    minHeight: height * 0.035,
-    paddingBottom: 5,
-  },
-  logoContainer: {
-    alignItems: 'center',
-  },
-  logoCircle: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 8,
-  },
-  logoText: {
-    fontSize: 32,
-    fontWeight: '700',
-    color: '#ffffff',
-  },
-  appName: {
-    fontSize: 32,
-    fontWeight: '700',
-    marginBottom: 8,
-  },
-  tagline: {
-    fontSize: 16,
-    textAlign: 'center',
-    paddingHorizontal: 32,
-    lineHeight: 24,
-  },
-  formContainer: {
-    borderRadius: 24,
-    padding: 32,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.1,
-    shadowRadius: 16,
-    elevation: 8,
-  },
-  formHeader: {
-    alignItems: 'center',
-    marginBottom: 32,
-  },
-  formTitle: {
-    fontSize: 24,
-    fontWeight: '600',
-  },
-  form: {
-    marginBottom: 32,
-  },
-  inputContainer: {
-    marginBottom: 24,
-  },
-  inputLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    marginBottom: 8,
-  },
-  inputWrapper: {
-    borderRadius: 12,
-    borderWidth: 2,
-  },
-  input: {
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    fontSize: 16,
-    fontWeight: '500',
-  },
-  forgotPassword: {
-    alignSelf: 'flex-end',
-    marginTop: 8,
-    paddingVertical: 8,
-  },
-  forgotPasswordText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  submitButton: {
-    borderRadius: 12,
-    paddingVertical: 16,
-    alignItems: 'center',
-    marginBottom: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 6,
-  },
-  submitButtonText: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#ffffff',
-  },
-  toggleContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 8,
-  },
-  toggleText: {
-    fontSize: 14,
-  },
-  toggleButton: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-});
+
 
 export default AuthScreen;
