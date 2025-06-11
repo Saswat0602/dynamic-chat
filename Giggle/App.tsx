@@ -4,7 +4,7 @@ import { PaperProvider, MD3LightTheme } from 'react-native-paper';
 import { Provider } from 'react-redux';
 import store from './src/redux/store';
 import { GlobalProvider } from './src/context/GlobalContext';
-import AuthScreen from './src/screens/auth/AuthScreen';
+import AppNavigator from './src/navigation/AppNavigator';
 
 const theme = {
   ...MD3LightTheme,
@@ -24,8 +24,7 @@ function App(): React.JSX.Element {
       <PaperProvider theme={theme}>
         <Provider store={store}>
           <GlobalProvider>
-            {/* <VerifyOTPScreen /> */}
-            <AuthScreen/>
+            <AppNavigator/>
           </GlobalProvider>
         </Provider>
       </PaperProvider>

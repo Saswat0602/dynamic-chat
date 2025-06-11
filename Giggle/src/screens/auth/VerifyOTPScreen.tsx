@@ -10,22 +10,23 @@ import {
   StatusBar,
   Dimensions,
 } from 'react-native';
+import { useNavigation, CommonActions } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack';
+import { RootStackParamList } from '../../navigation/AppNavigator';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const { height } = Dimensions.get('window');
 
-interface VerifyOTPScreenProps {
-  onVerify: (otp: string) => void;
-  onResendOTP: () => void;
-}
+type VerifyOTPScreenNavigationProp = StackNavigationProp<RootStackParamList, 'VerifyOTP'>;
 
-const VerifyOTPScreen: React.FC<VerifyOTPScreenProps> = ({ onVerify, onResendOTP }) => {
+const VerifyOTPScreen = () => {
+  const navigation = useNavigation<VerifyOTPScreenNavigationProp>();
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [isDarkMode, setIsDarkMode] = useState(true);
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
   const inputRefs = useRef<Array<TextInput | null>>([]);
 
   const handleOtpChange = (text: string, index: number) => {
-    // Only allow numbers
     const numericText = text.replace(/[^0-9]/g, '');
     if (numericText !== text) return;
 
@@ -33,7 +34,6 @@ const VerifyOTPScreen: React.FC<VerifyOTPScreenProps> = ({ onVerify, onResendOTP
     newOtp[index] = numericText;
     setOtp(newOtp);
 
-    // Auto-focus next input
     if (numericText && index < 5) {
       inputRefs.current[index + 1]?.focus();
     }
@@ -45,15 +45,28 @@ const VerifyOTPScreen: React.FC<VerifyOTPScreenProps> = ({ onVerify, onResendOTP
     }
   };
 
-  const handleVerify = () => {
+  const handleVerify = async () => {
     const otpString = otp.join('');
     if (otpString.length === 6) {
-      onVerify(otpString);
+      try {
+        await AsyncStorage.setItem('userToken', 'dummy-token');
+        navigation.dispatch(
+          CommonActions.reset({
+            index: 0,
+            routes: [{ name: 'dashboard' }],
+          })
+        );
+      } catch (error) {
+        console.error('Error verifying OTP:', error);
+      }
     }
   };
 
-  const isOtpComplete = otp.every(digit => digit !== '');
+  const handleResendOTP = () => {
+    console.log('Resending OTP...');
+  };
 
+  const isOtpComplete = otp.every(digit => digit !== '');
   const theme = isDarkMode ? darkTheme : lightTheme;
 
   return (
@@ -137,7 +150,7 @@ const VerifyOTPScreen: React.FC<VerifyOTPScreenProps> = ({ onVerify, onResendOTP
               <Text style={[styles.resendText, { color: theme.textSecondary }]}>
                 Didn't receive the code?
               </Text>
-              <TouchableOpacity onPress={onResendOTP} style={styles.resendButton}>
+              <TouchableOpacity onPress={handleResendOTP} style={styles.resendButton}>
                 <Text style={[styles.resendButtonText, { color: theme.primary }]}>
                   Resend Code
                 </Text>

@@ -8,12 +8,17 @@ import {
   Platform,
   ScrollView,
 } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack';
+import { RootStackParamList } from '../../navigation/AppNavigator';
 import { styles } from './AuthScreen.style';
 
+type AuthScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Auth'>;
 
 interface AuthScreenProps { }
 
 const AuthScreen: React.FC<AuthScreenProps> = () => {
+  const navigation = useNavigation<AuthScreenNavigationProp>();
   const [isSignUp, setIsSignUp] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(true);
   const [formData, setFormData] = useState({
@@ -31,11 +36,13 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
     }));
   };
 
-  const handleSubmit = () => {
-    if (isSignUp) {
-      console.log('Sign Up:', formData);
-    } else {
-      console.log('Sign In:', { email: formData.email, password: formData.password });
+  const handleSubmit = async () => {
+    try {
+      // Here you would typically make an API call to sign in/sign up
+      // For now, we'll just navigate to OTP screen
+      navigation.navigate('VerifyOTP');
+    } catch (error) {
+      console.error('Error during authentication:', error);
     }
   };
 
@@ -48,7 +55,6 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
       phoneNumber: '',
     });
   };
-
 
   const theme = isDarkMode ? darkTheme : lightTheme;
 
@@ -86,9 +92,8 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
-
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.keyboardView}
       >
         <ScrollView
@@ -177,7 +182,5 @@ const darkTheme = {
   inputBackground: '#2a2a2a',
   placeholder: '#666666',
 };
-
-
 
 export default AuthScreen;
