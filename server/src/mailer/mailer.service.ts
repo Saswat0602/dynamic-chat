@@ -1,4 +1,4 @@
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import { Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import * as nodemailer from 'nodemailer';
 
 interface EmailContent {
@@ -12,13 +12,47 @@ interface EmailContent {
 
 @Injectable()
 export class MailerService {
-  private transporter = nodemailer.createTransport({
-    service: 'gmail',
-    auth: {
-      user: process.env.EMAIL_USER,
-      pass: process.env.EMAIL_PASS,
-    },
-  });
+  private readonly logger = new Logger(MailerService.name);
+  private transporter: nodemailer.Transporter;
+
+  constructor() {
+    this.initializeTransporter();
+  }
+
+  private initializeTransporter() {
+    try {
+      // Validate required environment variables
+      if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+        throw new Error('Email credentials not configured');
+      }
+
+      this.transporter = nodemailer.createTransport({
+        host: 'smtp.gmail.com',
+        port: 587,
+        secure: false, // true for 465, false for other ports
+        auth: {
+          user: process.env.EMAIL_USER,
+          pass: process.env.EMAIL_PASS,
+        },
+        tls: {
+          rejectUnauthorized: false // Only use this in development
+        }
+      });
+
+      // Verify transporter configuration
+      this.transporter.verify((error, success) => {
+        if (error) {
+          this.logger.error('SMTP Configuration Error:', error);
+          throw new Error('Failed to configure email service');
+        }
+        this.logger.log('SMTP Server is ready to send emails');
+      });
+    } catch (error) {
+      this.logger.error('Failed to initialize email transporter:', error);
+      throw new InternalServerErrorException('Email service configuration failed');
+    }
+  }
+
   private getEmailContent(type: 'verification' | 'reset'): EmailContent {
     if (type === 'verification') {
       return {
@@ -373,31 +407,31 @@ export class MailerService {
   }
 
   private async sendEmail(type: 'verification' | 'reset', to: string, otpCode: string) {
-    const subjects = {
-      verification: '🔐 Verify Your Email - Chat-App',
-      reset: '🔑 Password Reset Code - Chat-App'
-    };
-
-    const mailOptions = {
-      from: `"Chat-App Security" <${process.env.EMAIL_USER}>`,
-      to,
-      subject: subjects[type],
-      html: this.getEmailTemplate(type, otpCode),
-    };
-
     try {
-      await this.transporter.sendMail(mailOptions);
+      const content = this.getEmailContent(type);
+      const html = this.getEmailTemplate(type, otpCode);
+
+      const mailOptions = {
+        from: `"Chat-App" <${process.env.EMAIL_USER}>`,
+        to,
+        subject: type === 'verification' ? 'Verify Your Email Address' : 'Reset Your Password',
+        html,
+      };
+
+      const info = await this.transporter.sendMail(mailOptions);
+      this.logger.log(`Email sent successfully: ${info.messageId}`);
+      return info;
     } catch (error) {
-      console.error(`${type === 'verification' ? 'Verification' : 'Reset'} Email Error:`, error);
-      throw new InternalServerErrorException(`Failed to send ${type} email`);
+      this.logger.error('Failed to send email:', error);
+      throw new InternalServerErrorException('Failed to send verification email');
     }
   }
 
   async sendOTPEmail(to: string, otpCode: string) {
-    await this.sendEmail('verification', to, otpCode);
+    return this.sendEmail('verification', to, otpCode);
   }
 
   async sendResetOTPEmail(to: string, otpCode: string) {
-    await this.sendEmail('reset', to, otpCode);
+    return this.sendEmail('reset', to, otpCode);
   }
 }
