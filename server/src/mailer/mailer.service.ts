@@ -12,14 +12,13 @@ interface EmailContent {
 
 @Injectable()
 export class MailerService {
-  private transporter = nodemailer.createTransporter({
+  private transporter = nodemailer.createTransport({
     service: 'gmail',
     auth: {
       user: process.env.EMAIL_USER,
       pass: process.env.EMAIL_PASS,
     },
   });
-
   private getEmailContent(type: 'verification' | 'reset'): EmailContent {
     if (type === 'verification') {
       return {
