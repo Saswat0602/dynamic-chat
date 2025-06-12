@@ -3,9 +3,11 @@
 PROJECT=chat-app
 
 # Docker Compose Commands
+# build:
+# 	docker compose -p $(PROJECT) up --build
 build:
-	docker compose -p $(PROJECT) build  -d
-
+	docker compose -p $(PROJECT) build --no-cache
+	docker compose -p $(PROJECT) up -d
 up:
 	docker compose -p $(PROJECT) up -d
 
