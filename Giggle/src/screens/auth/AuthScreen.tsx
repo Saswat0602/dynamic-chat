@@ -7,12 +7,14 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  Alert,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RootStackParamList } from '../../navigation/AppNavigator';
 import { styles } from './AuthScreen.style';
 import { useTheme } from '../../utils/themeHelper';
+import { authApi } from '../../api/authApi';
 
 type AuthScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Auth'>;
 
@@ -21,6 +23,7 @@ interface AuthScreenProps { }
 const AuthScreen: React.FC<AuthScreenProps> = () => {
   const navigation = useNavigation<AuthScreenNavigationProp>();
   const [isSignUp, setIsSignUp] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
@@ -39,9 +42,37 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
 
   const handleSubmit = async () => {
     try {
-      navigation.navigate('VerifyOTP');
-    } catch (error) {
-      console.error('Error during authentication:', error);
+      setIsLoading(true);
+      
+      if (isSignUp) {
+        console.log(authApi,"authApi=====")
+        console.log (formData.fullName , formData.email ,formData.password ,formData.phoneNumber) 
+        const response = await authApi.register({
+          email: formData.email,
+          password: formData.password,
+          name: formData.fullName,
+        });
+        
+        navigation.navigate('VerifyOTP', { email: formData.email });
+      } else {
+        const response = await authApi.login({
+          email: formData.email,
+          password: formData.password,
+        });
+        
+        navigation.reset({
+          index: 0,
+          routes: [{ name: 'dashboard' }],
+        });
+      }
+    } catch (error: any) {
+      console.log(error," Error during authentication");
+      Alert.alert(
+        'Error',
+        error.response?.data?.message || 'An error occurred during authentication'
+      );
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -82,6 +113,7 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
           onChangeText={(text) => handleInputChange(field, text)}
           onFocus={() => setFocusedField(field)}
           onBlur={() => setFocusedField(null)}
+          editable={!isLoading}
         />
       </View>
     </View>
@@ -135,12 +167,24 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
             </View>
 
             <TouchableOpacity
-              style={[styles.submitButton, { backgroundColor: theme.primary }]}
+              style={[
+                styles.submitButton, 
+                { 
+                  backgroundColor: theme.primary,
+                  opacity: isLoading ? 0.7 : 1
+                }
+              ]}
               onPress={handleSubmit}
               activeOpacity={0.9}
+              disabled={isLoading}
             >
               <Text style={[styles.submitButtonText, { color: theme.onPrimary }]}>
-                {isSignUp ? 'Create Account' : 'Sign In'}
+                {isLoading 
+                  ? 'Please wait...' 
+                  : isSignUp 
+                    ? 'Create Account' 
+                    : 'Sign In'
+                }
               </Text>
             </TouchableOpacity>
 
@@ -148,7 +192,7 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
               <Text style={[styles.toggleText, { color: theme.onSurfaceVariant }]}>
                 {isSignUp ? 'Already have an account?' : "Don't have an account?"}
               </Text>
-              <TouchableOpacity onPress={toggleAuthMode}>
+              <TouchableOpacity onPress={toggleAuthMode} disabled={isLoading}>
                 <Text style={[styles.toggleButton, { color: theme.primary }]}>
                   {isSignUp ? 'Sign In' : 'Sign Up'}
                 </Text>

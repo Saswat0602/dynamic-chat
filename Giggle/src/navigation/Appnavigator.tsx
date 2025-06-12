@@ -12,7 +12,7 @@ import ForgotPasswordScreen from '../screens/auth/ForgotPasswordScreen';
 
 export type RootStackParamList = {
   Auth: undefined;
-  VerifyOTP: undefined;
+  VerifyOTP: { email: string };
   dashboard: undefined;
   welcome: undefined;
   Main: undefined;

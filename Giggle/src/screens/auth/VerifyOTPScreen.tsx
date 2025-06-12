@@ -9,21 +9,25 @@ import {
   Platform,
   StatusBar,
   Dimensions,
+  Alert,
 } from 'react-native';
-import { useNavigation, CommonActions } from '@react-navigation/native';
+import { useNavigation, CommonActions, useRoute, RouteProp } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RootStackParamList } from '../../navigation/AppNavigator';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTheme, DARK_THEME } from '../../utils/themeHelper';
+import { authApi } from '../../api/authApi';
 
 const { height } = Dimensions.get('window');
 
 type VerifyOTPScreenNavigationProp = StackNavigationProp<RootStackParamList, 'VerifyOTP'>;
+type VerifyOTPScreenRouteProp = RouteProp<RootStackParamList, 'VerifyOTP'>;
 
 const VerifyOTPScreen = () => {
   const navigation = useNavigation<VerifyOTPScreenNavigationProp>();
+  const route = useRoute<VerifyOTPScreenRouteProp>();
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
   const inputRefs = useRef<Array<TextInput | null>>([]);
   const theme = useTheme();
 
@@ -50,21 +54,47 @@ const VerifyOTPScreen = () => {
     const otpString = otp.join('');
     if (otpString.length === 6) {
       try {
-        await AsyncStorage.setItem('userToken', 'dummy-token');
+        setIsLoading(true);
+        const response = await authApi.verifyOTP({
+          email: route.params.email,
+          otp: otpString,
+        });
+
+        // Navigate to dashboard on successful verification
         navigation.dispatch(
           CommonActions.reset({
             index: 0,
             routes: [{ name: 'dashboard' }],
           })
         );
-      } catch (error) {
-        console.error('Error verifying OTP:', error);
+      } catch (error: any) {
+        Alert.alert(
+          'Error',
+          error.response?.data?.message || 'Failed to verify OTP'
+        );
+      } finally {
+        setIsLoading(false);
       }
     }
   };
 
-  const handleResendOTP = () => {
-    console.log('Resending OTP...');
+  const handleResendOTP = async () => {
+    try {
+      setIsLoading(true);
+      await authApi.register({
+        email: route.params.email,
+        password: '', // This will be handled by the backend
+        name: '', // This will be handled by the backend
+      });
+      Alert.alert('Success', 'A new OTP has been sent to your email');
+    } catch (error: any) {
+      Alert.alert(
+        'Error',
+        error.response?.data?.message || 'Failed to resend OTP'
+      );
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const isOtpComplete = otp.every(digit => digit !== '');
@@ -126,6 +156,7 @@ const VerifyOTPScreen = () => {
                     onFocus={() => setFocusedIndex(index)}
                     onBlur={() => setFocusedIndex(null)}
                     selectTextOnFocus
+                    editable={!isLoading}
                   />
                 </View>
               ))}
@@ -136,23 +167,35 @@ const VerifyOTPScreen = () => {
                 styles.submitButton, 
                 { 
                   backgroundColor: isOtpComplete ? theme.primary : theme.border,
-                  opacity: isOtpComplete ? 1 : 0.6 
+                  opacity: isOtpComplete && !isLoading ? 1 : 0.6 
                 }
               ]}
               onPress={handleVerify}
               activeOpacity={0.9}
-              disabled={!isOtpComplete}
+              disabled={!isOtpComplete || isLoading}
             >
-              <Text style={[styles.submitButtonText, { color: theme.onPrimary }]}>Verify Code</Text>
+              <Text style={[styles.submitButtonText, { color: theme.onPrimary }]}>
+                {isLoading ? 'Verifying...' : 'Verify Code'}
+              </Text>
             </TouchableOpacity>
 
             <View style={styles.resendContainer}>
               <Text style={[styles.resendText, { color: theme.onSurfaceVariant }]}>
                 Didn't receive the code?
               </Text>
-              <TouchableOpacity onPress={handleResendOTP} style={styles.resendButton}>
-                <Text style={[styles.resendButtonText, { color: theme.primary }]}>
-                  Resend Code
+              <TouchableOpacity 
+                onPress={handleResendOTP} 
+                style={styles.resendButton}
+                disabled={isLoading}
+              >
+                <Text style={[
+                  styles.resendButtonText, 
+                  { 
+                    color: theme.primary,
+                    opacity: isLoading ? 0.6 : 1
+                  }
+                ]}>
+                  {isLoading ? 'Sending...' : 'Resend Code'}
                 </Text>
               </TouchableOpacity>
             </View>
