@@ -1,7 +1,9 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Text, View, Animated } from 'react-native';
+import { Text, View, Animated, StyleSheet, Platform } from 'react-native';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
+import LinearGradient from 'react-native-linear-gradient';
+import { BlurView } from '@react-native-community/blur';
 import ChatScreen from '../screens/dashboard/ChatScreen';
 import ProfileScreen from '../screens/profile/ProfileScreen';
 import CallLogScreen from '../screens/callLog/CallLogScreen';
@@ -46,7 +48,6 @@ const AnimatedTabIcon = ({ focused, iconName, label, size = 20 }: any) => {
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: theme.primary,
             borderRadius: 20,
             width: 120,
             height: 40,
@@ -57,8 +58,38 @@ const AnimatedTabIcon = ({ focused, iconName, label, size = 20 }: any) => {
             shadowOpacity: 0.25,
             shadowRadius: 3.84,
             elevation: 5,
+            overflow: 'hidden',
+            backgroundColor: 'rgba(255,255,255,0.15)', // fallback for glass
           }}
         >
+          {/* BlurView for glass effect */}
+          {Platform.OS !== 'android' ? (
+            <BlurView
+              style={StyleSheet.absoluteFill}
+              blurType="light"
+              blurAmount={16}
+              reducedTransparencyFallbackColor="white"
+            />
+          ) : null}
+          {/* Gradient overlay */}
+          <LinearGradient
+            colors={theme.primaryGradient}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={{
+              ...StyleSheet.absoluteFillObject,
+              borderRadius: 20,
+              opacity: 0.7,
+            }}
+          />
+          {/* White overlay for extra glass */}
+          <View
+            style={{
+              ...StyleSheet.absoluteFillObject,
+              borderRadius: 20,
+              backgroundColor: 'rgba(255,255,255,0.18)',
+            }}
+          />
           <FontAwesome
             name={iconName}
             size={size}
@@ -133,7 +164,7 @@ const BottomTabNavigator = () => {
             />
           ),
           tabBarStyle: {
-            backgroundColor: theme.surface,
+            backgroundColor: theme.tabBarBackground,
             height: 70,
             borderTopWidth: 1,
             borderTopColor: theme.outline,

@@ -2,8 +2,8 @@ import { useColorScheme } from 'react-native';
 
 export const LIGHT_THEME = {
   // Primary colors
-  primary: '#007AFF',
-  primaryDark: '#0056B3',
+  primary: '#5AC8FA', // A glassy blue
+  primaryGradient: ['#5AC8FA', '#007AFF'], // Gradient for glass blue
   secondary: '#5856D6',
   
   // Background colors
@@ -40,8 +40,8 @@ export const LIGHT_THEME = {
 
 export const DARK_THEME = {
   // Primary colors
-  primary: '#0A84FF',
-  primaryDark: '#007AFF',
+  primary: '#64b5f6',
+  primaryGradient: ['#64b5f6', '#1976d2'],
   secondary: '#5E5CE6',
   
   // Background colors
