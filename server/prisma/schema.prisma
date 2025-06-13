@@ -1,43 +1,62 @@
 generator client {
-  provider      = "prisma-client-js"
+  provider = "prisma-client-js"
 }
+
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
 model User {
-  id             Int       @id @default(autoincrement())
-  email          String    @unique
-  password       String
-  name           String
-  isActive       Boolean   @default(false)
-  otpCode        String? 
-  otpExpiresAt   DateTime? 
-  resetOtpCode   String?
-  resetOtpExpiresAt DateTime?
-  fcmToken       String?
-  profilePicture String?
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  id                   Int       @id @default(autoincrement())
+  email                String    @unique
+  username             String?   @unique
+  password             String
+  name                 String
+  phoneNumber          String?   @unique
+  isActive             Boolean   @default(false)
+  isVerified           Boolean   @default(false)
+  role                 String    @default("user")
+  bio                  String?
+  statusMessage        String?
+  language             String?   @default("en")
+  theme                String?   @default("light")
+  profilePicture       String?
+  profileBanner        String?
+  fcmToken             String?
+  otpCode              String?
+  otpExpiresAt         DateTime?
+  resetOtpCode         String?
+  resetOtpExpiresAt    DateTime?
+  twoFactorEnabled     Boolean   @default(false)
+  lastLogin            DateTime?
+  deviceInfo           Json?
+  isOnline             Boolean   @default(false)
+  lastSeen             DateTime?
+  notificationSettings Json?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
 
   // Relations
-  messages       Message[]
-  participants   ConversationParticipant[]
-  reactions      MessageReaction[]
-  readStatuses   MessageReadStatus[]
-
-  // Calls
-  callLogsMade   CallLog[] @relation("CallerCallLogs")
-  callLogsReceived CallLog[] @relation("ReceiverCallLogs")
+  messages             Message[]
+  participants         ConversationParticipant[]
+  reactions            MessageReaction[]
+  readStatuses         MessageReadStatus[]
+  callLogsMade         CallLog[] @relation("CallerCallLogs")
+  callLogsReceived     CallLog[] @relation("ReceiverCallLogs")
+  mediaGallery         Media[]
+  contacts             Contact[] @relation("UserContacts")
+  contactsOf           Contact[] @relation("ContactOf")
+  blockedUsers         Block[]   @relation("UserBlocked")
+  blockedBy            Block[]   @relation("BlockedBy")
 }
 
 model Conversation {
-  id          Int       @id @default(autoincrement())
-  name        String?
-  isGroup     Boolean   @default(false)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id           Int       @id @default(autoincrement())
+  name         String?
+  isGroup      Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
   // Relations
   messages     Message[]
@@ -51,22 +70,22 @@ model ConversationParticipant {
   conversationId  Int
   joinedAt        DateTime  @default(now())
 
-  user            User       @relation(fields: [userId], references: [id])
+  user            User         @relation(fields: [userId], references: [id])
   conversation    Conversation @relation(fields: [conversationId], references: [id])
 
   @@unique([userId, conversationId])
 }
 
 model Message {
-  id             Int       @id @default(autoincrement())
+  id             Int          @id @default(autoincrement())
   conversationId Int
   senderId       Int
   content        String?
-  type           MessageType @default(TEXT) // TEXT, IMAGE, AUDIO, VIDEO, FILE, VOICE_NOTE
+  type           MessageType  @default(TEXT)
   mediaUrl       String?
   thumbnailUrl   String?
-  isDeleted      Boolean   @default(false)
-  createdAt      DateTime  @default(now())
+  isDeleted      Boolean      @default(false)
+  createdAt      DateTime     @default(now())
 
   // Relations
   conversation   Conversation @relation(fields: [conversationId], references: [id])
@@ -99,19 +118,54 @@ model MessageReaction {
 }
 
 model CallLog {
-  id             Int       @id @default(autoincrement())
+  id             Int         @id @default(autoincrement())
   conversationId Int?
   callerId       Int
   receiverId     Int
-  callType       CallType  // AUDIO, VIDEO
-  startedAt      DateTime  @default(now())
+  callType       CallType
+  startedAt      DateTime    @default(now())
   endedAt        DateTime?
-  duration       Int?      // Duration in seconds
+  duration       Int?
 
   // Relations
   conversation   Conversation? @relation(fields: [conversationId], references: [id])
   caller         User          @relation("CallerCallLogs", fields: [callerId], references: [id])
   receiver       User          @relation("ReceiverCallLogs", fields: [receiverId], references: [id])
+}
+
+model Media {
+  id           Int      @id @default(autoincrement())
+  url          String
+  type         String // image, video, audio, file
+  uploadedById Int
+  uploadedBy   User     @relation(fields: [uploadedById], references: [id])
+  createdAt    DateTime @default(now())
+}
+
+model Contact {
+  id         Int   @id @default(autoincrement())
+  userId     Int
+  contactId  Int
+
+  user       User @relation("UserContacts", fields: [userId], references: [id])
+  contact    User @relation("ContactOf", fields: [contactId], references: [id])
+
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, contactId])
+}
+
+model Block {
+  id         Int   @id @default(autoincrement())
+  blockerId  Int
+  blockedId  Int
+
+  blocker    User @relation("UserBlocked", fields: [blockerId], references: [id])
+  blocked    User @relation("BlockedBy", fields: [blockedId], references: [id])
+
+  createdAt  DateTime @default(now())
+
+  @@unique([blockerId, blockedId])
 }
 
 enum MessageType {
