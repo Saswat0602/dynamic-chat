@@ -90,23 +90,16 @@ export class UserService {
 
   async verifyOTP(email: string, otp: string) {
     const user = await this.prisma.user.findUnique({ where: { email } });
-    console.log('User:', user);
-    console.log('Provided OTP:', otp);
+    console.log(user.otpCode,"otp", user.otpExpiresAt < new Date(), "check the expiry");
+    console.log(otp, "user in verify otp",user.otpCode=== String(otp));
 
-    if (!user) {
-      throw new UnauthorizedException('User not found');
-    }
-
-    if (String(user.otpCode) !== String(otp)) {
-      throw new UnauthorizedException('Incorrect OTP');
-    }
-
-    if (!user.otpExpiresAt) {
-      throw new UnauthorizedException('No OTP expiry set');
-    }
-
-    if (user.otpExpiresAt < new Date()) {
-      throw new UnauthorizedException('OTP has expired');
+    if (
+      !user ||
+      String(user.otpCode) !== String(otp) ||
+      !user.otpExpiresAt ||
+      user.otpExpiresAt < new Date()
+    ) {
+      throw new UnauthorizedException('Invalid or expired OTP');
     }
 
     return this.prisma.user.update({
@@ -114,6 +107,7 @@ export class UserService {
       data: {
         isActive: true,
         otpCode: null,
+        otpExpiresAt: null,
       },
     });
   }

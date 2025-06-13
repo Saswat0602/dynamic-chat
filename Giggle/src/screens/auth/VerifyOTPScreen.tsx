@@ -133,12 +133,8 @@ const VerifyOTPScreen = () => {
 
       Vibration.vibrate(50); // Success vibration
       // Navigate to dashboard on successful verification
-      navigation.dispatch(
-        CommonActions.reset({
-          index: 0,
-          routes: [{ name: 'dashboard' }],
-        })
-      );
+      navigation.navigate('Dashboard');
+
     } catch (error: any) {
       setError(error.response?.data?.message || 'Failed to verify OTP');
       Vibration.vibrate([0, 200, 100, 200]);

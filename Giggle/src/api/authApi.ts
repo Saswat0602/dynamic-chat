@@ -16,14 +16,14 @@ export const authApi = {
     console.log('Verifying OTP with data:', data);
     const response = await api.post<AuthResponse>('/auth/verify-otp', data);
     console.log('OTP verification response:', response.data);
-    const { accessToken, refreshToken, user } = response.data;
+    // const { accessToken, refreshToken, user } = response.data;
     
-    // Store tokens and user data
-    await AsyncStorage.multiSet([
-      [TOKEN_KEY, accessToken],
-      [REFRESH_TOKEN_KEY, refreshToken],
-      [USER_KEY, JSON.stringify(user)]
-    ]);
+    // // Store tokens and user data
+    // await AsyncStorage.multiSet([
+    //   [TOKEN_KEY, accessToken],
+    //   [REFRESH_TOKEN_KEY, refreshToken],
+    //   [USER_KEY, JSON.stringify(user)]
+    // ]);
     
     return response.data;
   },

@@ -9,6 +9,7 @@ import {
   ScrollView,
   Vibration,
   Animated,
+  Pressable,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
@@ -114,6 +115,7 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
       Vibration.vibrate(50);
       
       // Navigate to OTP verification screen
+      
       navigation.navigate('VerifyOTP', { email: formData.email });
     } catch (error: any) {
       console.error('Error during authentication:', error);
@@ -201,9 +203,9 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
         >
           <View style={styles.headerSection}>
             <View style={styles.logoContainer}>
-              <View style={[styles.logoCircle, { backgroundColor: theme.primary }]}>
+              <Pressable style={[styles.logoCircle, { backgroundColor: theme.primary }]}>
                 <Text style={styles.logoText}>A</Text>
-              </View>
+              </Pressable>
               <Text style={[styles.appName, { color: theme.onSurface }]}>Welcome</Text>
               <Text style={[styles.tagline, { color: theme.onSurfaceVariant }]}>
                 {isSignUp ? 'Create your account to get started' : 'Sign in to your account'}

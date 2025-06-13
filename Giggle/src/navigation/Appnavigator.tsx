@@ -5,6 +5,7 @@ import BottomTabNavigator from './BottomNavigator';
 import { useDispatch } from 'react-redux';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Text } from 'react-native';
+
 import VerifyOTPScreen from '../screens/auth/VerifyOTPScreen';
 import WelcomeScreen from '../screens/WelcomeScreen';
 import AuthScreen from '../screens/auth/AuthScreen';
@@ -13,8 +14,8 @@ import ForgotPasswordScreen from '../screens/auth/ForgotPasswordScreen';
 export type RootStackParamList = {
   Auth: undefined;
   VerifyOTP: { email: string };
-  dashboard: undefined;
-  welcome: undefined;
+  Dashboard: undefined;
+  Welcome: undefined;
   Main: undefined;
   ForgotPassword: undefined;
 };
@@ -22,11 +23,11 @@ export type RootStackParamList = {
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 const AppNavigator = () => {
-  const [authenticated, setAuthenticated] = useState(true)
+  const [authenticated, setAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
-  const dispatch = useDispatch()
-  useEffect(() => {
+  const dispatch = useDispatch();
 
+  useEffect(() => {
     const checkAuth = async () => {
       const token = await AsyncStorage.getItem('token');
       const userJson = await AsyncStorage.getItem('user');
@@ -39,24 +40,29 @@ const AppNavigator = () => {
     };
 
     checkAuth();
-
   }, []);
+
   if (loading) {
     return <Text>Loading...</Text>;
   }
 
-
   return (
     <NavigationContainer>
-      <Stack.Navigator initialRouteName={authenticated ? "dashboard" : 'welcome'}>
-        <Stack.Screen name="Auth" options={{ headerShown: false }} component={AuthScreen} />
-        <Stack.Screen name="dashboard" options={{
-          headerShown: false,
-          gestureEnabled: false,
-        }} component={BottomTabNavigator} />
-        <Stack.Screen name="welcome" options={{ headerShown: false }} component={WelcomeScreen} />
-        <Stack.Screen name="VerifyOTP" options={{ headerShown: false }} component={VerifyOTPScreen} />
-        <Stack.Screen name="ForgotPassword" options={{ headerShown: false }} component={ForgotPasswordScreen} />
+      <Stack.Navigator
+        initialRouteName={authenticated ? 'Dashboard' : 'Auth'}
+        screenOptions={{ headerShown: false }}
+      >
+        <Stack.Screen name="Welcome" component={WelcomeScreen} />
+        <Stack.Screen name="Auth" component={AuthScreen} />
+        <Stack.Screen name="VerifyOTP" component={VerifyOTPScreen} />
+        <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+        <Stack.Screen
+          name="Dashboard"
+          component={BottomTabNavigator}
+          options={{
+            gestureEnabled: false,
+          }}
+        />
       </Stack.Navigator>
     </NavigationContainer>
   );
