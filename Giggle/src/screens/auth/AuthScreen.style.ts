@@ -68,6 +68,7 @@ export const styles = StyleSheet.create({
   formTitle: {
     fontSize: 24,
     fontWeight: '600',
+    lineHeight: 24,
   },
   form: {
     marginBottom: 24,
@@ -118,6 +119,7 @@ export const styles = StyleSheet.create({
   toggleText: {
     fontSize: 14,
     marginRight: 4,
+    lineHeight: 26,
   },
   toggleButton: {
     fontSize: 14,

@@ -36,17 +36,42 @@ const VerifyOTPScreen = () => {
     if (numericText !== text) return;
 
     const newOtp = [...otp];
-    newOtp[index] = numericText;
-    setOtp(newOtp);
+    
+    // Handle pasting of multiple digits
+    if (numericText.length > 1) {
+      const digits = numericText.slice(0, 6 - index).split('');
+      for (let i = 0; i < digits.length && index + i < 6; i++) {
+        newOtp[index + i] = digits[i];
+      }
+      setOtp(newOtp);
+      
+      // Focus next empty input or last filled input
+      const nextIndex = Math.min(index + digits.length, 5);
+      inputRefs.current[nextIndex]?.focus();
+    } else {
+      newOtp[index] = numericText;
+      setOtp(newOtp);
 
-    if (numericText && index < 5) {
-      inputRefs.current[index + 1]?.focus();
+      if (numericText && index < 5) {
+        inputRefs.current[index + 1]?.focus();
+      }
     }
   };
 
   const handleKeyPress = (e: any, index: number) => {
-    if (e.nativeEvent.key === 'Backspace' && !otp[index] && index > 0) {
-      inputRefs.current[index - 1]?.focus();
+    if (e.nativeEvent.key === 'Backspace') {
+      const newOtp = [...otp];
+      
+      if (otp[index]) {
+        // Clear current field if it has content
+        newOtp[index] = '';
+        setOtp(newOtp);
+      } else if (index > 0) {
+        // Move to previous field and clear it if current field is empty
+        newOtp[index - 1] = '';
+        setOtp(newOtp);
+        inputRefs.current[index - 1]?.focus();
+      }
     }
   };
 
@@ -99,6 +124,30 @@ const VerifyOTPScreen = () => {
 
   const isOtpComplete = otp.every(digit => digit !== '');
 
+  const getOtpInputStyle = (index: number, digit: string) => {
+    const isFocused = focusedIndex === index;
+    const hasContent = digit !== '';
+    
+    return [
+      styles.otpInputWrapper,
+      {
+        backgroundColor: theme.inputBackground,
+        borderColor: isFocused 
+          ? theme.primary 
+          : hasContent 
+            ? theme.primary 
+            : theme.border,
+        borderWidth: isFocused || hasContent ? 2 : 1,
+        shadowColor: isFocused ? theme.primary : 'transparent',
+        shadowOffset: { width: 0, height: 0 },
+        shadowOpacity: isFocused ? 0.3 : 0,
+        shadowRadius: isFocused ? 8 : 0,
+        elevation: isFocused ? 4 : 0,
+        transform: [{ scale: isFocused ? 1.05 : 1 }],
+      }
+    ];
+  };
+
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       <StatusBar 
@@ -135,13 +184,7 @@ const VerifyOTPScreen = () => {
               {otp.map((digit, index) => (
                 <View 
                   key={index}
-                  style={[
-                    styles.otpInputWrapper,
-                    {
-                      backgroundColor: theme.inputBackground,
-                      borderColor: focusedIndex === index ? theme.primary : theme.border,
-                    }
-                  ]}
+                  style={getOtpInputStyle(index, digit)}
                 >
                   <TextInput
                     ref={(ref) => {
@@ -157,6 +200,8 @@ const VerifyOTPScreen = () => {
                     onBlur={() => setFocusedIndex(null)}
                     selectTextOnFocus
                     editable={!isLoading}
+                    placeholder=""
+                    placeholderTextColor={theme.placeholder}
                   />
                 </View>
               ))}
@@ -166,12 +211,17 @@ const VerifyOTPScreen = () => {
               style={[
                 styles.submitButton, 
                 { 
-                  backgroundColor: isOtpComplete ? theme.primary : theme.border,
-                  opacity: isOtpComplete && !isLoading ? 1 : 0.6 
+                  backgroundColor: theme.primary,
+                  opacity: isOtpComplete && !isLoading ? 1 : 0.5,
+                  shadowColor: isOtpComplete ? theme.primary : 'transparent',
+                  shadowOffset: { width: 0, height: 4 },
+                  shadowOpacity: isOtpComplete ? 0.3 : 0,
+                  shadowRadius: isOtpComplete ? 8 : 0,
+                  elevation: isOtpComplete ? 6 : 2,
                 }
               ]}
               onPress={handleVerify}
-              activeOpacity={0.9}
+              activeOpacity={0.8}
               disabled={!isOtpComplete || isLoading}
             >
               <Text style={[styles.submitButtonText, { color: theme.onPrimary }]}>
@@ -187,6 +237,7 @@ const VerifyOTPScreen = () => {
                 onPress={handleResendOTP} 
                 style={styles.resendButton}
                 disabled={isLoading}
+                activeOpacity={0.7}
               >
                 <Text style={[
                   styles.resendButtonText, 
@@ -249,6 +300,7 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: '700',
     color: '#ffffff',
+    lineHeight: 28,
   },
   appName: {
     fontSize: 28,
@@ -283,15 +335,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     marginBottom: 32,
-    gap: 6,
+    gap: 8,
   },
   otpInputWrapper: {
     width: 50,
     height: 60,
     borderRadius: 12,
-    borderWidth: 2,
     justifyContent: 'center',
     alignItems: 'center',
+    // transition: 'all 0.2s ease-in-out',
   },
   otpInput: {
     width: '100%',
@@ -305,11 +357,6 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     alignItems: 'center',
     marginBottom: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 6,
   },
   submitButtonText: {
     fontSize: 16,
@@ -327,6 +374,7 @@ const styles = StyleSheet.create({
   resendButton: {
     paddingVertical: 8,
     paddingHorizontal: 16,
+    borderRadius: 8,
   },
   resendButtonText: {
     fontSize: 14,
