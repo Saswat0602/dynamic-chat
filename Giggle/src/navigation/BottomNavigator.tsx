@@ -4,7 +4,7 @@ import { Text, View, Animated, StyleSheet, Platform } from 'react-native';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import LinearGradient from 'react-native-linear-gradient';
 import { BlurView } from '@react-native-community/blur';
-import ChatScreen from '../screens/dashboard/ChatScreen';
+import ChatDashboardScreen from '../screens/dashboard/ChatDashboardScreen';
 import ProfileScreen from '../screens/profile/ProfileScreen';
 import CallLogScreen from '../screens/callLog/CallLogScreen';
 import { useTheme } from '../utils/themeHelper';
@@ -184,7 +184,7 @@ const BottomTabNavigator = () => {
         };
       }}
     >
-      <Tab.Screen name="Chats" component={ChatScreen} />
+      <Tab.Screen name="Chats" component={ChatDashboardScreen} />
       <Tab.Screen name="Calls" component={CallLogScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
@@ -202,7 +202,7 @@ export default BottomTabNavigator;
 // } from 'react-native-paper';
 
 // import HomeScreen from '../screens/HomeScreen';
-// import ChatScreen from '../screens/ChatScreen';
+// import ChatDashboardScreen from '../screens/ChatDashboardScreen';
 // import ProfileScreen from '../screens/ProfileScreen';
 
 // const Tab = createMaterialBottomTabNavigator();
@@ -245,7 +245,7 @@ export default BottomTabNavigator;
 //         />
 //         <Tab.Screen
 //           name="Calls"
-//           component={ChatScreen}
+//           component={ChatDashboardScreen}
 //           options={{
 //             tabBarLabel: 'Calls',
 //             tabBarIcon: ({ color }:any) => (

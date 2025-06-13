@@ -32,7 +32,7 @@ interface TabType {
   label: string;
 }
 
-const ChatScreen: React.FC = () => {
+const ChatDashboardScreen: React.FC = () => {
   const theme = useTheme();
   const [activeTab, setActiveTab] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -614,4 +614,4 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
 });
 
-export default ChatScreen;
+export default ChatDashboardScreen;

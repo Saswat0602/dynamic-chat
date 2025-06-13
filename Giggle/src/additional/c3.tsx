@@ -32,7 +32,7 @@ interface ChatItem {
 
 interface ChatScreenProps {}
 
-const ChatScreen: React.FC<ChatScreenProps> = () => {
+const ChatDashboardScreen: React.FC<ChatScreenProps> = () => {
   const theme = useTheme();
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [isSearchVisible, setIsSearchVisible] = useState<boolean>(false);
@@ -627,4 +627,4 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
   );
 };
 
-export default ChatScreen;
+export default ChatDashboardScreen;

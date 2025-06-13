@@ -12,6 +12,7 @@ import VerifyOTPScreen from '../screens/auth/VerifyOTPScreen';
 import WelcomeScreen from '../screens/WelcomeScreen';
 import AuthScreen from '../screens/auth/AuthScreen';
 import ForgotPasswordScreen from '../screens/auth/ForgotPasswordScreen';
+import ChatScreen from '../screens/chactScreen/ChactScreen';
 
 export type RootStackParamList = {
   Auth: undefined;
@@ -20,6 +21,7 @@ export type RootStackParamList = {
   Welcome: undefined;
   Main: undefined;
   ForgotPassword: undefined;
+  chatScreen: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -77,6 +79,9 @@ const AppNavigator = () => {
             gestureEnabled: false,
           }}
         />
+        <Stack.Screen name="chatScreen" component={ChatScreen} />
+
+
       </Stack.Navigator>
     </NavigationContainer>
   );

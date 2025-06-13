@@ -12,7 +12,7 @@ import {
   KeyboardAvoidingView,
   Platform
 } from 'react-native';
-import { useTheme } from '../utils/themeHelper';
+import { useTheme } from '../../utils/themeHelper';
 
 const { width, height } = Dimensions.get('window');
 

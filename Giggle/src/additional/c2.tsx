@@ -30,7 +30,7 @@ interface ChatItem {
   emotions: string[];
 }
 
-const ChatScreen: React.FC = () => {
+const ChatDashboardScreen: React.FC = () => {
   const theme = useTheme();
   const [activeTab, setActiveTab] = useState<'recent' | 'favorites' | 'groups'>('recent');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -721,4 +721,4 @@ const ChatScreen: React.FC = () => {
   );
 };
 
-export default ChatScreen;
+export default ChatDashboardScreen;
