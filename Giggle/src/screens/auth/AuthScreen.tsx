@@ -102,7 +102,7 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
           name: formData.fullName,
           email: formData.email,
           password: formData.password,
-          phoneNumber: formData.phoneNumber || undefined,
+          phoneNumber: formData.phoneNumber || null,
         });
         // Navigate to OTP verification screen only for new registrations
         navigation.navigate('VerifyOTP', { email: formData.email });

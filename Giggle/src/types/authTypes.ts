@@ -2,8 +2,15 @@ export interface User {
   id: number;
   email: string;
   name: string;
-  createdAt: string;
+  phoneNumber?: string;
+  profilePicture?: string;
+  bio?: string;
+  statusMessage?: string;
+  isOnline: boolean;
+  lastSeen?: Date;
+  fcmToken?: string;
   isActive: boolean;
+  createdAt: Date;
 }
 
 export interface AuthResponse {
@@ -20,7 +27,7 @@ export interface RegisterData {
   name: string;
   email: string;
   password: string;
-  phoneNumber?: string;
+  phoneNumber?: string | null;
 }
 
 export interface LoginData {

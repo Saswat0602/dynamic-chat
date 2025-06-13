@@ -21,8 +21,10 @@ export class UserService {
     email: string;
     password: string;
     name: string;
+    phoneNumber?: string;
   }) {
-    const { email, password, name } = data;
+    const { email, password, name, phoneNumber } = data;
+    console.log(data,"data in teh create user")
 
     if (!password) {
       throw new BadRequestException('Password is required');
@@ -44,9 +46,12 @@ export class UserService {
         email,
         password: hashedPassword,
         name,
+        phoneNumber,
         isActive: false,
         otpCode,
         otpExpiresAt,
+        isOnline: false,
+        lastSeen: new Date(),
       },
     });
 
@@ -57,7 +62,24 @@ export class UserService {
 
 
   async validateUser({ email, password }: { email: string; password: string }) {
-    const user = await this.prisma.user.findUnique({ where: { email } });
+    const user = await this.prisma.user.findUnique({ 
+      where: { email },
+      select: {
+        id: true,
+        email: true,
+        password: true,
+        name: true,
+        phoneNumber: true,
+        profilePicture: true,
+        bio: true,
+        statusMessage: true,
+        isOnline: true,
+        lastSeen: true,
+        fcmToken: true,
+        isActive: true,
+        createdAt: true
+      }
+    });
     if (!user) throw new UnauthorizedException('Invalid credentials');
 
     const isMatch = await bcrypt.compare(password, user.password);
@@ -80,7 +102,9 @@ export class UserService {
       throw new UnauthorizedException('Email not verified. A new OTP has been sent.');
     }
 
-    return user;
+    // Remove password from the returned user object
+    const { password: _, ...userWithoutPassword } = user;
+    return userWithoutPassword;
   }
 
 
@@ -113,6 +137,13 @@ export class UserService {
         id: true,
         email: true,
         name: true,
+        phoneNumber: true,
+        profilePicture: true,
+        bio: true,
+        statusMessage: true,
+        isOnline: true,
+        lastSeen: true,
+        fcmToken: true,
         createdAt: true,
         isActive: true
       }

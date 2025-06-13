@@ -38,6 +38,7 @@ export class AuthController {
         email: registerDto.email,
         password: registerDto.password,
         name: registerDto.name,
+        phoneNumber: registerDto.phoneNumber,
       });
   
       return { 
@@ -102,6 +103,13 @@ export class AuthController {
             id: user.id,
             email: user.email,
             name: user.name,
+            phoneNumber: user.phoneNumber,
+            profilePicture: user.profilePicture,
+            bio: user.bio,
+            statusMessage: user.statusMessage,
+            isOnline: user.isOnline,
+            lastSeen: user.lastSeen,
+            fcmToken: user.fcmToken,
             createdAt: user.createdAt,
             isActive: user.isActive
           },
@@ -131,6 +139,13 @@ export class AuthController {
             id: user.id,
             email: user.email,
             name: user.name,
+            phoneNumber: user.phoneNumber,
+            profilePicture: user.profilePicture,
+            bio: user.bio,
+            statusMessage: user.statusMessage,
+            isOnline: user.isOnline,
+            lastSeen: user.lastSeen,
+            fcmToken: user.fcmToken,
             createdAt: user.createdAt,
             isActive: user.isActive
           },

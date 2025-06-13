@@ -48,13 +48,13 @@ const ProfileScreen = () => {
   
   // Get user data from Redux store
   const user = useSelector((state: any) => state.auth.user);
-  console.log(user,"user====")
+  console.log(user?.phoneNumber,"user====")
   const [userProfile, setUserProfile] = useState<UserProfile>({
     name: user?.name || DEFAULT_PROFILE.name,
     email: user?.email || DEFAULT_PROFILE.email,
-    phone: user?.phone || DEFAULT_PROFILE.phone,
-    about: user?.about || DEFAULT_PROFILE.about,
-    profileImage: user?.profileImage || DEFAULT_PROFILE.profileImage,
+    phone: user?.phoneNumber || DEFAULT_PROFILE.phone,
+    about: user?.bio || DEFAULT_PROFILE.about,
+    profileImage: user?.profilePicture || DEFAULT_PROFILE.profileImage,
   });
 
   const [editModalVisible, setEditModalVisible] = useState(false);
@@ -66,9 +66,9 @@ const ProfileScreen = () => {
       setUserProfile({
         name: user.name || DEFAULT_PROFILE.name,
         email: user.email || DEFAULT_PROFILE.email,
-        phone: user.phone || DEFAULT_PROFILE.phone,
-        about: user.about || DEFAULT_PROFILE.about,
-        profileImage: user.profileImage || DEFAULT_PROFILE.profileImage,
+        phone: user.phoneNumber || DEFAULT_PROFILE.phone,
+        about: user.bio || DEFAULT_PROFILE.about,
+        profileImage: user.profilePicture || DEFAULT_PROFILE.profileImage,
       });
     }
   }, [user]);
