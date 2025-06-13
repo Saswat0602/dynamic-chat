@@ -14,11 +14,12 @@ services:
       REDIS_PORT: 6379
       EMAIL_USER: ${EMAIL_USER}
       EMAIL_PASS: ${EMAIL_PASS}
-    # volumes:
-    #   - .:/app:cached
-    #   - /app/node_modules  
+    volumes:
+      - .:/app:cached
+      - /app/node_modules
+      - /app/dist  # Exclude dist folder to avoid conflicts
     command: npm run start:dev 
-
+    
   db:
     image: postgres:15
     restart: always
@@ -30,13 +31,13 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-
+      
   redis:
     image: redis:7
     restart: always
     ports:
       - "6379:6379"
-
+      
   adminer:
     image: adminer
     restart: always
