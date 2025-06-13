@@ -1,9 +1,8 @@
 import { useColorScheme } from 'react-native';
 
 export const LIGHT_THEME = {
-  // Primary colors
-  primary: '#5AC8FA', // A glassy blue
-  primaryGradient: ['#5AC8FA', '#007AFF'], // Gradient for glass blue
+  primary: '#5AC8FA', 
+  primaryGradient: ['#5AC8FA', '#007AFF'], 
   secondary: '#5856D6',
   
   // Background colors
