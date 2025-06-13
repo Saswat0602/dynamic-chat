@@ -13,7 +13,9 @@ export const authApi = {
   },
 
   verifyOTP: async (data: VerifyOTPData): Promise<AuthResponse> => {
+    console.log('Verifying OTP with data:', data);
     const response = await api.post<AuthResponse>('/auth/verify-otp', data);
+    console.log('OTP verification response:', response.data);
     const { accessToken, refreshToken, user } = response.data;
     
     // Store tokens and user data
@@ -23,6 +25,11 @@ export const authApi = {
       [USER_KEY, JSON.stringify(user)]
     ]);
     
+    return response.data;
+  },
+
+  resendOTP: async (email: string): Promise<{ status: string; message: string }> => {
+    const response = await api.post<{ status: string; message: string }>('/auth/resend-otp', { email });
     return response.data;
   },
 

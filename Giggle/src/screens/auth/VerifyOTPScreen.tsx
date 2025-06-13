@@ -15,11 +15,10 @@ import {
 } from 'react-native';
 import { useNavigation, CommonActions, useRoute, RouteProp } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
-import { useDispatch, useSelector } from 'react-redux';
 import { RootStackParamList } from '../../navigation/AppNavigator';
 import { useTheme, DARK_THEME } from '../../utils/themeHelper';
+import { authApi } from '../../api/authApi';
 import { validateOTP } from '../../helpers/authValidationCheck';
-import { RootState } from '../../redux/store';
 
 const { height } = Dimensions.get('window');
 
@@ -29,11 +28,9 @@ type VerifyOTPScreenRouteProp = RouteProp<RootStackParamList, 'VerifyOTP'>;
 const VerifyOTPScreen = () => {
   const navigation = useNavigation<VerifyOTPScreenNavigationProp>();
   const route = useRoute<VerifyOTPScreenRouteProp>();
-  const dispatch = useDispatch();
-  const { isLoading, error: authError } = useSelector((state: RootState) => state.auth);
-  
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
   const inputRefs = useRef<Array<TextInput | null>>([]);
   const theme = useTheme();
   const [error, setError] = useState<string | null>(null);
@@ -126,15 +123,28 @@ const VerifyOTPScreen = () => {
     }
 
     try {
+      setIsLoading(true);
       setError(null);
-
+      const response = await authApi.verifyOTP({
+        email: route.params.email,
+        otp: otp.join(''),
+      });
+      console.log(response,"response")
 
       Vibration.vibrate(50); // Success vibration
-      // Navigation will be handled by AppNavigator based on auth state
+      // Navigate to dashboard on successful verification
+      navigation.dispatch(
+        CommonActions.reset({
+          index: 0,
+          routes: [{ name: 'dashboard' }],
+        })
+      );
     } catch (error: any) {
-      setError(error.message || 'Failed to verify OTP');
+      setError(error.response?.data?.message || 'Failed to verify OTP');
       Vibration.vibrate([0, 200, 100, 200]);
       triggerButtonShake();
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -142,14 +152,18 @@ const VerifyOTPScreen = () => {
     if (isLoading) return;
 
     try {
+      setIsLoading(true);
       setError(null);
-
+      await authApi.resendOTP(route.params.email);
       Vibration.vibrate(50); // Success vibration
       Alert.alert('Success', 'A new OTP has been sent to your email');
     } catch (error: any) {
-      setError(error.message || 'Failed to resend OTP');
+      const errorMessage = error.response?.data?.message || 'Failed to resend OTP';
+      setError(errorMessage);
       Vibration.vibrate([0, 200, 100, 200]);
       triggerButtonShake();
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -241,9 +255,9 @@ const VerifyOTPScreen = () => {
               ))}
             </View>
 
-            {(error || authError) && (
+            {error && (
               <Text style={[styles.errorText, { color: '#FF5252', textAlign: 'center', marginBottom: 16 }]}>
-                {error || authError}
+                {error}
               </Text>
             )}
 
@@ -389,6 +403,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
+    // transition: 'all 0.2s ease-in-out',
   },
   otpInput: {
     width: '100%',

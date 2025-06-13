@@ -11,6 +11,7 @@ import {
   ValidationPipe,
   HttpStatus,
   HttpCode,
+  NotFoundException,
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { JwtService } from '@nestjs/jwt';
@@ -182,6 +183,31 @@ export class AuthController {
         status: 'error',
         message: 'Failed to fetch user data',
         code: 'FETCH_USER_FAILED'
+      });
+    }
+  }
+
+  @Post('resend-otp')
+  @HttpCode(HttpStatus.OK)
+  async resendOtp(@Body('email') email: string) {
+    try {
+      await this.userService.updateUserOTP(email);
+      return {
+        status: 'success',
+        message: 'New OTP sent to your email',
+      };
+    } catch (err) {
+      if (err instanceof NotFoundException) {
+        throw new NotFoundException({
+          status: 'error',
+          message: 'User not found',
+          code: 'USER_NOT_FOUND'
+        });
+      }
+      throw new InternalServerErrorException({
+        status: 'error',
+        message: 'Failed to resend OTP',
+        code: 'RESEND_OTP_FAILED'
       });
     }
   }

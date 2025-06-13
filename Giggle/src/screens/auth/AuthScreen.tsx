@@ -16,6 +16,7 @@ import { RootStackParamList } from '../../navigation/AppNavigator';
 import { styles } from './AuthScreen.style';
 import { useTheme } from '../../utils/themeHelper';
 import { FormErrors, validateForm } from '../../helpers/authValidationCheck';
+import { authApi } from '../../api/authApi';
 
 type AuthScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Auth'>;
 
@@ -93,15 +94,35 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
 
     try {
       setIsSubmitting(true);
+      
+      if (isSignUp) {
+        // Handle registration
+        await authApi.register({
+          name: formData.fullName,
+          email: formData.email,
+          password: formData.password,
+        });
+      } else {
+        // Handle login
+        await authApi.login({
+          email: formData.email,
+          password: formData.password,
+        });
+      }
+      
       // Add a small success vibration
       Vibration.vibrate(50);
       
-      // Simulate API call delay
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
+      // Navigate to OTP verification screen
       navigation.navigate('VerifyOTP', { email: formData.email });
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error during authentication:', error);
+      // Show error message from API or default message
+      const errorMessage = error.response?.data?.message || 'Authentication failed. Please try again.';
+      setErrors(prev => ({
+        ...prev,
+        email: errorMessage
+      }));
       // Error vibration
       Vibration.vibrate([0, 200, 100, 200]);
       triggerButtonShake();
