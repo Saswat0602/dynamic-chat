@@ -18,7 +18,6 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootStackParamList } from '../../navigation/AppNavigator';
 import { useTheme, DARK_THEME } from '../../utils/themeHelper';
-import { verifyOTP, register } from '../../redux/slices/authSlice';
 import { validateOTP } from '../../helpers/authValidationCheck';
 import { RootState } from '../../redux/store';
 
@@ -128,10 +127,7 @@ const VerifyOTPScreen = () => {
 
     try {
       setError(null);
-      await dispatch(verifyOTP({
-        email: route.params.email,
-        otp: otp.join(''),
-      })).unwrap();
+
 
       Vibration.vibrate(50); // Success vibration
       // Navigation will be handled by AppNavigator based on auth state
@@ -147,12 +143,7 @@ const VerifyOTPScreen = () => {
 
     try {
       setError(null);
-      await dispatch(register({
-        email: route.params.email,
-        password: '', // This will be handled by the backend
-        name: '', // This will be handled by the backend
-      })).unwrap();
-      
+
       Vibration.vibrate(50); // Success vibration
       Alert.alert('Success', 'A new OTP has been sent to your email');
     } catch (error: any) {

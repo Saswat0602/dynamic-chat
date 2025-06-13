@@ -12,13 +12,10 @@ import {
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
-import { useDispatch, useSelector } from 'react-redux';
 import { RootStackParamList } from '../../navigation/AppNavigator';
 import { styles } from './AuthScreen.style';
 import { useTheme } from '../../utils/themeHelper';
 import { FormErrors, validateForm } from '../../helpers/authValidationCheck';
-import { login, register } from '../../redux/slices/authSlice';
-import { RootState } from '../../redux/store';
 
 type AuthScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Auth'>;
 
@@ -26,9 +23,6 @@ interface AuthScreenProps { }
 
 const AuthScreen: React.FC<AuthScreenProps> = () => {
   const navigation = useNavigation<AuthScreenNavigationProp>();
-  const dispatch = useDispatch();
-  const { isLoading, error: authError } = useSelector((state: RootState) => state.auth);
-  
   const [isSignUp, setIsSignUp] = useState(false);
   const [formData, setFormData] = useState({
     fullName: '',
@@ -38,6 +32,7 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
   });
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const [errors, setErrors] = useState<FormErrors>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const theme = useTheme();
   
   // Animation reference for button shake
@@ -85,7 +80,7 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
   };
 
   const handleSubmit = async () => {
-    if (isLoading) return;
+    if (isSubmitting) return;
 
     const newErrors = validateForm(formData, isSignUp);
     setErrors(newErrors);
@@ -97,32 +92,21 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
     }
 
     try {
-      if (isSignUp) {
-        await dispatch(register({
-          email: formData.email,
-          password: formData.password,
-          name: formData.fullName,
-          phoneNumber: formData.phoneNumber,
-        })).unwrap();
-        
-        // Navigate to OTP verification after successful registration
-        navigation.navigate('VerifyOTP', { email: formData.email });
-      } else {
-        await dispatch(login({
-          email: formData.email,
-          password: formData.password,
-        })).unwrap();
-        
-        // Login successful - navigation will be handled by AppNavigator
-      }
-      
+      setIsSubmitting(true);
       // Add a small success vibration
       Vibration.vibrate(50);
-    } catch (error: any) {
+      
+      // Simulate API call delay
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      navigation.navigate('VerifyOTP', { email: formData.email });
+    } catch (error) {
       console.error('Error during authentication:', error);
       // Error vibration
       Vibration.vibrate([0, 200, 100, 200]);
       triggerButtonShake();
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -172,7 +156,7 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
             onChangeText={(text) => handleInputChange(field, text)}
             onFocus={() => setFocusedField(field)}
             onBlur={() => setFocusedField(null)}
-            editable={!isLoading}
+            editable={!isSubmitting}
           />
         </View>
         {hasError && (
@@ -229,12 +213,6 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
                   </Text>
                 </TouchableOpacity>
               )}
-
-              {authError && (
-                <Text style={[styles.errorText, { color: '#FF5252', textAlign: 'center', marginTop: 8 }]}>
-                  {authError}
-                </Text>
-              )}
             </View>
 
             <Animated.View
@@ -246,18 +224,18 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
                 style={[
                   styles.submitButton, 
                   { 
-                    backgroundColor: isLoading 
+                    backgroundColor: isSubmitting 
                       ? (theme.primaryVariant || theme.primary + '80') 
                       : theme.primary,
-                    opacity: isLoading ? 0.8 : 1,
+                    opacity: isSubmitting ? 0.8 : 1,
                   }
                 ]}
                 onPress={handleSubmit}
                 activeOpacity={0.9}
-                disabled={isLoading}
+                disabled={isSubmitting}
               >
                 <Text style={[styles.submitButtonText, { color: theme.onPrimary }]}>
-                  {isLoading 
+                  {isSubmitting 
                     ? (isSignUp ? 'Creating Account...' : 'Signing In...') 
                     : (isSignUp ? 'Create Account' : 'Sign In')
                   }
@@ -269,8 +247,8 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
               <Text style={[styles.toggleText, { color: theme.onSurfaceVariant }]}>
                 {isSignUp ? 'Already have an account?' : "Don't have an account?"}
               </Text>
-              <TouchableOpacity onPress={toggleAuthMode} disabled={isLoading}>
-                <Text style={[styles.toggleButton, { color: theme.primary, opacity: isLoading ? 0.5 : 1 }]}>
+              <TouchableOpacity onPress={toggleAuthMode} disabled={isSubmitting}>
+                <Text style={[styles.toggleButton, { color: theme.primary, opacity: isSubmitting ? 0.5 : 1 }]}>
                   {isSignUp ? 'Sign In' : 'Sign Up'}
                 </Text>
               </TouchableOpacity>
