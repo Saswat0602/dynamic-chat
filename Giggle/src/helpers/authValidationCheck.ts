@@ -3,6 +3,7 @@ export interface FormErrors {
   email?: string;
   password?: string;
   phoneNumber?: string;
+  otp?: string;
 }
 
 export const validateEmail = (email: string): string | null => {
@@ -55,6 +56,25 @@ export const validateFullName = (fullName: string): string | null => {
   }
   if (!/^[a-zA-Z\s]+$/.test(fullName.trim())) {
     return 'Full name can only contain letters and spaces';
+  }
+  return null;
+};
+
+export const validateOTP = (otp: string[]): string | null => {
+  const otpString = otp.join('');
+  if (otpString.length !== 6) {
+    return 'Please enter all 6 digits of the OTP';
+  }
+  if (!/^\d+$/.test(otpString)) {
+    return 'OTP must contain only numbers';
+  }
+  return null;
+};
+
+export const validateForgotPasswordEmail = (email: string): string | null => {
+  const emailError = validateEmail(email);
+  if (emailError) {
+    return emailError;
   }
   return null;
 };

@@ -10,12 +10,15 @@ import {
   StatusBar,
   Dimensions,
   Alert,
+  Vibration,
+  Animated,
 } from 'react-native';
 import { useNavigation, CommonActions, useRoute, RouteProp } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RootStackParamList } from '../../navigation/AppNavigator';
 import { useTheme, DARK_THEME } from '../../utils/themeHelper';
 import { authApi } from '../../api/authApi';
+import { validateOTP } from '../../helpers/authValidationCheck';
 
 const { height } = Dimensions.get('window');
 
@@ -30,10 +33,41 @@ const VerifyOTPScreen = () => {
   const [isLoading, setIsLoading] = useState(false);
   const inputRefs = useRef<Array<TextInput | null>>([]);
   const theme = useTheme();
+  const [error, setError] = useState<string | null>(null);
+  const shakeAnimation = useRef(new Animated.Value(0)).current;
+
+  const triggerButtonShake = () => {
+    shakeAnimation.setValue(0);
+    Animated.sequence([
+      Animated.timing(shakeAnimation, {
+        toValue: 10,
+        duration: 50,
+        useNativeDriver: true,
+      }),
+      Animated.timing(shakeAnimation, {
+        toValue: -10,
+        duration: 50,
+        useNativeDriver: true,
+      }),
+      Animated.timing(shakeAnimation, {
+        toValue: 10,
+        duration: 50,
+        useNativeDriver: true,
+      }),
+      Animated.timing(shakeAnimation, {
+        toValue: 0,
+        duration: 50,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  };
 
   const handleOtpChange = (text: string, index: number) => {
     const numericText = text.replace(/[^0-9]/g, '');
-    if (numericText !== text) return;
+    if (numericText !== text) {
+      Vibration.vibrate(50);
+      return;
+    }
 
     const newOtp = [...otp];
     
@@ -44,6 +78,7 @@ const VerifyOTPScreen = () => {
         newOtp[index + i] = digits[i];
       }
       setOtp(newOtp);
+      setError(null);
       
       // Focus next empty input or last filled input
       const nextIndex = Math.min(index + digits.length, 5);
@@ -51,6 +86,7 @@ const VerifyOTPScreen = () => {
     } else {
       newOtp[index] = numericText;
       setOtp(newOtp);
+      setError(null);
 
       if (numericText && index < 5) {
         inputRefs.current[index + 1]?.focus();
@@ -76,47 +112,58 @@ const VerifyOTPScreen = () => {
   };
 
   const handleVerify = async () => {
-    const otpString = otp.join('');
-    if (otpString.length === 6) {
-      try {
-        setIsLoading(true);
-        const response = await authApi.verifyOTP({
-          email: route.params.email,
-          otp: otpString,
-        });
+    if (isLoading) return;
 
-        // Navigate to dashboard on successful verification
-        navigation.dispatch(
-          CommonActions.reset({
-            index: 0,
-            routes: [{ name: 'dashboard' }],
-          })
-        );
-      } catch (error: any) {
-        Alert.alert(
-          'Error',
-          error.response?.data?.message || 'Failed to verify OTP'
-        );
-      } finally {
-        setIsLoading(false);
-      }
+    const otpError = validateOTP(otp);
+    if (otpError) {
+      setError(otpError);
+      Vibration.vibrate([0, 200, 50, 200]);
+      triggerButtonShake();
+      return;
+    }
+
+    try {
+      setIsLoading(true);
+      setError(null);
+      const response = await authApi.verifyOTP({
+        email: route.params.email,
+        otp: otp.join(''),
+      });
+
+      Vibration.vibrate(50); // Success vibration
+      // Navigate to dashboard on successful verification
+      navigation.dispatch(
+        CommonActions.reset({
+          index: 0,
+          routes: [{ name: 'dashboard' }],
+        })
+      );
+    } catch (error: any) {
+      setError(error.response?.data?.message || 'Failed to verify OTP');
+      Vibration.vibrate([0, 200, 100, 200]);
+      triggerButtonShake();
+    } finally {
+      setIsLoading(false);
     }
   };
 
   const handleResendOTP = async () => {
+    if (isLoading) return;
+
     try {
       setIsLoading(true);
+      setError(null);
       await authApi.register({
         email: route.params.email,
         password: '', // This will be handled by the backend
         name: '', // This will be handled by the backend
       });
+      Vibration.vibrate(50); // Success vibration
       Alert.alert('Success', 'A new OTP has been sent to your email');
     } catch (error: any) {
-      Alert.alert(
-        'Error',
-        error.response?.data?.message || 'Failed to resend OTP'
-      );
+      setError(error.response?.data?.message || 'Failed to resend OTP');
+      Vibration.vibrate([0, 200, 100, 200]);
+      triggerButtonShake();
     } finally {
       setIsLoading(false);
     }
@@ -184,7 +231,10 @@ const VerifyOTPScreen = () => {
               {otp.map((digit, index) => (
                 <View 
                   key={index}
-                  style={getOtpInputStyle(index, digit)}
+                  style={[
+                    getOtpInputStyle(index, digit),
+                    error && { borderColor: '#FF5252', borderWidth: 1.5 }
+                  ]}
                 >
                   <TextInput
                     ref={(ref) => {
@@ -207,27 +257,39 @@ const VerifyOTPScreen = () => {
               ))}
             </View>
 
-            <TouchableOpacity 
-              style={[
-                styles.submitButton, 
-                { 
-                  backgroundColor: theme.primary,
-                  opacity: isOtpComplete && !isLoading ? 1 : 0.5,
-                  shadowColor: isOtpComplete ? theme.primary : 'transparent',
-                  shadowOffset: { width: 0, height: 4 },
-                  shadowOpacity: isOtpComplete ? 0.3 : 0,
-                  shadowRadius: isOtpComplete ? 8 : 0,
-                  elevation: isOtpComplete ? 6 : 2,
-                }
-              ]}
-              onPress={handleVerify}
-              activeOpacity={0.8}
-              disabled={!isOtpComplete || isLoading}
-            >
-              <Text style={[styles.submitButtonText, { color: theme.onPrimary }]}>
-                {isLoading ? 'Verifying...' : 'Verify Code'}
+            {error && (
+              <Text style={[styles.errorText, { color: '#FF5252', textAlign: 'center', marginBottom: 16 }]}>
+                {error}
               </Text>
-            </TouchableOpacity>
+            )}
+
+            <Animated.View
+              style={{
+                transform: [{ translateX: shakeAnimation }],
+              }}
+            >
+              <TouchableOpacity 
+                style={[
+                  styles.submitButton, 
+                  { 
+                    backgroundColor: theme.primary,
+                    opacity: isOtpComplete && !isLoading ? 1 : 0.5,
+                    shadowColor: isOtpComplete ? theme.primary : 'transparent',
+                    shadowOffset: { width: 0, height: 4 },
+                    shadowOpacity: isOtpComplete ? 0.3 : 0,
+                    shadowRadius: isOtpComplete ? 8 : 0,
+                    elevation: isOtpComplete ? 6 : 2,
+                  }
+                ]}
+                onPress={handleVerify}
+                activeOpacity={0.8}
+                disabled={!isOtpComplete || isLoading}
+              >
+                <Text style={[styles.submitButtonText, { color: theme.onPrimary }]}>
+                  {isLoading ? 'Verifying...' : 'Verify Code'}
+                </Text>
+              </TouchableOpacity>
+            </Animated.View>
 
             <View style={styles.resendContainer}>
               <Text style={[styles.resendText, { color: theme.onSurfaceVariant }]}>
@@ -387,6 +449,10 @@ const styles = StyleSheet.create({
     fontSize: 12,
     textAlign: 'center',
     lineHeight: 18,
+  },
+  errorText: {
+    fontSize: 14,
+    fontWeight: '700',
   },
 });
 

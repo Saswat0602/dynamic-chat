@@ -7,12 +7,15 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  Vibration,
+  Animated,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RootStackParamList } from '../../navigation/AppNavigator';
 import { styles } from './AuthScreen.style';
 import { useTheme } from '../../utils/themeHelper';
+import { validateForgotPasswordEmail } from '../../helpers/authValidationCheck';
 
 type ForgotPasswordScreenNavigationProp = StackNavigationProp<RootStackParamList, 'ForgotPassword'>;
 
@@ -22,12 +25,62 @@ const ForgotPasswordScreen = () => {
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [showOtpInput, setShowOtpInput] = useState(false);
   const [focusedField, setFocusedField] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
   const inputRefs = useRef<Array<TextInput | null>>([]);
+  const shakeAnimation = useRef(new Animated.Value(0)).current;
   const theme = useTheme();
 
+  const triggerButtonShake = () => {
+    shakeAnimation.setValue(0);
+    Animated.sequence([
+      Animated.timing(shakeAnimation, {
+        toValue: 10,
+        duration: 50,
+        useNativeDriver: true,
+      }),
+      Animated.timing(shakeAnimation, {
+        toValue: -10,
+        duration: 50,
+        useNativeDriver: true,
+      }),
+      Animated.timing(shakeAnimation, {
+        toValue: 10,
+        duration: 50,
+        useNativeDriver: true,
+      }),
+      Animated.timing(shakeAnimation, {
+        toValue: 0,
+        duration: 50,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  };
+
   const handleGetOtp = async () => {
-    if (email) {
+    if (isLoading) return;
+
+    const emailError = validateForgotPasswordEmail(email);
+    if (emailError) {
+      setError(emailError);
+      Vibration.vibrate([0, 200, 50, 200]);
+      triggerButtonShake();
+      return;
+    }
+
+    try {
+      setIsLoading(true);
+      setError(null);
+      // Add your API call here to request OTP
+      await new Promise(resolve => setTimeout(resolve, 1000)); // Simulated API call
       setShowOtpInput(true);
+      Vibration.vibrate(50); // Success vibration
+    } catch (error) {
+      setError('Failed to send OTP. Please try again.');
+      Vibration.vibrate([0, 200, 100, 200]);
+      triggerButtonShake();
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -99,7 +152,12 @@ const ForgotPasswordScreen = () => {
                       styles.inputWrapper,
                       {
                         backgroundColor: theme.inputBackground,
-                        borderColor: focusedField === 'email' ? theme.primary : theme.border
+                        borderColor: error 
+                          ? '#FF5252' 
+                          : focusedField === 'email' 
+                            ? theme.primary 
+                            : theme.border,
+                        borderWidth: error ? 1.5 : 1,
                       }
                     ]}>
                       <TextInput
@@ -109,21 +167,45 @@ const ForgotPasswordScreen = () => {
                         keyboardType="email-address"
                         autoCapitalize="none"
                         value={email}
-                        onChangeText={setEmail}
+                        onChangeText={(text) => {
+                          setEmail(text);
+                          setError(null);
+                        }}
                         onFocus={() => setFocusedField('email')}
                         onBlur={() => setFocusedField(null)}
+                        editable={!isLoading}
                       />
                     </View>
+                    {error && (
+                      <Text style={[styles.errorText, { color: '#FF5252' }]}>
+                        {error}
+                      </Text>
+                    )}
                   </View>
                 </View>
 
-                <TouchableOpacity
-                  style={[styles.submitButton, { backgroundColor: theme.primary }]}
-                  onPress={handleGetOtp}
-                  activeOpacity={0.9}
+                <Animated.View
+                  style={{
+                    transform: [{ translateX: shakeAnimation }],
+                  }}
                 >
-                  <Text style={[styles.submitButtonText, { color: theme.onPrimary }]}>Get OTP</Text>
-                </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[
+                      styles.submitButton, 
+                      { 
+                        backgroundColor: theme.primary,
+                        opacity: isLoading ? 0.8 : 1,
+                      }
+                    ]}
+                    onPress={handleGetOtp}
+                    activeOpacity={0.9}
+                    disabled={isLoading}
+                  >
+                    <Text style={[styles.submitButtonText, { color: theme.onPrimary }]}>
+                      {isLoading ? 'Sending...' : 'Get OTP'}
+                    </Text>
+                  </TouchableOpacity>
+                </Animated.View>
               </>
             ) : (
               <>
@@ -179,8 +261,15 @@ const ForgotPasswordScreen = () => {
             <TouchableOpacity
               style={styles.backButton}
               onPress={() => navigation.goBack()}
+              disabled={isLoading}
             >
-              <Text style={[styles.backButtonText, { color: theme.onSurfaceVariant }]}>
+              <Text style={[
+                styles.backButtonText, 
+                { 
+                  color: theme.onSurfaceVariant,
+                  opacity: isLoading ? 0.5 : 1,
+                }
+              ]}>
                 Back to Sign In
               </Text>
             </TouchableOpacity>
