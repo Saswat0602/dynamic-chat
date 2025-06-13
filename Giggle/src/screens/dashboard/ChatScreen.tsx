@@ -151,12 +151,11 @@ const ChatScreen: React.FC = () => {
 
   return (
     <View style={styles.container}>
-      <StatusBar 
+      {/* <StatusBar 
         barStyle={theme.onSurface === '#000000' ? 'dark-content' : 'light-content'} 
         backgroundColor={theme.surface} 
-      />
+      /> */}
       
-      {/* Header */}
       <Animated.View 
         style={[
           styles.header,

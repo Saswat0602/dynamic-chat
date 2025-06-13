@@ -6,7 +6,6 @@ import {
   FlatList,
   TouchableOpacity,
   SafeAreaView,
-  StatusBar,
   Animated,
   Dimensions,
   TextInput,
@@ -610,7 +609,6 @@ const ChatScreen: React.FC = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar backgroundColor={theme.surface} barStyle="dark-content" />
       
       {/* Animated Header */}
       <Animated.View

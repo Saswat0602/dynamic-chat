@@ -218,20 +218,25 @@ const CallLogScreen = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar backgroundColor={theme.primary} barStyle="light-content" />
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+      <StatusBar 
+        backgroundColor={theme.primary} 
+        barStyle={theme.background === '#000000' ? "light-content" : "dark-content"} 
+      />
       
       <Animated.View
         style={[
           styles.header,
           {
             opacity: fadeAnim,
-            transform: [{ translateY: slideAnim }]
+            transform: [{ translateY: slideAnim }],
+            backgroundColor: theme.surface,
+            borderBottomColor: theme.border,
           }
         ]}
       >
         <View style={styles.headerTop}>
-          <Text style={styles.headerTitle}>Call Log</Text>
+          <Text style={[styles.headerTitle, { color: theme.onSurface }]}>Call Log</Text>
           <View style={styles.headerActions}>
             <TouchableOpacity style={styles.actionButton}>
               <Text style={styles.actionIcon}>⚙️</Text>
@@ -239,10 +244,10 @@ const CallLogScreen = () => {
           </View>
         </View>
 
-        <View style={styles.searchContainer}>
+        <View style={[styles.searchContainer, { backgroundColor: theme.inputBackground }]}>
           <Text style={styles.searchIcon}>🔍</Text>
           <TextInput
-            style={styles.searchInput}
+            style={[styles.searchInput, { color: theme.onSurface }]}
             placeholder="Search call logs..."
             placeholderTextColor={theme.placeholder}
             value={searchQuery}
@@ -256,13 +261,14 @@ const CallLogScreen = () => {
               key={tab}
               style={[
                 styles.tabButton,
-                activeTab === tab && styles.tabButtonActive
+                activeTab === tab && { backgroundColor: theme.surfaceVariant }
               ]}
               onPress={() => setActiveTab(tab as any)}
             >
               <Text style={[
                 styles.tabText,
-                activeTab === tab && styles.tabTextActive
+                { color: theme.onSurfaceVariant },
+                activeTab === tab && { color: theme.primary, fontWeight: '600' }
               ]}>
                 {tab.charAt(0).toUpperCase() + tab.slice(1)}
               </Text>
@@ -276,7 +282,8 @@ const CallLogScreen = () => {
           styles.contentContainer,
           {
             opacity: fadeAnim,
-            transform: [{ translateY: slideAnim }]
+            transform: [{ translateY: slideAnim }],
+            backgroundColor: theme.background,
           }
         ]}
       >
@@ -300,8 +307,10 @@ const CallLogScreen = () => {
           }
         ]}
       >
-        <TouchableOpacity style={styles.fab}>
-          <Text style={styles.fabIcon}>📞</Text>
+        <TouchableOpacity 
+          style={[styles.fab, { backgroundColor: theme.primary }]}
+        >
+          <Text style={[styles.fabIcon, { color: theme.onPrimary }]}>📞</Text>
         </TouchableOpacity>
       </Animated.View>
     </SafeAreaView>
@@ -311,10 +320,8 @@ const CallLogScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f5f5',
   },
   header: {
-    backgroundColor: '#ffffff',
     paddingHorizontal: 20,
     paddingVertical: 16,
     elevation: 4,
@@ -322,6 +329,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
     shadowRadius: 4,
+    borderBottomWidth: 1,
   },
   headerTop: {
     flexDirection: 'row',
@@ -332,7 +340,6 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 24,
     fontWeight: '700',
-    color: '#333333',
   },
   headerActions: {
     flexDirection: 'row',
@@ -346,7 +353,6 @@ const styles = StyleSheet.create({
     fontSize: 22,
   },
   searchContainer: {
-    backgroundColor: '#f0f0f0',
     borderRadius: 25,
     paddingHorizontal: 16,
     height: 45,
@@ -361,7 +367,6 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 16,
-    color: '#333333',
   },
   tabContainer: {
     flexDirection: 'row',
@@ -373,17 +378,9 @@ const styles = StyleSheet.create({
     marginRight: 16,
     borderRadius: 20,
   },
-  tabButtonActive: {
-    backgroundColor: '#e3f2fd',
-  },
   tabText: {
     fontSize: 16,
     fontWeight: '500',
-    color: '#666666',
-  },
-  tabTextActive: {
-    color: '#1976d2',
-    fontWeight: '600',
   },
   contentContainer: {
     flex: 1,
@@ -455,7 +452,6 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#e3f2fd',
     justifyContent: 'center',
     alignItems: 'center',
     marginLeft: 12,
@@ -472,7 +468,6 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#1976d2',
     justifyContent: 'center',
     alignItems: 'center',
     elevation: 4,
@@ -483,7 +478,6 @@ const styles = StyleSheet.create({
   },
   fabIcon: {
     fontSize: 24,
-    color: '#ffffff',
   },
 });
 

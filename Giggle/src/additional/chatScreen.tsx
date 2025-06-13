@@ -7,13 +7,12 @@ import {
   TextInput, 
   TouchableOpacity, 
   SafeAreaView,
-  StatusBar,
   Animated,
   Dimensions,
   KeyboardAvoidingView,
   Platform
 } from 'react-native';
-import { useTheme } from '../../utils/themeHelper';
+import { useTheme } from '../utils/themeHelper';
 
 const { width, height } = Dimensions.get('window');
 
@@ -58,7 +57,7 @@ const ChatScreen = () => {
     }
   ]);
 
-  const flatListRef = useRef(null);
+  const flatListRef = useRef<any>(null);
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(50)).current;
 
@@ -97,7 +96,7 @@ const ChatScreen = () => {
     }
   };
 
-  const MessageItem = ({ item, index, theme }) => {
+  const MessageItem = ({ item, index, theme }:any) => {
     const messageAnim = useRef(new Animated.Value(0)).current;
     
     useEffect(() => {
@@ -147,7 +146,7 @@ const ChatScreen = () => {
     );
   };
 
-  const renderMessage = ({ item, index }) => (
+  const renderMessage = ({ item, index }:any) => (
     <MessageItem item={item} index={index} theme={theme} />
   );
 
@@ -340,7 +339,6 @@ const ChatScreen = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar backgroundColor={theme.primary} barStyle="light-content" />
       
       {/* Custom Header */}
       <Animated.View 

@@ -9,7 +9,6 @@ import {
   TextInput,
   Modal,
   Alert,
-  StatusBar,
   useColorScheme,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';

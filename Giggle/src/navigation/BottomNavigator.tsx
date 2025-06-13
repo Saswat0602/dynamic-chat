@@ -166,7 +166,6 @@ const BottomTabNavigator = () => {
           tabBarStyle: {
             backgroundColor: theme.tabBarBackground,
             height: 70,
-            borderTopWidth: 1,
             borderTopColor: theme.outline,
             shadowColor: theme.shadow,
             shadowOffset: { width: 0, height: -2 },
