@@ -37,7 +37,6 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const theme = useTheme();
   
-  // Animation reference for button shake
   const shakeAnimation = useRef(new Animated.Value(0)).current;
 
   const triggerButtonShake = () => {
@@ -72,7 +71,6 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
       [field]: value,
     }));
 
-    // Clear error for this field when user starts typing
     if (errors[field as keyof FormErrors]) {
       setErrors(prev => ({
         ...prev,
@@ -115,16 +113,24 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
       Vibration.vibrate(50);
       
       // Navigate to OTP verification screen
-      
       navigation.navigate('VerifyOTP', { email: formData.email });
     } catch (error: any) {
       console.error('Error during authentication:', error);
-      // Show error message from API or default message
-      const errorMessage = error.response?.data?.message || 'Authentication failed. Please try again.';
-      setErrors(prev => ({
-        ...prev,
-        email: errorMessage
-      }));
+      
+      // Handle error message from backend
+      const errorMessage = error.response?.data?.message || error.message;
+      
+      if (errorMessage) {
+        // Set the error message directly from the backend
+        setErrors(prev => ({ ...prev, email: errorMessage }));
+      } else {
+        // Fallback error message
+        setErrors(prev => ({ 
+          ...prev, 
+          email: 'An unexpected error occurred. Please try again.' 
+        }));
+      }
+      
       // Error vibration
       Vibration.vibrate([0, 200, 100, 200]);
       triggerButtonShake();

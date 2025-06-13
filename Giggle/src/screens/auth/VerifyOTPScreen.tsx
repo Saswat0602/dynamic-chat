@@ -129,14 +129,30 @@ const VerifyOTPScreen = () => {
         email: route.params.email,
         otp: otp.join(''),
       });
-      console.log(response,"response")
 
       Vibration.vibrate(50); // Success vibration
       // Navigate to dashboard on successful verification
       navigation.navigate('Dashboard');
 
     } catch (error: any) {
-      setError(error.response?.data?.message || 'Failed to verify OTP');
+      const errorResponse = error.response?.data;
+      
+      if (errorResponse) {
+        // Handle specific error codes from backend
+        switch (errorResponse.code) {
+          case 'OTP_VERIFICATION_FAILED':
+            setError(errorResponse.message);
+            break;
+          case 'USER_NOT_FOUND':
+            setError('No account found with this email address.');
+            break;
+          default:
+            setError(errorResponse.message);
+        }
+      } else {
+        setError('Failed to verify code. Please try again.');
+      }
+      
       Vibration.vibrate([0, 200, 100, 200]);
       triggerButtonShake();
     } finally {
@@ -152,10 +168,26 @@ const VerifyOTPScreen = () => {
       setError(null);
       await authApi.resendOTP(route.params.email);
       Vibration.vibrate(50); // Success vibration
-      Alert.alert('Success', 'A new OTP has been sent to your email');
+      Alert.alert('Success', 'A new verification code has been sent to your email');
     } catch (error: any) {
-      const errorMessage = error.response?.data?.message || 'Failed to resend OTP';
-      setError(errorMessage);
+      const errorResponse = error.response?.data;
+      
+      if (errorResponse) {
+        // Handle specific error codes from backend
+        switch (errorResponse.code) {
+          case 'USER_NOT_FOUND':
+            setError('No account found with this email address.');
+            break;
+          case 'RESEND_OTP_FAILED':
+            setError(errorResponse.message);
+            break;
+          default:
+            setError(errorResponse.message);
+        }
+      } else {
+        setError('Failed to resend verification code. Please try again.');
+      }
+      
       Vibration.vibrate([0, 200, 100, 200]);
       triggerButtonShake();
     } finally {
