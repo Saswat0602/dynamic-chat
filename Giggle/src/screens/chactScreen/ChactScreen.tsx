@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { 
   View, 
   Text, 
@@ -13,12 +13,21 @@ import {
   Platform
 } from 'react-native';
 import { useTheme } from '../../utils/themeHelper';
+import { useNavigation } from '@react-navigation/native';
+import Icon from 'react-native-vector-icons/MaterialIcons';
+import EmojiPicker from './components/EmojiPicker';
+import OptionsModal from './components/OptionsModal';
+import OptionsMenuModal from './components/OptionsMenuModal';
 
 const { width, height } = Dimensions.get('window');
 
 const ChatScreen = () => {
   const theme = useTheme();
+  const navigation = useNavigation();
   const [message, setMessage] = useState('');
+  const [isEmojiPickerVisible, setIsEmojiPickerVisible] = useState(false);
+  const [isOptionsModalVisible, setIsOptionsModalVisible] = useState(false);
+  const [isOptionsMenuVisible, setIsOptionsMenuVisible] = useState(false);
   const [messages, setMessages] = useState([
     {
       id: '1',
@@ -61,22 +70,48 @@ const ChatScreen = () => {
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(50)).current;
 
-  useEffect(() => {
-    Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 800,
-        useNativeDriver: true,
-      }),
-      Animated.timing(slideAnim, {
-        toValue: 0,
-        duration: 600,
-        useNativeDriver: true,
-      })
-    ]).start();
+  // Memoize handlers
+  const handleEmojiSelected = useCallback((emoji: string) => {
+    setMessage(prev => prev + emoji);
+    setIsEmojiPickerVisible(false);
   }, []);
 
-  const sendMessage = () => {
+  const handleSelectImage = useCallback(() => {
+    setIsOptionsModalVisible(false);
+    console.log('Select image');
+  }, []);
+
+  const handleSelectVideo = useCallback(() => {
+    setIsOptionsModalVisible(false);
+    console.log('Select video');
+  }, []);
+
+  const handleSelectDocument = useCallback(() => {
+    setIsOptionsModalVisible(false);
+    console.log('Select document');
+  }, []);
+
+  const handleViewContact = useCallback(() => {
+    setIsOptionsMenuVisible(false);
+    console.log('View contact');
+  }, []);
+
+  const handleMuteNotifications = useCallback(() => {
+    setIsOptionsMenuVisible(false);
+    console.log('Mute notifications');
+  }, []);
+
+  const handleBlockContact = useCallback(() => {
+    setIsOptionsMenuVisible(false);
+    console.log('Block contact');
+  }, []);
+
+  const handleClearChat = useCallback(() => {
+    setIsOptionsMenuVisible(false);
+    console.log('Clear chat');
+  }, []);
+
+  const sendMessage = useCallback(() => {
     if (message.trim()) {
       const newMessage = {
         id: Date.now().toString(),
@@ -89,14 +124,14 @@ const ChatScreen = () => {
       setMessages(prev => [...prev, newMessage]);
       setMessage('');
       
-      // Auto scroll to bottom
       setTimeout(() => {
         flatListRef.current?.scrollToEnd({ animated: true });
       }, 100);
     }
-  };
+  }, [message]);
 
-  const MessageItem = ({ item, index, theme }:any) => {
+  // Memoize the MessageItem component
+  const MessageItem = useCallback(({ item, index }: any) => {
     const messageAnim = useRef(new Animated.Value(0)).current;
     
     useEffect(() => {
@@ -144,13 +179,18 @@ const ChatScreen = () => {
         </View>
       </Animated.View>
     );
-  };
+  }, [theme]);
 
-  const renderMessage = ({ item, index }:any) => (
-    <MessageItem item={item} index={index} theme={theme} />
-  );
+  // Memoize the renderMessage function
+  const renderMessage = useCallback(({ item, index }: any) => (
+    <MessageItem item={item} index={index} />
+  ), [MessageItem]);
 
-  const styles = StyleSheet.create({
+  // Memoize the keyExtractor function
+  const keyExtractor = useCallback((item: any) => item.id, []);
+
+  // Memoize the styles
+  const styles = useMemo(() => StyleSheet.create({
     container: {
       flex: 1,
       backgroundColor: theme.background,
@@ -335,11 +375,32 @@ const ChatScreen = () => {
       color: theme.onPrimary,
       fontWeight: 'bold',
     },
-  });
+  }), [theme]);
+
+  // Initial animation
+  useEffect(() => {
+    const animation = Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 800,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 600,
+        useNativeDriver: true,
+      })
+    ]);
+
+    animation.start();
+
+    return () => {
+      animation.stop();
+    };
+  }, []);
 
   return (
     <SafeAreaView style={styles.container}>
-      
       {/* Custom Header */}
       <Animated.View 
         style={[
@@ -350,8 +411,11 @@ const ChatScreen = () => {
           }
         ]}
       >
-        <TouchableOpacity style={styles.backButton}>
-          <Text style={styles.backIcon}>←</Text>
+        <TouchableOpacity 
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+        >
+          <Icon name="arrow-back" size={24} color={theme.onPrimary} />
         </TouchableOpacity>
         
         <View style={styles.avatar}>
@@ -365,13 +429,16 @@ const ChatScreen = () => {
         
         <View style={styles.headerActions}>
           <TouchableOpacity style={styles.actionButton}>
-            <Text style={styles.actionIcon}>📞</Text>
+            <Icon name="call" size={24} color={theme.onPrimary} />
           </TouchableOpacity>
           <TouchableOpacity style={styles.actionButton}>
-            <Text style={styles.actionIcon}>📹</Text>
+            <Icon name="videocam" size={24} color={theme.onPrimary} />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.actionButton}>
-            <Text style={styles.actionIcon}>⋮</Text>
+          <TouchableOpacity 
+            style={styles.actionButton}
+            onPress={() => setIsOptionsMenuVisible(true)}
+          >
+            <Icon name="more-vert" size={24} color={theme.onPrimary} />
           </TouchableOpacity>
         </View>
       </Animated.View>
@@ -390,10 +457,13 @@ const ChatScreen = () => {
           ref={flatListRef}
           data={messages}
           renderItem={renderMessage}
-          keyExtractor={(item) => item.id}
+          keyExtractor={keyExtractor}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: 20 }}
           onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
+          removeClippedSubviews={true}
+          maxToRenderPerBatch={10}
+          windowSize={10}
         />
       </Animated.View>
 
@@ -410,8 +480,11 @@ const ChatScreen = () => {
             }
           ]}
         >
-          <TouchableOpacity style={styles.attachButton}>
-            <Text style={styles.attachIcon}>📎</Text>
+          <TouchableOpacity 
+            style={styles.attachButton}
+            onPress={() => setIsOptionsModalVisible(true)}
+          >
+            <Icon name="attach-file" size={24} color={theme.primary} />
           </TouchableOpacity>
           
           <View style={styles.textInputContainer}>
@@ -424,8 +497,11 @@ const ChatScreen = () => {
               multiline
               maxLength={1000}
             />
-            <TouchableOpacity style={styles.emojiButton}>
-              <Text style={styles.emojiIcon}>😊</Text>
+            <TouchableOpacity 
+              style={styles.emojiButton}
+              onPress={() => setIsEmojiPickerVisible(true)}
+            >
+              <Icon name="emoji-emotions" size={24} color={theme.onSurfaceVariant} />
             </TouchableOpacity>
           </View>
           
@@ -433,12 +509,36 @@ const ChatScreen = () => {
             style={styles.sendButton}
             onPress={sendMessage}
           >
-            <Text style={styles.sendIcon}>→</Text>
+            <Icon name="send" size={24} color={theme.onPrimary} />
           </TouchableOpacity>
         </Animated.View>
       </KeyboardAvoidingView>
+
+      {/* Modals */}
+      <EmojiPicker
+        isVisible={isEmojiPickerVisible}
+        onClose={() => setIsEmojiPickerVisible(false)}
+        onEmojiSelected={handleEmojiSelected}
+      />
+
+      <OptionsModal
+        isVisible={isOptionsModalVisible}
+        onClose={() => setIsOptionsModalVisible(false)}
+        onSelectImage={handleSelectImage}
+        onSelectVideo={handleSelectVideo}
+        onSelectDocument={handleSelectDocument}
+      />
+
+      <OptionsMenuModal
+        isVisible={isOptionsMenuVisible}
+        onClose={() => setIsOptionsMenuVisible(false)}
+        onViewContact={handleViewContact}
+        onMuteNotifications={handleMuteNotifications}
+        onBlockContact={handleBlockContact}
+        onClearChat={handleClearChat}
+      />
     </SafeAreaView>
   );
 };
 
-export default ChatScreen;
+export default React.memo(ChatScreen);

@@ -5,6 +5,7 @@ export const LIGHT_THEME = {
   primaryVariant: '#4A9FCC', // Darker variant of primary
   primaryGradient: ['#5AC8FA', '#007AFF'], 
   secondary: '#5856D6',
+  primaryContainer: '#E3F2FD', // Light blue background for primary elements
   
   // Background colors
   background: '#F2F2F7',
@@ -44,6 +45,7 @@ export const DARK_THEME = {
   primaryVariant: '#4A8BC2', // Darker variant of primary
   primaryGradient: ['#64b5f6', '#1976d2'],
   secondary: '#5E5CE6',
+  primaryContainer: '#1A237E', // Dark blue background for primary elements
   
   // Background colors
   background: '#000000',

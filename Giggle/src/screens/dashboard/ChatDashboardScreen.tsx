@@ -12,8 +12,13 @@ import {
   Image,
 } from 'react-native';
 import { useTheme } from '../../utils/themeHelper';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../../navigation/Appnavigator';
 
 const { width } = Dimensions.get('window');
+
+type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'chatScreen'>;
 
 interface Chat {
   id: number;
@@ -34,6 +39,7 @@ interface TabType {
 
 const ChatDashboardScreen: React.FC = () => {
   const theme = useTheme();
+  const navigation = useNavigation<NavigationProp>();
   const [activeTab, setActiveTab] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -146,6 +152,10 @@ const ChatDashboardScreen: React.FC = () => {
     const matchesTab = activeTab === 'all' || chat.type === activeTab;
     return matchesSearch && matchesTab;
   });
+
+  const handleChatPress = (chat: Chat) => {
+    navigation.navigate('chatScreen');
+  };
 
   const styles = createStyles(theme);
 
@@ -284,6 +294,7 @@ const ChatDashboardScreen: React.FC = () => {
               <TouchableOpacity 
                 style={styles.chatItem}
                 activeOpacity={0.7}
+                onPress={() => handleChatPress(chat)}
               >
                 <View style={styles.avatarContainer}>
                   {chat.avatar ? (
