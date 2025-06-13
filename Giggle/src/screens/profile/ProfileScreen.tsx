@@ -107,16 +107,16 @@ const ProfileScreen = () => {
           style: 'destructive',
           onPress: async () => {
             try {
+              // Clear all auth data
               await authApi.logout();
               dispatch(clearAuthData());
-              navigation.dispatch(
-                CommonActions.reset({
-                  index: 0,
-                  routes: [{ name: 'Auth' }],
-                })
-              );
+              await AsyncStorage.clear();
+              navigation.reset({
+                index: 0,
+                routes: [{ name: 'Auth' }],
+              });
             } catch (error) {
-              console.error('Error logging out:', error);
+              console.error('Error during logout:', error);
               Alert.alert('Error', 'Failed to sign out. Please try again.');
             }
           },

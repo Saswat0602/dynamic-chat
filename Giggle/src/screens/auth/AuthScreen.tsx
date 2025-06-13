@@ -18,6 +18,7 @@ import { styles } from './AuthScreen.style';
 import { useTheme } from '../../utils/themeHelper';
 import { FormErrors, validateForm } from '../../helpers/authValidationCheck';
 import { authApi } from '../../api/authApi';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
 type AuthScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Auth'>;
 
@@ -35,6 +36,7 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const theme = useTheme();
   
   const shakeAnimation = useRef(new Animated.Value(0)).current;
@@ -100,20 +102,23 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
           name: formData.fullName,
           email: formData.email,
           password: formData.password,
+          phoneNumber: formData.phoneNumber || undefined,
         });
+        // Navigate to OTP verification screen only for new registrations
+        navigation.navigate('VerifyOTP', { email: formData.email });
       } else {
         // Handle login
         await authApi.login({
           email: formData.email,
           password: formData.password,
         });
+        // Navigate directly to Dashboard after successful login
+        navigation.navigate('Dashboard');
       }
       
       // Add a small success vibration
       Vibration.vibrate(50);
       
-      // Navigate to OTP verification screen
-      navigation.navigate('VerifyOTP', { email: formData.email });
     } catch (error: any) {
       console.error('Error during authentication:', error);
       
@@ -180,13 +185,25 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
             placeholderTextColor={theme.placeholder}
             keyboardType={keyboardType}
             autoCapitalize={secureTextEntry ? 'none' : field === 'email' ? 'none' : 'words'}
-            secureTextEntry={secureTextEntry}
+            secureTextEntry={secureTextEntry && !showPassword}
             value={formData[field as keyof typeof formData]}
             onChangeText={(text) => handleInputChange(field, text)}
             onFocus={() => setFocusedField(field)}
             onBlur={() => setFocusedField(null)}
             editable={!isSubmitting}
           />
+          {secureTextEntry && (
+            <TouchableOpacity
+              style={styles.eyeIcon}
+              onPress={() => setShowPassword(!showPassword)}
+            >
+              <Icon
+                name={showPassword ? 'eye-off' : 'eye'}
+                size={24}
+                color={theme.onSurfaceVariant}
+              />
+            </TouchableOpacity>
+          )}
         </View>
         {hasError && (
           <Text style={[styles.errorText, { color: '#FF5252' }]}>

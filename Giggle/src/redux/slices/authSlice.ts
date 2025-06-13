@@ -64,7 +64,10 @@ const storeAuthData = async (user: any, accessToken: string, refreshToken: strin
 // Helper function to clear auth data
 const clearStoredAuthData = async () => {
   try {
-    await AsyncStorage.multiRemove([TOKEN_KEY, REFRESH_TOKEN_KEY, USER_KEY]);
+    // Remove items individually instead of using multiRemove
+    await AsyncStorage.removeItem(TOKEN_KEY);
+    await AsyncStorage.removeItem(REFRESH_TOKEN_KEY);
+    await AsyncStorage.removeItem(USER_KEY);
   } catch (error) {
     console.error('Error clearing auth data:', error);
   }
@@ -80,8 +83,11 @@ export const authSlice = createSlice({
       state.accessToken = accessToken;
       state.refreshToken = refreshToken;
       state.isAuthenticated = !!accessToken;
-      // Store in AsyncStorage
-      storeAuthData(user, accessToken, refreshToken);
+      
+      // Only store in AsyncStorage if values are not null
+      if (accessToken && refreshToken && user) {
+        storeAuthData(user, accessToken, refreshToken);
+      }
     },
     clearAuthData: (state) => {
       state.user = null;

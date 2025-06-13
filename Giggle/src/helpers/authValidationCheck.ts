@@ -97,8 +97,10 @@ export const validateForm = (formData: {
     const fullNameError = validateFullName(formData.fullName);
     if (fullNameError) newErrors.fullName = fullNameError;
 
-    const phoneError = validatePhoneNumber(formData.phoneNumber);
-    if (phoneError) newErrors.phoneNumber = phoneError;
+    if (formData.phoneNumber) {
+      const phoneError = validatePhoneNumber(formData.phoneNumber);
+      if (phoneError) newErrors.phoneNumber = phoneError;
+    }
   }
 
   return newErrors;

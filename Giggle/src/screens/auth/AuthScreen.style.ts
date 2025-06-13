@@ -84,13 +84,16 @@ export const styles = StyleSheet.create({
   inputWrapper: {
     borderRadius: 12,
     borderWidth: 2,
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   input: {
     paddingHorizontal: 18,
     paddingVertical: 14,
     fontSize: 16,
     fontWeight: '500',
-    alignItems:"center",
+    alignItems: "center",
+    flex: 1,
   },
   forgotPassword: {
     alignSelf: 'flex-end',
@@ -165,4 +168,9 @@ export const styles = StyleSheet.create({
   fontWeight: '400',
   lineHeight: 16,
 },
+  eyeIcon: {
+    padding: 10,
+    position: 'absolute',
+    right: 0,
+  },
 });

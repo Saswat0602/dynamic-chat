@@ -11,7 +11,10 @@ const USER_KEY = '@user_data';
 export const authApi = {
   register: async (data: RegisterData): Promise<AuthResponse> => {
     try {
-      const response = await api.post<AuthResponse>('/auth/register', data);
+      const response = await api.post<AuthResponse>('/auth/register', {
+        ...data,
+        phoneNumber: data.phoneNumber || null,
+      });
       return response.data;
     } catch (error) {
       console.error('Registration error:', error);
@@ -96,16 +99,17 @@ export const authApi = {
 
   logout: async () => {
     try {
-      await api.post('/auth/logout');
-    } catch (error) {
-      console.error('Logout error:', error);
-    } finally {
+      // Clear AsyncStorage
+      await AsyncStorage.multiRemove([TOKEN_KEY, REFRESH_TOKEN_KEY, USER_KEY]);
+      
       // Clear from Redux
       store.dispatch(setAuthData({
         user: null,
         accessToken: null,
         refreshToken: null
       }));
+    } catch (error) {
+      console.error('Error during logout:', error);
     }
   },
 
