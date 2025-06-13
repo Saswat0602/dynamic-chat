@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import api from './api';
 import { AuthResponse, LoginData, RegisterData, VerifyOTPData } from '../types/authTypes';
+import { store } from '../redux/store';
+import { setAuthData } from '../redux/slices/authSlice';
 
 const TOKEN_KEY = '@auth_token';
 const REFRESH_TOKEN_KEY = '@refresh_token';
@@ -25,11 +27,12 @@ export const authApi = {
       
       const { data: responseData } = response.data;
       if (responseData?.accessToken && responseData?.refreshToken && responseData?.user) {
-        await AsyncStorage.multiSet([
-          [TOKEN_KEY, responseData.accessToken],
-          [REFRESH_TOKEN_KEY, responseData.refreshToken],
-          [USER_KEY, JSON.stringify(responseData.user)]
-        ]);
+        // Store in Redux
+        store.dispatch(setAuthData({
+          user: responseData.user,
+          accessToken: responseData.accessToken,
+          refreshToken: responseData.refreshToken
+        }));
       }
       
       return response.data;
@@ -55,11 +58,12 @@ export const authApi = {
       const { data: responseData } = response.data;
       
       if (responseData?.accessToken && responseData?.refreshToken && responseData?.user) {
-        await AsyncStorage.multiSet([
-          [TOKEN_KEY, responseData.accessToken],
-          [REFRESH_TOKEN_KEY, responseData.refreshToken],
-          [USER_KEY, JSON.stringify(responseData.user)]
-        ]);
+        // Store in Redux
+        store.dispatch(setAuthData({
+          user: responseData.user,
+          accessToken: responseData.accessToken,
+          refreshToken: responseData.refreshToken
+        }));
       }
 
       return response.data;
@@ -75,7 +79,12 @@ export const authApi = {
       const userData = response.data.data;
       
       if (userData) {
-        await AsyncStorage.setItem(USER_KEY, JSON.stringify(userData));
+        // Update user data in Redux
+        store.dispatch(setAuthData({
+          user: userData,
+          accessToken: store.getState().auth.accessToken,
+          refreshToken: store.getState().auth.refreshToken
+        }));
       }
       
       return userData;
@@ -91,7 +100,12 @@ export const authApi = {
     } catch (error) {
       console.error('Logout error:', error);
     } finally {
-      await AsyncStorage.multiRemove([TOKEN_KEY, REFRESH_TOKEN_KEY, USER_KEY]);
+      // Clear from Redux
+      store.dispatch(setAuthData({
+        user: null,
+        accessToken: null,
+        refreshToken: null
+      }));
     }
   },
 

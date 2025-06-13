@@ -18,10 +18,11 @@ import { RootStackParamList } from '../../navigation/Appnavigator';
 import { useProfileStyles } from './ProffileScreen.style';
 import { PROFILE_COLORS } from '../../utils/themeHelper';
 import CustomHeader from '../../components/common/CustomHeader';
+import { useSelector, useDispatch } from 'react-redux';
+import { authApi } from '../../api/authApi';
+import { clearAuthData } from '../../redux/slices/authSlice';
 
-
-
-type ProfileScreenNavigationProp = StackNavigationProp<RootStackParamList, 'dashboard'>;
+type ProfileScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Dashboard'>;
 
 interface UserProfile {
   name: string;
@@ -31,16 +32,29 @@ interface UserProfile {
   profileImage: string;
 }
 
+const DEFAULT_PROFILE = {
+  name: 'User',
+  email: 'user@example.com',
+  phone: 'Not set',
+  about: 'Hey there! I am using this app.',
+  profileImage: 'https://ui-avatars.com/api/?name=User&background=random',
+};
+
 const ProfileScreen = () => {
   const navigation = useNavigation<ProfileScreenNavigationProp>();
   const styles = useProfileStyles();
   const colorScheme = useColorScheme();
+  const dispatch = useDispatch();
+  
+  // Get user data from Redux store
+  const user = useSelector((state: any) => state.auth.user);
+  console.log(user,"user====")
   const [userProfile, setUserProfile] = useState<UserProfile>({
-    name: 'John Doe',
-    email: 'john.doe@example.com',
-    phone: '+1 234 567 8900',
-    about: 'Hey there! I am using this app.',
-    profileImage: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=400',
+    name: user?.name || DEFAULT_PROFILE.name,
+    email: user?.email || DEFAULT_PROFILE.email,
+    phone: user?.phone || DEFAULT_PROFILE.phone,
+    about: user?.about || DEFAULT_PROFILE.about,
+    profileImage: user?.profileImage || DEFAULT_PROFILE.profileImage,
   });
 
   const [editModalVisible, setEditModalVisible] = useState(false);
@@ -48,28 +62,16 @@ const ProfileScreen = () => {
   const [editValue, setEditValue] = useState('');
 
   useEffect(() => {
-    loadUserProfile();
-  }, []);
-
-  const loadUserProfile = async () => {
-    try {
-      const savedProfile = await AsyncStorage.getItem('userProfile');
-      if (savedProfile) {
-        setUserProfile(JSON.parse(savedProfile));
-      }
-    } catch (error) {
-      console.error('Error loading profile:', error);
+    if (user) {
+      setUserProfile({
+        name: user.name || DEFAULT_PROFILE.name,
+        email: user.email || DEFAULT_PROFILE.email,
+        phone: user.phone || DEFAULT_PROFILE.phone,
+        about: user.about || DEFAULT_PROFILE.about,
+        profileImage: user.profileImage || DEFAULT_PROFILE.profileImage,
+      });
     }
-  };
-
-  const saveUserProfile = async (profile: UserProfile) => {
-    try {
-      await AsyncStorage.setItem('userProfile', JSON.stringify(profile));
-      setUserProfile(profile);
-    } catch (error) {
-      console.error('Error saving profile:', error);
-    }
-  };
+  }, [user]);
 
   const handleEditPress = (field: keyof UserProfile) => {
     setEditField(field);
@@ -77,10 +79,17 @@ const ProfileScreen = () => {
     setEditModalVisible(true);
   };
 
-  const handleSaveEdit = () => {
-    const updatedProfile = { ...userProfile, [editField]: editValue };
-    saveUserProfile(updatedProfile);
-    setEditModalVisible(false);
+  const handleSaveEdit = async () => {
+    try {
+      const updatedProfile = { ...userProfile, [editField]: editValue };
+      // Here you would typically make an API call to update the user profile
+      // For now, we'll just update the local state
+      setUserProfile(updatedProfile);
+      setEditModalVisible(false);
+    } catch (error) {
+      console.error('Error updating profile:', error);
+      Alert.alert('Error', 'Failed to update profile. Please try again.');
+    }
   };
 
   const handleLogout = () => {
@@ -98,7 +107,8 @@ const ProfileScreen = () => {
           style: 'destructive',
           onPress: async () => {
             try {
-              await AsyncStorage.removeItem('userToken');
+              await authApi.logout();
+              dispatch(clearAuthData());
               navigation.dispatch(
                 CommonActions.reset({
                   index: 0,
@@ -107,6 +117,7 @@ const ProfileScreen = () => {
               );
             } catch (error) {
               console.error('Error logging out:', error);
+              Alert.alert('Error', 'Failed to sign out. Please try again.');
             }
           },
         },
@@ -165,7 +176,11 @@ const ProfileScreen = () => {
         <View style={styles.profileSection}>
           <View style={styles.profileCard}>
             <TouchableOpacity style={styles.profileImageContainer} activeOpacity={0.8}>
-              <Image source={{ uri: userProfile.profileImage }} style={styles.profileImage} />
+              <Image 
+                source={{ uri: userProfile.profileImage }} 
+                style={styles.profileImage}
+                // defaultSource={require('../../assets/default-avatar.png')}
+              />
               <View style={styles.cameraIconContainer}>
                 <Text style={styles.cameraIcon}>📷</Text>
               </View>
@@ -301,7 +316,5 @@ const ProfileScreen = () => {
     </View>
   );
 };
-
-
 
 export default ProfileScreen;

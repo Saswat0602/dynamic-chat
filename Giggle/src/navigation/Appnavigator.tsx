@@ -2,9 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import BottomTabNavigator from './BottomNavigator';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Text } from 'react-native';
+import { Text, View, ActivityIndicator } from 'react-native';
+import { initializeAuth } from '../redux/slices/authSlice';
+import { AppDispatch, RootState } from '../redux/store';
 
 import VerifyOTPScreen from '../screens/auth/VerifyOTPScreen';
 import WelcomeScreen from '../screens/WelcomeScreen';
@@ -23,33 +25,45 @@ export type RootStackParamList = {
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 const AppNavigator = () => {
-  const [authenticated, setAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
-  const dispatch = useDispatch();
+  const dispatch = useDispatch<AppDispatch>();
+  
+  // Get auth state from Redux with proper type checking
+  const auth = useSelector((state: RootState) => state.auth);
+  console.log(auth);
+  const isAuthenticated = auth?.isAuthenticated ?? false;
+  const user = auth?.user ?? null;
+  const accessToken = auth?.accessToken ?? null;
+
+  console.log('Auth State:', { isAuthenticated, user, accessToken });
 
   useEffect(() => {
     const checkAuth = async () => {
-      const token = await AsyncStorage.getItem('token');
-      const userJson = await AsyncStorage.getItem('user');
-      if (token && userJson) {
-        setAuthenticated(true);
-        const user = JSON.parse(userJson);
-        // dispatch(login({ user, accessToken: token }));
+      try {
+        // Initialize auth state from AsyncStorage
+        await dispatch(initializeAuth());
+        setLoading(false);
+      } catch (error) {
+        console.error('Error initializing auth:', error);
+        setLoading(false);
       }
-      setLoading(false);
     };
 
     checkAuth();
-  }, []);
+  }, [dispatch]);
 
   if (loading) {
-    return <Text>Loading...</Text>;
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+        <ActivityIndicator size="large" color="#0000ff" />
+      </View>
+    );
   }
 
   return (
     <NavigationContainer>
       <Stack.Navigator
-        initialRouteName={authenticated ? 'Dashboard' : 'Auth'}
+        initialRouteName={isAuthenticated ? 'Dashboard' : 'Auth'}
         screenOptions={{ headerShown: false }}
       >
         <Stack.Screen name="Welcome" component={WelcomeScreen} />
