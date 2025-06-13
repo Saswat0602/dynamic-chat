@@ -27,13 +27,8 @@ export class AuthService {
     });
 
     return {
-      message: 'Login successful',
       accessToken,
-      refreshToken,
-      user: {
-        id: user.id,
-        email: user.email,
-      },
+      refreshToken
     };
   }
 

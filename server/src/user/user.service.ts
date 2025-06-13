@@ -102,14 +102,23 @@ export class UserService {
       throw new UnauthorizedException('Invalid or expired OTP');
     }
 
-    return this.prisma.user.update({
+    const updatedUser = await this.prisma.user.update({
       where: { email },
       data: {
         isActive: true,
         otpCode: null,
         otpExpiresAt: null,
       },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        createdAt: true,
+        isActive: true
+      }
     });
+
+    return updatedUser;
   }
 
 

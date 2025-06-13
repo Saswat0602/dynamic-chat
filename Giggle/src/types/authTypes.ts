@@ -1,16 +1,19 @@
 export interface User {
-  id: string;
-  fullName: string;
+  id: number;
   email: string;
-  phoneNumber: string;
+  name: string;
   createdAt: string;
-  updatedAt: string;
+  isActive: boolean;
 }
 
 export interface AuthResponse {
-  user: User;
-  accessToken: string;
-  refreshToken: string;
+  status: string;
+  message: string;
+  data: {
+    user: User;
+    accessToken: string;
+    refreshToken: string;
+  };
 }
 
 export interface RegisterData {

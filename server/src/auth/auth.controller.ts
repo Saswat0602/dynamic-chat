@@ -91,11 +91,22 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async verifyOtp(@Body(new ValidationPipe({ transform: true })) verifyOtpDto: VerifyOtpDto) {
     try {
-      const result = await this.userService.verifyOTP(verifyOtpDto.email, verifyOtpDto.otp);
+      const user = await this.userService.verifyOTP(verifyOtpDto.email, verifyOtpDto.otp);
+      const tokens = await this.authService.login(user);
+      console.log(user,"user============")
       return {
         status: 'success',
         message: 'OTP verified successfully',
-        data: result
+        data: {
+          user: {
+            id: user.id,
+            email: user.email,
+            name: user.name,
+            createdAt: user.createdAt,
+            isActive: user.isActive
+          },
+          ...tokens
+        }
       };
     } catch (err) {
       throw new BadRequestException({
@@ -115,7 +126,16 @@ export class AuthController {
       return {
         status: 'success',
         message: 'Login successful',
-        data: tokens
+        data: {
+          user: {
+            id: user.id,
+            email: user.email,
+            name: user.name,
+            createdAt: user.createdAt,
+            isActive: user.isActive
+          },
+          ...tokens
+        }
       };
     } catch (err) {
       console.error('Login Error:', err);

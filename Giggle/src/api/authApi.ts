@@ -8,89 +8,143 @@ const USER_KEY = '@user_data';
 
 export const authApi = {
   register: async (data: RegisterData): Promise<AuthResponse> => {
-    const response = await api.post<AuthResponse>('/auth/register', data);
-    return response.data;
+    try {
+      const response = await api.post<AuthResponse>('/auth/register', data);
+      return response.data;
+    } catch (error) {
+      console.error('Registration error:', error);
+      throw error;
+    }
   },
 
   verifyOTP: async (data: VerifyOTPData): Promise<AuthResponse> => {
-    console.log('Verifying OTP with data:', data);
-    const response = await api.post<AuthResponse>('/auth/verify-otp', data);
-    console.log('OTP verification response:', response.data);
-    // const { accessToken, refreshToken, user } = response.data;
-    
-    // // Store tokens and user data
-    // await AsyncStorage.multiSet([
-    //   [TOKEN_KEY, accessToken],
-    //   [REFRESH_TOKEN_KEY, refreshToken],
-    //   [USER_KEY, JSON.stringify(user)]
-    // ]);
-    
-    return response.data;
+    try {
+      console.log('Verifying OTP with data:', data);
+      const response = await api.post<AuthResponse>('/auth/verify-otp', data);
+      console.log('OTP verification response:', response.data);
+      
+      const { data: responseData } = response.data;
+      if (responseData?.accessToken && responseData?.refreshToken && responseData?.user) {
+        await AsyncStorage.multiSet([
+          [TOKEN_KEY, responseData.accessToken],
+          [REFRESH_TOKEN_KEY, responseData.refreshToken],
+          [USER_KEY, JSON.stringify(responseData.user)]
+        ]);
+      }
+      
+      return response.data;
+    } catch (error) {
+      console.error('OTP verification error:', error);
+      throw error;
+    }
   },
 
   resendOTP: async (email: string): Promise<{ status: string; message: string }> => {
-    const response = await api.post<{ status: string; message: string }>('/auth/resend-otp', { email });
-    return response.data;
+    try {
+      const response = await api.post<{ status: string; message: string }>('/auth/resend-otp', { email });
+      return response.data;
+    } catch (error) {
+      console.error('Resend OTP error:', error);
+      throw error;
+    }
   },
 
   login: async (data: LoginData): Promise<AuthResponse> => {
-    const response = await api.post<AuthResponse>('/auth/login', data);
-    const { accessToken, refreshToken, user } = response.data;
+    try {
+      const response = await api.post<AuthResponse>('/auth/login', data);
+      const { data: responseData } = response.data;
+      
+      if (responseData?.accessToken && responseData?.refreshToken && responseData?.user) {
+        await AsyncStorage.multiSet([
+          [TOKEN_KEY, responseData.accessToken],
+          [REFRESH_TOKEN_KEY, responseData.refreshToken],
+          [USER_KEY, JSON.stringify(responseData.user)]
+        ]);
+      }
 
-    // Store tokens and user data
-    await AsyncStorage.multiSet([
-      [TOKEN_KEY, accessToken],
-      [REFRESH_TOKEN_KEY, refreshToken],
-      [USER_KEY, JSON.stringify(user)]
-    ]);
-
-    return response.data;
+      return response.data;
+    } catch (error) {
+      console.error('Login error:', error);
+      throw error;
+    }
   },
 
   getCurrentUser: async () => {
-    const response = await api.get('/auth/me');
-    const userData = response.data;
-    
-    // Update stored user data
-    await AsyncStorage.setItem(USER_KEY, JSON.stringify(userData));
-    
-    return userData;
+    try {
+      const response = await api.get('/auth/me');
+      const userData = response.data.data;
+      
+      if (userData) {
+        await AsyncStorage.setItem(USER_KEY, JSON.stringify(userData));
+      }
+      
+      return userData;
+    } catch (error) {
+      console.error('Get current user error:', error);
+      throw error;
+    }
   },
 
   logout: async () => {
     try {
       await api.post('/auth/logout');
+    } catch (error) {
+      console.error('Logout error:', error);
     } finally {
-      // Clear stored data regardless of API call success
       await AsyncStorage.multiRemove([TOKEN_KEY, REFRESH_TOKEN_KEY, USER_KEY]);
     }
   },
 
   requestPasswordReset: async (email: string) => {
-    const response = await api.post('/auth/forgot-password', { email });
-    return response.data;
+    try {
+      const response = await api.post('/auth/forgot-password', { email });
+      return response.data;
+    } catch (error) {
+      console.error('Password reset request error:', error);
+      throw error;
+    }
   },
 
   resetPassword: async (email: string, otp: string, newPassword: string) => {
-    const response = await api.post('/auth/reset-password', {
-      email,
-      otp,
-      newPassword,
-    });
-    return response.data;
+    try {
+      const response = await api.post('/auth/reset-password', {
+        email,
+        otp,
+        newPassword,
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Password reset error:', error);
+      throw error;
+    }
   },
 
   // Helper functions to get stored data
   getStoredToken: async () => {
-    return await AsyncStorage.getItem(TOKEN_KEY);
+    try {
+      return await AsyncStorage.getItem(TOKEN_KEY);
+    } catch (error) {
+      console.error('Get stored token error:', error);
+      return null;
+    }
   },
 
   getStoredRefreshToken: async () => {
-    return await AsyncStorage.getItem(REFRESH_TOKEN_KEY);
+    try {
+      return await AsyncStorage.getItem(REFRESH_TOKEN_KEY);
+    } catch (error) {
+      console.error('Get stored refresh token error:', error);
+      return null;
+    }
   },
 
   getStoredUser: async () => {
-    const userData = await AsyncStorage.getItem(USER_KEY);
-    return userData ? JSON.parse(userData) : null;
+    try {
+      const userData = await AsyncStorage.getItem(USER_KEY);
+      return userData ? JSON.parse(userData) : null;
+    } catch (error) {
+      console.error('Get stored user error:', error);
+      return null;
+    }
   },
 };
