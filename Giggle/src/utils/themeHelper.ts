@@ -2,6 +2,7 @@ import { useColorScheme } from 'react-native';
 
 export const LIGHT_THEME = {
   primary: '#5AC8FA', 
+  primaryVariant: '#4A9FCC', // Darker variant of primary
   primaryGradient: ['#5AC8FA', '#007AFF'], 
   secondary: '#5856D6',
   
@@ -40,6 +41,7 @@ export const LIGHT_THEME = {
 export const DARK_THEME = {
   // Primary colors
   primary: '#64b5f6',
+  primaryVariant: '#4A8BC2', // Darker variant of primary
   primaryGradient: ['#64b5f6', '#1976d2'],
   secondary: '#5E5CE6',
   

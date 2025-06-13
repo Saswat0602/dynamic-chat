@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   Text,
   View,
@@ -7,12 +7,15 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  Vibration,
+  Animated,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RootStackParamList } from '../../navigation/AppNavigator';
 import { styles } from './AuthScreen.style';
 import { useTheme } from '../../utils/themeHelper';
+import { FormErrors, validateForm } from '../../helpers/authValidationCheck';
 
 type AuthScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Auth'>;
 
@@ -28,20 +31,82 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
     phoneNumber: '',
   });
   const [focusedField, setFocusedField] = useState<string | null>(null);
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const theme = useTheme();
+  
+  // Animation reference for button shake
+  const shakeAnimation = useRef(new Animated.Value(0)).current;
+
+  const triggerButtonShake = () => {
+    shakeAnimation.setValue(0);
+    Animated.sequence([
+      Animated.timing(shakeAnimation, {
+        toValue: 10,
+        duration: 50,
+        useNativeDriver: true,
+      }),
+      Animated.timing(shakeAnimation, {
+        toValue: -10,
+        duration: 50,
+        useNativeDriver: true,
+      }),
+      Animated.timing(shakeAnimation, {
+        toValue: 10,
+        duration: 50,
+        useNativeDriver: true,
+      }),
+      Animated.timing(shakeAnimation, {
+        toValue: 0,
+        duration: 50,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  };
 
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({
       ...prev,
       [field]: value,
     }));
+
+    // Clear error for this field when user starts typing
+    if (errors[field as keyof FormErrors]) {
+      setErrors(prev => ({
+        ...prev,
+        [field]: undefined,
+      }));
+    }
   };
 
   const handleSubmit = async () => {
+    if (isSubmitting) return;
+
+    const newErrors = validateForm(formData, isSignUp);
+    setErrors(newErrors);
+    
+    if (Object.keys(newErrors).length > 0) {
+      Vibration.vibrate([0, 200, 50, 200]); 
+      triggerButtonShake();
+      return;
+    }
+
     try {
+      setIsSubmitting(true);
+      // Add a small success vibration
+      Vibration.vibrate(50);
+      
+      // Simulate API call delay
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
       navigation.navigate('VerifyOTP', { email: formData.email });
     } catch (error) {
       console.error('Error during authentication:', error);
+      // Error vibration
+      Vibration.vibrate([0, 200, 100, 200]);
+      triggerButtonShake();
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -53,6 +118,7 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
       password: '',
       phoneNumber: '',
     });
+    setErrors({});
   };
 
   const renderInput = (
@@ -61,31 +127,46 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
     label: string,
     keyboardType: any = 'default',
     secureTextEntry = false
-  ) => (
-    <View style={styles.inputContainer}>
-      <Text style={[styles.inputLabel, { color: theme.onSurfaceVariant }]}>{label}</Text>
-      <View style={[
-        styles.inputWrapper,
-        {
-          backgroundColor: theme.inputBackground,
-          borderColor: focusedField === field ? theme.primary : theme.border
-        }
-      ]}>
-        <TextInput
-          style={[styles.input, { color: theme.onSurface }]}
-          placeholder={placeholder}
-          placeholderTextColor={theme.placeholder}
-          keyboardType={keyboardType}
-          autoCapitalize={secureTextEntry ? 'none' : 'words'}
-          secureTextEntry={secureTextEntry}
-          value={formData[field as keyof typeof formData]}
-          onChangeText={(text) => handleInputChange(field, text)}
-          onFocus={() => setFocusedField(field)}
-          onBlur={() => setFocusedField(null)}
-        />
+  ) => {
+    const hasError = errors[field as keyof FormErrors];
+    
+    return (
+      <View style={styles.inputContainer}>
+        <Text style={[styles.inputLabel, { color: theme.onSurfaceVariant }]}>{label}</Text>
+        <View style={[
+          styles.inputWrapper,
+          {
+            backgroundColor: theme.inputBackground,
+            borderColor: hasError 
+              ? '#FF5252' 
+              : focusedField === field 
+                ? theme.primary 
+                : theme.border,
+            borderWidth: hasError ? 1.5 : 1,
+          }
+        ]}>
+          <TextInput
+            style={[styles.input, { color: theme.onSurface }]}
+            placeholder={placeholder}
+            placeholderTextColor={theme.placeholder}
+            keyboardType={keyboardType}
+            autoCapitalize={secureTextEntry ? 'none' : field === 'email' ? 'none' : 'words'}
+            secureTextEntry={secureTextEntry}
+            value={formData[field as keyof typeof formData]}
+            onChangeText={(text) => handleInputChange(field, text)}
+            onFocus={() => setFocusedField(field)}
+            onBlur={() => setFocusedField(null)}
+            editable={!isSubmitting}
+          />
+        </View>
+        {hasError && (
+          <Text style={[styles.errorText, { color: '#FF5252' }]}>
+            {hasError}
+          </Text>
+        )}
       </View>
-    </View>
-  );
+    );
+  };
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
@@ -119,7 +200,7 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
             <View style={styles.form}>
               {isSignUp && renderInput('fullName', 'John Doe', 'Full Name')}
               {renderInput('email', 'your@email.com', 'Email Address', 'email-address')}
-              {isSignUp && renderInput('phoneNumber', '+1 234 567 8900', 'Phone Number', 'phone-pad')}
+              {isSignUp && renderInput('phoneNumber', '1234567890', 'Phone Number', 'phone-pad')}
               {renderInput('password', '••••••••', 'Password', 'default', true)}
 
               {!isSignUp && (
@@ -134,22 +215,40 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
               )}
             </View>
 
-            <TouchableOpacity
-              style={[styles.submitButton, { backgroundColor: theme.primary }]}
-              onPress={handleSubmit}
-              activeOpacity={0.9}
+            <Animated.View
+              style={{
+                transform: [{ translateX: shakeAnimation }],
+              }}
             >
-              <Text style={[styles.submitButtonText, { color: theme.onPrimary }]}>
-                {isSignUp ? 'Create Account' : 'Sign In'}
-              </Text>
-            </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.submitButton, 
+                  { 
+                    backgroundColor: isSubmitting 
+                      ? (theme.primaryVariant || theme.primary + '80') 
+                      : theme.primary,
+                    opacity: isSubmitting ? 0.8 : 1,
+                  }
+                ]}
+                onPress={handleSubmit}
+                activeOpacity={0.9}
+                disabled={isSubmitting}
+              >
+                <Text style={[styles.submitButtonText, { color: theme.onPrimary }]}>
+                  {isSubmitting 
+                    ? (isSignUp ? 'Creating Account...' : 'Signing In...') 
+                    : (isSignUp ? 'Create Account' : 'Sign In')
+                  }
+                </Text>
+              </TouchableOpacity>
+            </Animated.View>
 
             <View style={styles.toggleContainer}>
               <Text style={[styles.toggleText, { color: theme.onSurfaceVariant }]}>
                 {isSignUp ? 'Already have an account?' : "Don't have an account?"}
               </Text>
-              <TouchableOpacity onPress={toggleAuthMode}>
-                <Text style={[styles.toggleButton, { color: theme.primary }]}>
+              <TouchableOpacity onPress={toggleAuthMode} disabled={isSubmitting}>
+                <Text style={[styles.toggleButton, { color: theme.primary, opacity: isSubmitting ? 0.5 : 1 }]}>
                   {isSignUp ? 'Sign In' : 'Sign Up'}
                 </Text>
               </TouchableOpacity>
