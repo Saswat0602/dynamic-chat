@@ -18,6 +18,7 @@ import Icon from 'react-native-vector-icons/MaterialIcons';
 import EmojiPicker from './components/EmojiPicker';
 import OptionsModal from './components/OptionsModal';
 import OptionsMenuModal from './components/OptionsMenuModal';
+import UserDetailsModal from './components/UserDetailsModal';
 
 const { width, height } = Dimensions.get('window');
 
@@ -28,6 +29,13 @@ const ChatScreen = () => {
   const [isEmojiPickerVisible, setIsEmojiPickerVisible] = useState(false);
   const [isOptionsModalVisible, setIsOptionsModalVisible] = useState(false);
   const [isOptionsMenuVisible, setIsOptionsMenuVisible] = useState(false);
+  const [isUserDetailsVisible, setIsUserDetailsVisible] = useState(false);
+  const [userDetails] = useState({
+    name: 'John Doe',
+    avatar: 'https://via.placeholder.com/150',
+    phone: '+1 234 567 8900',
+    about: 'Hey there! I am using Giggle.'
+  });
   const [messages, setMessages] = useState([
     {
       id: '1',
@@ -93,7 +101,7 @@ const ChatScreen = () => {
 
   const handleViewContact = useCallback(() => {
     setIsOptionsMenuVisible(false);
-    console.log('View contact');
+    setIsUserDetailsVisible(true);
   }, []);
 
   const handleMuteNotifications = useCallback(() => {
@@ -231,6 +239,11 @@ const ChatScreen = () => {
       fontWeight: 'bold',
     },
     headerInfo: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    headerTextContainer: {
       flex: 1,
     },
     contactName: {
@@ -418,14 +431,18 @@ const ChatScreen = () => {
           <Icon name="arrow-back" size={24} color={theme.onPrimary} />
         </TouchableOpacity>
         
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>JD</Text>
-        </View>
-        
-        <View style={styles.headerInfo}>
-          <Text style={styles.contactName}>John Doe</Text>
-          <Text style={styles.lastSeen}>last seen today at 10:37 AM</Text>
-        </View>
+        <TouchableOpacity 
+          style={styles.headerInfo}
+          onPress={() => setIsUserDetailsVisible(true)}
+        >
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>JD</Text>
+          </View>
+          <View style={styles.headerTextContainer}>
+            <Text style={styles.contactName}>{userDetails.name}</Text>
+            <Text style={styles.lastSeen}>last seen today at 10:37 AM</Text>
+          </View>
+        </TouchableOpacity>
         
         <View style={styles.headerActions}>
           <TouchableOpacity style={styles.actionButton}>
@@ -536,6 +553,12 @@ const ChatScreen = () => {
         onMuteNotifications={handleMuteNotifications}
         onBlockContact={handleBlockContact}
         onClearChat={handleClearChat}
+      />
+
+      <UserDetailsModal
+        isVisible={isUserDetailsVisible}
+        onClose={() => setIsUserDetailsVisible(false)}
+        user={userDetails}
       />
     </SafeAreaView>
   );
