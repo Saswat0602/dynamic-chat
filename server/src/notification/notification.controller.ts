@@ -4,46 +4,52 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 
 @Controller('notifications')
 export class NotificationController {
-  constructor(private readonly notificationService: NotificationService) {}
+  constructor(private readonly notificationService: NotificationService) { }
 
   @UseGuards(JwtAuthGuard)
   @Post('test')
-  async sendTestNotification(@Request() req) {
+  async sendTestNotification(
+    @Request() req,
+    @Body() body: { title: string; message: string; data?: Record<string, any> }
+  ) {
     try {
+      const { title, message, data } = body;
+
       const response = await this.notificationService.sendNotification(
         req.user.id,
-        'Giggle Notification',
-        'This is a test notification from Giggle Team',
-        { type: 'test' }
+        title,
+        message,
+        data || {}
       );
-      
+
       return {
         status: 'success',
-        message: 'Test notification sent successfully',
+        message: 'Notification sent successfully',
         data: response
       };
     } catch (error) {
       return {
         status: 'error',
-        message: error.message || 'Failed to send test notification'
+        message: error.message || 'Failed to send notification'
       };
     }
+
   }
 
   @UseGuards(JwtAuthGuard)
   @Post('send')
   async sendCustomNotification(
     @Request() req,
-    @Body() body: { 
-      userIds: number[], 
-      title: string, 
-      message: string, 
-      data?: any 
+    @Body() body: {
+      userIds: number[],
+      title: string,
+      message: string,
+      data?: any
     }
   ) {
     try {
       const { userIds, title, message, data } = body;
-      
+
       if (userIds.length === 1) {
         const response = await this.notificationService.sendNotification(
           userIds[0],
@@ -76,5 +82,5 @@ export class NotificationController {
       };
     }
   }
-} 
+}
 

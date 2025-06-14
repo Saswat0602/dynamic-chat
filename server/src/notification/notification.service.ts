@@ -5,80 +5,101 @@ import * as path from 'path';
 
 @Injectable()
 export class NotificationService implements OnModuleInit {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService) { }
 
   onModuleInit() {
     // Initialize Firebase Admin
     const serviceAccount = require('../../src/firebase/giggle-1b0b0-firebase-adminsdk-fbsvc-3cf854c29c.json');
-    
+
     if (!admin.apps.length) {
       admin.initializeApp({
         credential: admin.credential.cert(serviceAccount),
       });
     }
   }
+  async sendNotification(
+    userId: number,
+    title: string,
+    body: string,
+    data?: Record<string, any>
+  ) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { fcmToken: true },
+    });
 
-  async sendNotification(userId: number, title: string, body: string, data?: any) {
-    try {
-      // Get user's FCM token
-      const user = await this.prisma.user.findUnique({
-        where: { id: userId },
-        select: { fcmToken: true },
-      });
+    if (!user?.fcmToken) {
+      throw new Error('User FCM token not found');
+    }
 
-      if (!user?.fcmToken) {
-        throw new Error('User FCM token not found');
+    const message = {
+      notification: { title, body },
+      data: Object.entries(data || {}).reduce((acc, [key, value]) => {
+        acc[key] = String(value);
+        return acc;
+      }, {} as Record<string, string>),
+      token: user.fcmToken,
+    };
+
+    let attempts = 0;
+    while (attempts < 3) {
+      try {
+        const response = await admin.messaging().send(message);
+        return response;
+      } catch (error) {
+        attempts++;
+        console.error(`Attempt ${attempts} failed:`, error.message);
+        if (attempts >= 3) {
+          throw new Error('Failed to send notification after 3 attempts');
+        }
+        await new Promise(res => setTimeout(res, 1000)); // optional: 1s backoff
       }
-
-      const message = {
-        notification: {
-          title,
-          body,
-        },
-        data: data || {},
-        token: user.fcmToken,
-      };
-
-      const response = await admin.messaging().send(message);
-      return response;
-    } catch (error) {
-      console.error('Error sending notification:', error);
-      throw error;
     }
   }
 
-  async sendNotificationToMultipleUsers(userIds: number[], title: string, body: string, data?: any) {
-    try {
-      // Get FCM tokens for all users
-      const users = await this.prisma.user.findMany({
-        where: { id: { in: userIds } },
-        select: { fcmToken: true },
-      });
 
-      const tokens = users
-        .map(user => user.fcmToken)
-        .filter(token => token !== null);
+  async sendNotificationToMultipleUsers(
+    userIds: number[],
+    title: string,
+    body: string,
+    data?: Record<string, any>
+  ) {
+    const users = await this.prisma.user.findMany({
+      where: { id: { in: userIds } },
+      select: { fcmToken: true },
+    });
 
-      if (tokens.length === 0) {
-        throw new Error('No valid FCM tokens found');
+    const tokens = users.map(u => u.fcmToken).filter(Boolean);
+
+    if (tokens.length === 0) {
+      throw new Error('No valid FCM tokens found');
+    }
+
+    const message = {
+      notification: { title, body },
+      data: Object.entries(data || {}).reduce((acc, [key, value]) => {
+        acc[key] = String(value);
+        return acc;
+      }, {} as Record<string, string>),
+      tokens,
+    };
+
+    let attempts = 0;
+    const messaging = admin.messaging() as any;
+
+    while (attempts < 3) {
+      try {
+        const response = await messaging.sendMulticast(message);
+        return response;
+      } catch (error) {
+        attempts++;
+        console.error(`Multicast attempt ${attempts} failed:`, error.message);
+        if (attempts >= 3) {
+          throw new Error('Failed to send notifications after 3 attempts');
+        }
+        await new Promise(res => setTimeout(res, 1000));
       }
-
-      const message = {
-        notification: {
-          title,
-          body,
-        },
-        data: data || {},
-        tokens,
-      };
-
-      // Use type assertion to fix the TypeScript error
-      const messaging = admin.messaging() as any;
-      const response = await messaging.sendMulticast(message);
-      return response;
-    } catch (error) {
-      console.error('Error sending notifications:', error);
-      throw error;
     }
   }
+
 } 
