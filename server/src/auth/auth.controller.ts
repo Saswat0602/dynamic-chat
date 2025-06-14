@@ -93,6 +93,12 @@ export class AuthController {
   async verifyOtp(@Body(new ValidationPipe({ transform: true })) verifyOtpDto: VerifyOtpDto) {
     try {
       const user = await this.userService.verifyOTP(verifyOtpDto.email, verifyOtpDto.otp);
+      
+      // Update FCM token if provided
+      if (verifyOtpDto.fcmToken) {
+        await this.userService.updateFcmToken(user.id, verifyOtpDto.fcmToken);
+      }
+      
       const tokens = await this.authService.login(user);
       console.log(user,"user============")
       return {
@@ -130,6 +136,12 @@ export class AuthController {
   async login(@Body(new ValidationPipe({ transform: true })) loginDto: LoginDto) {
     try {
       const user = await this.userService.validateUser(loginDto);
+      
+      // Update FCM token if provided
+      if (loginDto.fcmToken) {
+        await this.userService.updateFcmToken(user.id, loginDto.fcmToken);
+      }
+      
       const tokens = await this.authService.login(user);
       return {
         status: 'success',

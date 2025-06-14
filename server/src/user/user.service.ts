@@ -228,4 +228,11 @@ export class UserService {
     await this.mailService.sendOTPEmail(email, newOtp);
     return updatedUser;
   }
+
+  async updateFcmToken(userId: number, fcmToken: string) {
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: { fcmToken },
+    });
+  }
 }

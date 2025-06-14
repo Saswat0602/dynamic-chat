@@ -41,8 +41,8 @@ migrate-dev:
 studio:
 	docker compose -p $(PROJECT) exec backend npx prisma studio
 
-migrate-reset:
-	docker compose -p $(PROJECT) exec backend npx prisma migrate reset --force
+# migrate-reset:
+	# docker compose -p $(PROJECT) exec backend npx prisma migrate reset --force
 
 seed:
 	docker compose -p $(PROJECT) exec backend npx prisma db seed

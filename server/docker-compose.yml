@@ -15,9 +15,9 @@ services:
       EMAIL_USER: ${EMAIL_USER}
       EMAIL_PASS: ${EMAIL_PASS}
     volumes:
-      - .:/app:cached
+      - .:/app
       - /app/node_modules
-      - /app/dist  # Exclude dist folder to avoid conflicts
+      - /app/dist
     command: npm run start:dev 
     
   db:

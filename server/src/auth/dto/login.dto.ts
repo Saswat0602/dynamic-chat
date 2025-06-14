@@ -1,4 +1,4 @@
-import { IsEmail, IsString, IsNotEmpty, Matches } from 'class-validator';
+import { IsEmail, IsString, IsNotEmpty, Matches, IsOptional } from 'class-validator';
 
 export class LoginDto {
   @IsEmail({}, { message: 'Please provide a valid email address' })
@@ -14,4 +14,8 @@ export class LoginDto {
     message: 'Invalid password format'
   })
   password: string;
+
+  @IsString()
+  @IsOptional()
+  fcmToken?: string;
 } 

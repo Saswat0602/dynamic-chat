@@ -1,4 +1,4 @@
-import { IsEmail, IsString, IsNotEmpty, Matches, Length } from 'class-validator';
+import { IsEmail, IsString, IsNotEmpty, Matches, Length, IsOptional } from 'class-validator';
 
 export class VerifyOtpDto {
   @IsEmail({}, { message: 'Please provide a valid email address' })
@@ -13,4 +13,8 @@ export class VerifyOtpDto {
   @Length(6, 6, { message: 'OTP must be exactly 6 characters long' })
   @Matches(/^[0-9]{6}$/, { message: 'OTP must contain only numbers' })
   otp: string;
+
+  @IsString()
+  @IsOptional()
+  fcmToken?: string;
 } 

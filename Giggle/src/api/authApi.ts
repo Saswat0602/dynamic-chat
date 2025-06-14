@@ -3,6 +3,7 @@ import api from './api';
 import { AuthResponse, LoginData, RegisterData, VerifyOTPData } from '../types/authTypes';
 import { store } from '../redux/store';
 import { setAuthData } from '../redux/slices/authSlice';
+import { getFCMToken } from '../utils/fcm';
 
 const TOKEN_KEY = '@auth_token';
 const REFRESH_TOKEN_KEY = '@refresh_token';
@@ -25,7 +26,11 @@ export const authApi = {
   verifyOTP: async (data: VerifyOTPData): Promise<AuthResponse> => {
     try {
       console.log('Verifying OTP with data:', data);
-      const response = await api.post<AuthResponse>('/auth/verify-otp', data);
+      const fcmToken = await getFCMToken();
+      const response = await api.post<AuthResponse>('/auth/verify-otp', {
+        ...data,
+        fcmToken
+      });
       console.log('OTP verification response:', response.data);
       
       const { data: responseData } = response.data;
@@ -57,7 +62,12 @@ export const authApi = {
 
   login: async (data: LoginData): Promise<AuthResponse> => {
     try {
-      const response = await api.post<AuthResponse>('/auth/login', data);
+      const fcmToken = await getFCMToken();
+      console.log(fcmToken,"fcmToken=====")
+      const response = await api.post<AuthResponse>('/auth/login', {
+        ...data,
+        fcmToken
+      });
       const { data: responseData } = response.data;
       
       if (responseData?.accessToken && responseData?.refreshToken && responseData?.user) {
