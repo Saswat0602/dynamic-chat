@@ -1,4 +1,5 @@
 import messaging from '@react-native-firebase/messaging';
+import { Platform } from 'react-native';
 
 export const getFCMToken = async () => {
   try {
@@ -11,10 +12,12 @@ export const getFCMToken = async () => {
 };
 
 export const setupFCMListeners = () => {
+  // Handle foreground messages
   messaging().onMessage(async remoteMessage => {
     console.log('Received foreground message:', remoteMessage);
   });
 
+  // Handle background messages
   messaging().setBackgroundMessageHandler(async remoteMessage => {
     console.log('Received background message:', remoteMessage);
   });

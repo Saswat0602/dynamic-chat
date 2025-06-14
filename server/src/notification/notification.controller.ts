@@ -12,8 +12,8 @@ export class NotificationController {
     try {
       const response = await this.notificationService.sendNotification(
         req.user.id,
-        'Test Notification',
-        'This is a test notification from the server',
+        'Giggle Notification',
+        'This is a test notification from Giggle Team',
         { type: 'test' }
       );
       
@@ -26,6 +26,53 @@ export class NotificationController {
       return {
         status: 'error',
         message: error.message || 'Failed to send test notification'
+      };
+    }
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('send')
+  async sendCustomNotification(
+    @Request() req,
+    @Body() body: { 
+      userIds: number[], 
+      title: string, 
+      message: string, 
+      data?: any 
+    }
+  ) {
+    try {
+      const { userIds, title, message, data } = body;
+      
+      if (userIds.length === 1) {
+        const response = await this.notificationService.sendNotification(
+          userIds[0],
+          title,
+          message,
+          data
+        );
+        return {
+          status: 'success',
+          message: 'Custom notification sent successfully',
+          data: response
+        };
+      } else {
+        const response = await this.notificationService.sendNotificationToMultipleUsers(
+          userIds,
+          title,
+          message,
+          data
+        );
+        return {
+          status: 'success',
+          message: 'Custom notifications sent successfully to multiple users',
+          data: response
+        };
+      }
+    } catch (error) {
+      return {
+        status: 'error',
+        message: error.message || 'Failed to send custom notification'
       };
     }
   }
