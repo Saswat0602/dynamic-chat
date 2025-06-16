@@ -17,6 +17,28 @@ export class UserService {
     private mailService: MailerService,
   ) { }
 
+  private async generateUsername(name: string): Promise<string> {
+    const baseName = name.toLowerCase().replace(/\s+/g, '');
+    const randomNum = Math.floor(Math.random() * 9000) + 1000;
+    const username = `@${baseName}${randomNum}`;
+    const existingUser = await this.prisma.user.findUnique({
+      where: { username },
+    });
+    if (!existingUser) {
+      return username;
+    }
+    const secondRandomNum = Math.floor(Math.random() * 9000) + 1000;
+    const secondUsername = `@${baseName}${secondRandomNum}`;
+    const secondExistingUser = await this.prisma.user.findUnique({
+      where: { username: secondUsername },
+    });
+    if (!secondExistingUser) {
+      return secondUsername;
+    }
+    const timestamp = Date.now().toString().slice(-4);
+    return `@${baseName}${timestamp}`;
+  }
+
   async createUserWithOTP(data: {
     email: string;
     password: string;
@@ -40,12 +62,14 @@ export class UserService {
     const hashedPassword = await bcrypt.hash(password, 10);
     const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
     const otpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
+    const username = await this.generateUsername(name);
 
     const user = await this.prisma.user.create({
       data: {
         email,
         password: hashedPassword,
         name,
+        username,
         phoneNumber,
         isActive: false,
         otpCode,
@@ -67,6 +91,7 @@ export class UserService {
       select: {
         id: true,
         email: true,
+        username: true,
         password: true,
         name: true,
         phoneNumber: true,
@@ -136,6 +161,7 @@ export class UserService {
       select: {
         id: true,
         email: true,
+        username: true,
         name: true,
         phoneNumber: true,
         profilePicture: true,

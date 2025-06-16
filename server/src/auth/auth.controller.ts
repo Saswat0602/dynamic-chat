@@ -108,6 +108,7 @@ export class AuthController {
           user: {
             id: user.id,
             email: user.email,
+            username: user.username,
             name: user.name,
             phoneNumber: user.phoneNumber,
             profilePicture: user.profilePicture,
@@ -150,6 +151,7 @@ export class AuthController {
           user: {
             id: user.id,
             email: user.email,
+            username: user.username,
             name: user.name,
             phoneNumber: user.phoneNumber,
             profilePicture: user.profilePicture,
