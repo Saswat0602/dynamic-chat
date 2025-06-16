@@ -6,6 +6,7 @@ import store from './src/redux/store';
 import { GlobalProvider } from './src/context/GlobalContext';
 import AppNavigator from './src/navigation/Appnavigator';
 import { setupFCMListeners } from './src/utils/fcm';
+import { requestAllPermissions } from './src/utils/permissions';
 
 const theme = {
   ...MD3LightTheme,
@@ -18,6 +19,8 @@ const theme = {
 function App(): React.JSX.Element {
   useEffect(() => {
     setupFCMListeners();
+    requestAllPermissions();
+
   }, []);
 
   return (
