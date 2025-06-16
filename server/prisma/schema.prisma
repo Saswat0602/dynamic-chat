@@ -37,133 +37,168 @@ model User {
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
 
-  // Relations
-  messages             Message[]
-  participants         ConversationParticipant[]
-  reactions            MessageReaction[]
-  readStatuses         MessageReadStatus[]
-  callLogsMade         CallLog[] @relation("CallerCallLogs")
-  callLogsReceived     CallLog[] @relation("ReceiverCallLogs")
-  mediaGallery         Media[]
-  contacts             Contact[] @relation("UserContacts")
-  contactsOf           Contact[] @relation("ContactOf")
-  blockedUsers         Block[]   @relation("UserBlocked")
-  blockedBy            Block[]   @relation("BlockedBy")
+  messages         Message[]
+  participants     ConversationParticipant[]
+  reactions        MessageReaction[]
+  readStatuses     MessageReadStatus[]
+  callLogsMade     CallLog[]                 @relation("CallerCallLogs")
+  callLogsReceived CallLog[]                 @relation("ReceiverCallLogs")
+  mediaGallery     Media[]
+  contacts         Contact[]                 @relation("UserContacts")
+  contactsOf       Contact[]                 @relation("ContactOf")
+  blockedUsers     Block[]                   @relation("UserBlocked")
+  blockedBy        Block[]                   @relation("BlockedBy")
+  Conversation     Conversation[]
 }
 
 model Conversation {
-  id           Int       @id @default(autoincrement())
-  name         String?
-  isGroup      Boolean   @default(false)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id            Int      @id @default(autoincrement())
+  name          String?
+  icon          String?
+  description   String?
+  isGroup       Boolean  @default(false)
+  createdById   Int?
+  lastMessageId Int? // <-- Added to cache last message per conversation
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   // Relations
+  createdBy    User?                     @relation(fields: [createdById], references: [id])
+  lastMessage  Message?                  @relation("LastMessage", fields: [lastMessageId], references: [id])
   messages     Message[]
   participants ConversationParticipant[]
   callLogs     CallLog[]
+
+  @@index([isGroup])
+  @@index([createdById])
+  @@index([lastMessageId]) // Optional: Index for faster lastMessage lookups
+}
+
+enum ParticipantRole {
+  OWNER
+  ADMIN
+  MEMBER
 }
 
 model ConversationParticipant {
-  id              Int       @id @default(autoincrement())
-  userId          Int
-  conversationId  Int
-  joinedAt        DateTime  @default(now())
+  id             Int             @id @default(autoincrement())
+  userId         Int
+  conversationId Int
+  joinedAt       DateTime        @default(now())
+  role           ParticipantRole @default(MEMBER)
 
-  user            User         @relation(fields: [userId], references: [id])
-  conversation    Conversation @relation(fields: [conversationId], references: [id])
+  user         User         @relation(fields: [userId], references: [id])
+  conversation Conversation @relation(fields: [conversationId], references: [id])
 
   @@unique([userId, conversationId])
+  @@index([userId])
+  @@index([conversationId])
+  @@index([role])
 }
 
 model Message {
-  id             Int          @id @default(autoincrement())
+  id             Int         @id @default(autoincrement())
   conversationId Int
   senderId       Int
   content        String?
-  type           MessageType  @default(TEXT)
+  type           MessageType @default(TEXT)
   mediaUrl       String?
   thumbnailUrl   String?
-  isDeleted      Boolean      @default(false)
-  createdAt      DateTime     @default(now())
+  isDeleted      Boolean     @default(false)
+  replyToId      Int?
+  createdAt      DateTime    @default(now())
 
-  // Relations
-  conversation   Conversation @relation(fields: [conversationId], references: [id])
-  sender         User         @relation(fields: [senderId], references: [id])
-  reactions      MessageReaction[]
-  readStatus     MessageReadStatus[]
+  conversation Conversation        @relation(fields: [conversationId], references: [id])
+  sender       User                @relation(fields: [senderId], references: [id])
+  replyTo      Message?            @relation("MessageReplies", fields: [replyToId], references: [id])
+  replies      Message[]           @relation("MessageReplies")
+  reactions    MessageReaction[]
+  readStatus   MessageReadStatus[]
+  lastMessageOf Conversation[]     @relation("LastMessage")
+
+  @@index([conversationId, createdAt])
+  @@index([senderId])
 }
 
 model MessageReadStatus {
-  id        Int      @id @default(autoincrement())
+  id        Int       @id @default(autoincrement())
   messageId Int
   userId    Int
-  isRead    Boolean  @default(false)
+  isRead    Boolean   @default(false)
   readAt    DateTime?
 
-  message   Message  @relation(fields: [messageId], references: [id])
-  user      User     @relation(fields: [userId], references: [id])
+  message Message @relation(fields: [messageId], references: [id])
+  user    User    @relation(fields: [userId], references: [id])
 
   @@unique([messageId, userId])
+  @@index([messageId])
+  @@index([userId])
 }
 
 model MessageReaction {
-  id        Int      @id @default(autoincrement())
+  id        Int    @id @default(autoincrement())
   messageId Int
   userId    Int
   emoji     String
 
-  message   Message  @relation(fields: [messageId], references: [id])
-  user      User     @relation(fields: [userId], references: [id])
+  message Message @relation(fields: [messageId], references: [id])
+  user    User    @relation(fields: [userId], references: [id])
+
+  @@index([messageId])
+  @@index([userId])
 }
 
 model CallLog {
-  id             Int         @id @default(autoincrement())
+  id             Int       @id @default(autoincrement())
   conversationId Int?
   callerId       Int
   receiverId     Int
   callType       CallType
-  startedAt      DateTime    @default(now())
+  startedAt      DateTime  @default(now())
   endedAt        DateTime?
   duration       Int?
 
-  // Relations
-  conversation   Conversation? @relation(fields: [conversationId], references: [id])
-  caller         User          @relation("CallerCallLogs", fields: [callerId], references: [id])
-  receiver       User          @relation("ReceiverCallLogs", fields: [receiverId], references: [id])
+  conversation Conversation? @relation(fields: [conversationId], references: [id])
+  caller       User          @relation("CallerCallLogs", fields: [callerId], references: [id])
+  receiver     User          @relation("ReceiverCallLogs", fields: [receiverId], references: [id])
+
+  @@index([callerId])
+  @@index([receiverId])
 }
 
 model Media {
   id           Int      @id @default(autoincrement())
   url          String
-  type         String // image, video, audio, file
+  type         String
   uploadedById Int
   uploadedBy   User     @relation(fields: [uploadedById], references: [id])
   createdAt    DateTime @default(now())
+
+  @@index([uploadedById])
 }
 
 model Contact {
-  id         Int   @id @default(autoincrement())
-  userId     Int
-  contactId  Int
+  id        Int @id @default(autoincrement())
+  userId    Int
+  contactId Int
 
-  user       User @relation("UserContacts", fields: [userId], references: [id])
-  contact    User @relation("ContactOf", fields: [contactId], references: [id])
+  user    User @relation("UserContacts", fields: [userId], references: [id])
+  contact User @relation("ContactOf", fields: [contactId], references: [id])
 
-  createdAt  DateTime @default(now())
+  createdAt DateTime @default(now())
 
   @@unique([userId, contactId])
 }
 
 model Block {
-  id         Int   @id @default(autoincrement())
-  blockerId  Int
-  blockedId  Int
+  id        Int @id @default(autoincrement())
+  blockerId Int
+  blockedId Int
 
-  blocker    User @relation("UserBlocked", fields: [blockerId], references: [id])
-  blocked    User @relation("BlockedBy", fields: [blockedId], references: [id])
+  blocker User @relation("UserBlocked", fields: [blockerId], references: [id])
+  blocked User @relation("BlockedBy", fields: [blockedId], references: [id])
 
-  createdAt  DateTime @default(now())
+  createdAt DateTime @default(now())
 
   @@unique([blockerId, blockedId])
 }
