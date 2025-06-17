@@ -278,7 +278,6 @@ const ChatDashboardScreen: React.FC = () => {
         </ScrollView>
       </View>
 
-      {/* Floating Action Button */}
       <View style={styles.fabContainer}>
         <TouchableOpacity 
           style={styles.fab}

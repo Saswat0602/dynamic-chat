@@ -26,7 +26,6 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({
 
   const filteredContacts = useMemo(() => {
     if (!searchQuery.trim()) return SAMPLE_CONTACTS;
-
     return SAMPLE_CONTACTS.filter(contact =>
       contact.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       contact.phoneNumber.includes(searchQuery)
@@ -165,9 +164,12 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({
         removeClippedSubviews={true}
       />
 
-      <FAB onPress={() => Alert.alert('New Chat', 'Start a new conversation')} />
+      {/* <FAB onPress={() => Alert.alert('New Chat', 'Start a new conversation')} /> */}
     </View>
   );
 };
 
-export default ContactsScreen;
+export default React.memo(ContactsScreen);
+
+
+
