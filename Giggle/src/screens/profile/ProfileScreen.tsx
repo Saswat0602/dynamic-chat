@@ -21,6 +21,7 @@ import CustomHeader from '../../components/common/CustomHeader';
 import { useSelector, useDispatch } from 'react-redux';
 import { authApi } from '../../api/authApi';
 import { clearAuthData } from '../../redux/slices/authSlice';
+import ProfilePictureEditor from '../../components/profile/ProfilePictureEditor';
 
 type ProfileScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Dashboard'>;
 
@@ -60,6 +61,7 @@ const ProfileScreen = () => {
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [editField, setEditField] = useState<keyof UserProfile>('name');
   const [editValue, setEditValue] = useState('');
+  const [isProfilePictureEditorVisible, setIsProfilePictureEditorVisible] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -125,6 +127,14 @@ const ProfileScreen = () => {
     );
   };
 
+  const handleProfilePictureSelect = (imageUri: string) => {
+    setUserProfile(prev => ({
+      ...prev,
+      profileImage: imageUri || DEFAULT_PROFILE.profileImage
+    }));
+    // Here you would typically make an API call to update the profile picture
+  };
+
   const ProfileItem = ({
     icon,
     title,
@@ -175,11 +185,14 @@ const ProfileScreen = () => {
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         <View style={styles.profileSection}>
           <View style={styles.profileCard}>
-            <TouchableOpacity style={styles.profileImageContainer} activeOpacity={0.8}>
+            <TouchableOpacity 
+              style={styles.profileImageContainer} 
+              activeOpacity={0.8}
+              onPress={() => setIsProfilePictureEditorVisible(true)}
+            >
               <Image 
                 source={{ uri: userProfile.profileImage }} 
                 style={styles.profileImage}
-                // defaultSource={require('../../assets/default-avatar.png')}
               />
               <View style={styles.cameraIconContainer}>
                 <Text style={styles.cameraIcon}>📷</Text>
@@ -313,6 +326,15 @@ const ProfileScreen = () => {
           </View>
         </View>
       </Modal>
+
+      {/* Profile Picture Editor Modal */}
+      <ProfilePictureEditor
+        isVisible={isProfilePictureEditorVisible}
+        onClose={() => setIsProfilePictureEditorVisible(false)}
+        currentImage={userProfile.profileImage}
+        onImageSelected={handleProfilePictureSelect}
+        userName={userProfile.name}
+      />
     </View>
   );
 };
