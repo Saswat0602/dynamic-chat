@@ -22,6 +22,8 @@ import { useSelector, useDispatch } from 'react-redux';
 import { authApi } from '../../api/authApi';
 import { clearAuthData } from '../../redux/slices/authSlice';
 import ProfilePictureEditor from '../../components/profile/ProfilePictureEditor';
+import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import { useTheme } from '../../utils/themeHelper';
 
 type ProfileScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Dashboard'>;
 
@@ -46,6 +48,7 @@ const ProfileScreen = () => {
   const styles = useProfileStyles();
   const colorScheme = useColorScheme();
   const dispatch = useDispatch();
+  const theme = useTheme();
   
   // Get user data from Redux store
   const user = useSelector((state: any) => state.auth.user);
@@ -155,7 +158,7 @@ const ProfileScreen = () => {
       activeOpacity={0.7}
     >
       <View style={styles.profileItemIcon}>
-        <Text style={styles.iconText}>{icon}</Text>
+        <MaterialIcons name={icon} size={24} color={theme.primary} />
       </View>
       <View style={styles.profileItemContent}>
         <Text style={styles.profileItemTitle}>{title}</Text>
@@ -163,7 +166,7 @@ const ProfileScreen = () => {
       </View>
       {showEdit && (
         <TouchableOpacity style={styles.editIconContainer}>
-          <Text style={styles.editIcon}>✏️</Text>
+          <MaterialIcons name="edit" size={24} color={theme.onPrimary} />
         </TouchableOpacity>
       )}
     </TouchableOpacity>
@@ -172,16 +175,22 @@ const ProfileScreen = () => {
   const SettingItem = ({ icon, title, onPress }: { icon: string; title: string; onPress?: () => void }) => (
     <TouchableOpacity style={styles.settingItem} onPress={onPress} activeOpacity={0.7}>
       <View style={styles.settingIcon}>
-        <Text style={styles.iconText}>{icon}</Text>
+        <MaterialIcons name={icon} size={24} color={theme.primary} />
       </View>
       <Text style={styles.settingText}>{title}</Text>
-      <Text style={styles.chevron}>›</Text>
+      <MaterialIcons name="chevron-right" size={24} color={theme.onSurfaceVariant} />
     </TouchableOpacity>
   );
 
   return (
     <View style={styles.container}>
-      <CustomHeader screenName='Profile' />
+      <CustomHeader 
+        screenName="Profile"
+        showGreeting={true}
+        rightActions="profile"
+        onSettingsPress={() => Alert.alert('Settings', 'Settings functionality')}
+        onMorePress={() => Alert.alert('More', 'More options')}
+      />
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         <View style={styles.profileSection}>
           <View style={styles.profileCard}>
@@ -195,7 +204,7 @@ const ProfileScreen = () => {
                 style={styles.profileImage}
               />
               <View style={styles.cameraIconContainer}>
-                <Text style={styles.cameraIcon}>📷</Text>
+                <MaterialIcons name="camera-alt" size={24} color={theme.onPrimary} />
               </View>
             </TouchableOpacity>
             <Text style={styles.profileName}>{userProfile.name}</Text>
@@ -208,28 +217,28 @@ const ProfileScreen = () => {
           <Text style={styles.sectionHeader}>PERSONAL INFO</Text>
           <View style={styles.card}>
             <ProfileItem
-              icon="👤"
+              icon="person"
               title="Name"
               value={userProfile.name}
               field="name"
             />
             <View style={styles.divider} />
             <ProfileItem
-              icon="💬"
+              icon="chat"
               title="About"
               value={userProfile.about}
               field="about"
             />
             <View style={styles.divider} />
             <ProfileItem
-              icon="📧"
+              icon="email"
               title="Email"
               value={userProfile.email}
               field="email"
             />
             <View style={styles.divider} />
             <ProfileItem
-              icon="📱"
+              icon="phone"
               title="Phone"
               value={userProfile.phone}
               field="phone"
@@ -242,15 +251,15 @@ const ProfileScreen = () => {
         <View style={styles.section}>
           <Text style={styles.sectionHeader}>SETTINGS</Text>
           <View style={styles.card}>
-            <SettingItem icon="🔒" title="Privacy & Security" />
+            <SettingItem icon="security" title="Privacy & Security" />
             <View style={styles.divider} />
-            <SettingItem icon="🔔" title="Notifications" />
+            <SettingItem icon="notifications" title="Notifications" />
             <View style={styles.divider} />
-            <SettingItem icon="💾" title="Data & Storage" />
+            <SettingItem icon="storage" title="Data & Storage" />
             <View style={styles.divider} />
-            <SettingItem icon="🎨" title="Theme" />
+            <SettingItem icon="palette" title="Theme" />
             <View style={styles.divider} />
-            <SettingItem icon="ℹ️" title="Help & Support" />
+            <SettingItem icon="help" title="Help & Support" />
           </View>
         </View>
 
@@ -264,7 +273,7 @@ const ProfileScreen = () => {
               activeOpacity={0.7}
             >
               <View style={styles.logoutIcon}>
-                <Text style={styles.iconText}>🚪</Text>
+                <MaterialIcons name="logout" size={24} color={theme.error} />
               </View>
               <Text style={styles.logoutText}>Sign Out</Text>
             </TouchableOpacity>

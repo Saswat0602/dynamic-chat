@@ -19,6 +19,7 @@ interface CustomHeaderProps {
   subtitle?: string;
   rightActions?: 'default' | 'chat' | 'profile' | 'custom';
   customRightActions?: React.ReactNode;
+  showGreeting?: boolean;
 }
 
 const CustomHeader: React.FC<CustomHeaderProps> = ({
@@ -31,6 +32,7 @@ const CustomHeader: React.FC<CustomHeaderProps> = ({
   subtitle,
   rightActions = 'default',
   customRightActions,
+  showGreeting = false,
 }) => {
   const theme = useTheme();
 
@@ -137,9 +139,11 @@ const CustomHeader: React.FC<CustomHeaderProps> = ({
             )}
             
             <View style={styles.titleContainer}>
-              <Text style={[styles.greeting, { color: theme.onSurfaceVariant }]}>
-                {getGreeting()}
-              </Text>
+              {showGreeting && (
+                <Text style={[styles.greeting, { color: theme.onSurfaceVariant }]}>
+                  {getGreeting()}
+                </Text>
+              )}
               <Text style={[styles.screenName, { color: theme.onSurface }]}>
                 {screenName}
               </Text>

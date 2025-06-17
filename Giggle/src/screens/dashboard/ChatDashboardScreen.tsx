@@ -7,6 +7,7 @@ import {
   Dimensions,
   TextInput,
   Image,
+  Alert,
 } from 'react-native';
 import { useTheme } from '../../utils/themeHelper';
 import { useNavigation } from '@react-navigation/native';
@@ -14,6 +15,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/Appnavigator';
 import { createStyles } from './ChatDashboard.style';
 import { ContactAvatar } from '../../components/common/ContactAvatar';
+import CustomHeader from '../../components/common/CustomHeader';
 
 const { width } = Dimensions.get('window');
 
@@ -142,21 +144,13 @@ const ChatDashboardScreen: React.FC = () => {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <View style={styles.headerContent}>
-          <View>
-            <Text style={styles.headerTitle}>Messages</Text>
-            <Text style={styles.headerSubtitle}>
-              {filteredChats.length} conversation{filteredChats.length !== 1 ? 's' : ''}
-            </Text>
-          </View>
-          <TouchableOpacity style={styles.profileButton}>
-            <View style={styles.profileAvatar}>
-              <Text style={styles.profileInitials}>YU</Text>
-            </View>
-          </TouchableOpacity>
-        </View>
-      </View>
+      <CustomHeader 
+        screenName="Messages"
+        subtitle={`${filteredChats.length} conversation${filteredChats.length !== 1 ? 's' : ''}`}
+        rightActions="chat"
+        onSearchPress={() => setSearchQuery('')}
+        onMorePress={() => Alert.alert('More', 'More options')}
+      />
 
       {/* Search Bar */}
       <View style={styles.searchContainer}>

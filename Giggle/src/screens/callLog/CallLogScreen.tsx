@@ -10,9 +10,12 @@ import {
   Animated,
   Dimensions,
   TextInput,
-  Image,
+  Alert,
 } from 'react-native';
 import { useTheme } from '../../utils/themeHelper';
+import CustomHeader from '../../components/common/CustomHeader';
+import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import { callLogStyles } from './CallLogScreen.style';
 
 const { width } = Dimensions.get('window');
 
@@ -90,6 +93,28 @@ const CallLogScreen = () => {
       isVideo: true,
       isGroup: true,
     },
+        {
+      id: '6',
+      name: 'babu soumya',
+      time: 'Yesterday',
+      date: 'Yesterday',
+      avatar: 'WT',
+      callType: 'incoming',
+      callDuration: '8:30',
+      isVideo: true,
+      isGroup: true,
+    },
+        {
+      id: '7',
+      name: 'Work frnd',
+      time: 'Yesterday',
+      date: 'Yesterday',
+      avatar: 'WT',
+      callType: 'incoming',
+      callDuration: '4:30',
+      isVideo: true,
+      isGroup: false,
+    },
   ]);
 
   useEffect(() => {
@@ -109,9 +134,9 @@ const CallLogScreen = () => {
 
   const getCallTypeIcon = (type: CallLogItem['callType'], isVideo: boolean) => {
     if (isVideo) {
-      return type === 'incoming' ? '📹' : type === 'outgoing' ? '📹' : '📹';
+      return type === 'incoming' ? 'videocam' : type === 'outgoing' ? 'videocam' : 'videocam';
     }
-    return type === 'incoming' ? '📞' : type === 'outgoing' ? '📞' : '📞';
+    return type === 'incoming' ? 'call-received' : type === 'outgoing' ? 'call-made' : 'call-missed';
   };
 
   const getCallTypeColor = (type: CallLogItem['callType']) => {
@@ -146,41 +171,41 @@ const CallLogScreen = () => {
     return (
       <Animated.View
         style={[
-          styles.callItem,
+          callLogStyles.callItem,
           { opacity: itemAnim },
           { backgroundColor: theme.surface }
         ]}
       >
         <TouchableOpacity
-          style={styles.callContent}
+          style={callLogStyles.callContent}
           activeOpacity={0.7}
         >
-          <View style={styles.avatarContainer}>
+          <View style={callLogStyles.avatarContainer}>
             <View
               style={[
-                styles.avatar,
+                callLogStyles.avatar,
                 { backgroundColor: theme.primary }
               ]}
             >
-              <Text style={styles.avatarText}>{item.avatar}</Text>
+              <Text style={callLogStyles.avatarText}>{item.avatar}</Text>
             </View>
           </View>
 
-          <View style={styles.callInfo}>
-            <View style={styles.callHeader}>
+          <View style={callLogStyles.callInfo}>
+            <View style={callLogStyles.callHeader}>
               <Text
                 style={[
-                  styles.callName,
+                  callLogStyles.callName,
                   { color: theme.onSurface }
                 ]}
                 numberOfLines={1}
               >
                 {item.name}
               </Text>
-              <View style={styles.timeContainer}>
+              <View style={callLogStyles.timeContainer}>
                 <Text
                   style={[
-                    styles.timeText,
+                    callLogStyles.timeText,
                     { color: theme.onSurfaceVariant }
                   ]}
                 >
@@ -189,28 +214,36 @@ const CallLogScreen = () => {
               </View>
             </View>
 
-            <View style={styles.callDetails}>
+            <View style={callLogStyles.callDetails}>
+              <MaterialIcons
+                name={getCallTypeIcon(item.callType, item.isVideo)}
+                size={16}
+                color={getCallTypeColor(item.callType)}
+                style={callLogStyles.callTypeIcon}
+              />
               <Text
                 style={[
-                  styles.callType,
+                  callLogStyles.callType,
                   { color: getCallTypeColor(item.callType) }
                 ]}
               >
-                {getCallTypeIcon(item.callType, item.isVideo)} {item.callType.charAt(0).toUpperCase() + item.callType.slice(1)}
+                {item.callType.charAt(0).toUpperCase() + item.callType.slice(1)}
                 {item.callDuration && ` • ${item.callDuration}`}
               </Text>
               {item.isGroup && (
-                <Text style={[styles.groupTag, { color: theme.primary }]}>
+                <Text style={[callLogStyles.groupTag, { color: theme.primary }]}>
                   Group Call
                 </Text>
               )}
             </View>
           </View>
 
-          <TouchableOpacity style={styles.callButton}>
-            <Text style={[styles.callButtonIcon, { color: theme.primary }]}>
-              {item.isVideo ? '📹' : '📞'}
-            </Text>
+          <TouchableOpacity style={callLogStyles.callButton}>
+            <MaterialIcons
+              name={item.isVideo ? 'videocam' : 'call'}
+              size={24}
+              color={theme.primary}
+            />
           </TouchableOpacity>
         </TouchableOpacity>
       </Animated.View>
@@ -218,55 +251,52 @@ const CallLogScreen = () => {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+    <SafeAreaView style={[callLogStyles.container, { backgroundColor: theme.background }]}>
       <StatusBar 
         backgroundColor={theme.primary} 
         barStyle={theme.background === '#000000' ? "light-content" : "dark-content"} 
       />
       
-      <Animated.View
-        style={[
-          styles.header,
-          {
-            opacity: fadeAnim,
-            transform: [{ translateY: slideAnim }],
-            backgroundColor: theme.surface,
-            borderBottomColor: theme.border,
-          }
-        ]}
-      >
-        <View style={styles.headerTop}>
-          <Text style={[styles.headerTitle, { color: theme.onSurface }]}>Call Log</Text>
-          <View style={styles.headerActions}>
-            <TouchableOpacity style={styles.actionButton}>
-              <Text style={styles.actionIcon}>⚙️</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
+      <CustomHeader 
+        screenName="Call Log"
+        rightActions="default"
+        onSearchPress={() => setSearchQuery('')}
+        onSettingsPress={() => Alert.alert('Settings', 'Settings functionality')}
+        onMorePress={() => Alert.alert('More', 'More options')}
+      />
 
-        <View style={[styles.searchContainer, { backgroundColor: theme.inputBackground }]}>
-          <Text style={styles.searchIcon}>🔍</Text>
+      <View style={callLogStyles.contentContainer}>
+        <View style={[callLogStyles.searchContainer, { backgroundColor: theme.inputBackground }]}>
+          <MaterialIcons name="search" size={24} color={theme.onSurfaceVariant} style={callLogStyles.searchIcon} />
           <TextInput
-            style={[styles.searchInput, { color: theme.onSurface }]}
+            style={[callLogStyles.searchInput, { color: theme.onSurface }]}
             placeholder="Search call logs..."
             placeholderTextColor={theme.placeholder}
             value={searchQuery}
             onChangeText={setSearchQuery}
           />
+          {searchQuery.length > 0 && (
+            <TouchableOpacity 
+              style={callLogStyles.clearButton}
+              onPress={() => setSearchQuery('')}
+            >
+              <MaterialIcons name="close" size={20} color={theme.onSurfaceVariant} />
+            </TouchableOpacity>
+          )}
         </View>
 
-        <View style={styles.tabContainer}>
+        <View style={callLogStyles.tabContainer}>
           {['all', 'missed'].map((tab) => (
             <TouchableOpacity
               key={tab}
               style={[
-                styles.tabButton,
+                callLogStyles.tabButton,
                 activeTab === tab && { backgroundColor: theme.surfaceVariant }
               ]}
               onPress={() => setActiveTab(tab as any)}
             >
               <Text style={[
-                styles.tabText,
+                callLogStyles.tabText,
                 { color: theme.onSurfaceVariant },
                 activeTab === tab && { color: theme.primary, fontWeight: '600' }
               ]}>
@@ -275,18 +305,7 @@ const CallLogScreen = () => {
             </TouchableOpacity>
           ))}
         </View>
-      </Animated.View>
 
-      <Animated.View
-        style={[
-          styles.contentContainer,
-          {
-            opacity: fadeAnim,
-            transform: [{ translateY: slideAnim }],
-            backgroundColor: theme.background,
-          }
-        ]}
-      >
         <FlatList
           data={filteredCallLogs}
           renderItem={({ item, index }) => (
@@ -294,191 +313,13 @@ const CallLogScreen = () => {
           )}
           keyExtractor={(item) => item.id}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.callListContent}
+          contentContainerStyle={callLogStyles.callListContent}
         />
-      </Animated.View>
-
-      <Animated.View
-        style={[
-          styles.fabContainer,
-          {
-            opacity: fadeAnim,
-            transform: [{ scale: fadeAnim }]
-          }
-        ]}
-      >
-        <TouchableOpacity 
-          style={[styles.fab, { backgroundColor: theme.primary }]}
-        >
-          <Text style={[styles.fabIcon, { color: theme.onPrimary }]}>📞</Text>
-        </TouchableOpacity>
-      </Animated.View>
+      </View>
     </SafeAreaView>
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  header: {
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    borderBottomWidth: 1,
-  },
-  headerTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 16,
-  },
-  headerTitle: {
-    fontSize: 24,
-    fontWeight: '700',
-  },
-  headerActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  actionButton: {
-    padding: 8,
-    marginLeft: 12,
-  },
-  actionIcon: {
-    fontSize: 22,
-  },
-  searchContainer: {
-    borderRadius: 25,
-    paddingHorizontal: 16,
-    height: 45,
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  searchIcon: {
-    fontSize: 18,
-    marginRight: 12,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 16,
-  },
-  tabContainer: {
-    flexDirection: 'row',
-    marginBottom: 8,
-  },
-  tabButton: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    marginRight: 16,
-    borderRadius: 20,
-  },
-  tabText: {
-    fontSize: 16,
-    fontWeight: '500',
-  },
-  contentContainer: {
-    flex: 1,
-  },
-  callListContent: {
-    padding: 16,
-  },
-  callItem: {
-    marginBottom: 12,
-    borderRadius: 12,
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-  },
-  callContent: {
-    flexDirection: 'row',
-    padding: 16,
-    alignItems: 'center',
-  },
-  avatarContainer: {
-    marginRight: 16,
-  },
-  avatar: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  avatarText: {
-    color: '#ffffff',
-    fontSize: 18,
-    fontWeight: '600',
-  },
-  callInfo: {
-    flex: 1,
-  },
-  callHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  callName: {
-    fontSize: 17,
-    fontWeight: '600',
-  },
-  timeContainer: {
-    marginLeft: 8,
-  },
-  timeText: {
-    fontSize: 13,
-  },
-  callDetails: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  callType: {
-    fontSize: 14,
-    marginRight: 8,
-  },
-  groupTag: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  callButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginLeft: 12,
-  },
-  callButtonIcon: {
-    fontSize: 20,
-  },
-  fabContainer: {
-    position: 'absolute',
-    right: 20,
-    bottom: 20,
-  },
-  fab: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    justifyContent: 'center',
-    alignItems: 'center',
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-  },
-  fabIcon: {
-    fontSize: 24,
-  },
-});
+
 
 export default CallLogScreen; 

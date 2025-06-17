@@ -12,6 +12,7 @@ import { Header } from './components/Header';
 import { ContactItem } from './components/ContactItem';
 import { MenuItem } from './components/MenuItem';
 import { useTheme } from '../../utils/themeHelper';
+import CustomHeader from '../../components/common/CustomHeader';
 
 const ContactsScreen: React.FC<ContactsScreenProps> = ({
   onContactPress = () => { },
@@ -141,14 +142,14 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({
 
   return (
     <View style={styles.container}>
-      <Header
-        isSearchMode={isSearchMode}
-        searchQuery={searchQuery}
-        onSearchPress={handleSearchPress}
+      <CustomHeader 
+        screenName="Contacts"
+        showBackButton={true}
         onBackPress={handleBackPress}
-        onMenuPress={handleMenuPress}
-        onSearchChange={handleSearchChange}
-        onSearchClear={handleSearchClear}
+        rightActions="default"
+        onSearchPress={handleSearchPress}
+        onSettingsPress={onSettingsPress}
+        onMorePress={handleMenuPress}
       />
 
       <FlatList
