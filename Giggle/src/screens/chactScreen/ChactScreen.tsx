@@ -205,7 +205,7 @@ const ChatScreen = () => {
           style={styles.backButton}
           onPress={() => navigation.goBack()}
         >
-          <Icon name="arrow-back" size={24} color={theme.onPrimary} />
+          <Icon name="arrow-back" size={24} color={theme.onSurface} />
         </TouchableOpacity>
         
         <TouchableOpacity 
@@ -223,16 +223,16 @@ const ChatScreen = () => {
         
         <View style={styles.headerActions}>
           <TouchableOpacity style={styles.actionButton}>
-            <Icon name="call" size={24} color={theme.onPrimary} />
+            <Icon name="call" size={24} color={theme.onSurface} />
           </TouchableOpacity>
           <TouchableOpacity style={styles.actionButton}>
-            <Icon name="videocam" size={24} color={theme.onPrimary} />
+            <Icon name="videocam" size={24} color={theme.onSurface} />
           </TouchableOpacity>
           <TouchableOpacity 
             style={styles.actionButton}
             onPress={() => setIsOptionsMenuVisible(true)}
           >
-            <Icon name="more-vert" size={24} color={theme.onPrimary} />
+            <Icon name="more-vert" size={24} color={theme.onSurface} />
           </TouchableOpacity>
         </View>
       </Animated.View>

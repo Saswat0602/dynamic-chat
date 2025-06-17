@@ -5,9 +5,16 @@ import { ContactItemProps } from '../../../types/contactScreenTypes';
 import { ContactAvatar } from '../../../components/common/ContactAvatar';
 import { createStyles } from '../ContactScree.style';
 import { useTheme } from '../../../utils/themeHelper';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../../../navigation/Appnavigator';
+
+type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'chatScreen'>;
 
 export const ContactItem: React.FC<ContactItemProps> = React.memo(({ contact, onPress }) => {
-  const handlePress = () => {}
+  const navigation = useNavigation<NavigationProp>();
+
+  const handlePress = () => navigation.navigate('chatScreen');
   const theme = useTheme();
   const styles = createStyles(theme);
 

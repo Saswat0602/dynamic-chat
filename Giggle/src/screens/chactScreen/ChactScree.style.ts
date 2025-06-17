@@ -10,7 +10,7 @@ export const createStyles = (theme: any) => StyleSheet.create({
     header: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: theme.primary,
+        backgroundColor: theme.surface,
         paddingHorizontal: 16,
         paddingVertical: 12,
         elevation: 4,
@@ -25,14 +25,14 @@ export const createStyles = (theme: any) => StyleSheet.create({
     },
     backIcon: {
         fontSize: 20,
-        color: theme.onPrimary,
+        color: theme.onSurface,
         fontWeight: 'bold',
     },
     avatar: {
         width: 40,
         height: 40,
         borderRadius: 20,
-        backgroundColor: theme.secondary,
+        backgroundColor: theme.primaryContainer,
         justifyContent: 'center',
         alignItems: 'center',
         marginRight: 12,
@@ -51,14 +51,13 @@ export const createStyles = (theme: any) => StyleSheet.create({
         flex: 1,
     },
     contactName: {
-        color: theme.onPrimary,
+        color: theme.onSurface,
         fontSize: 18,
         fontWeight: '600',
     },
     lastSeen: {
-        color: theme.onPrimary,
+        color: theme.onSurfaceVariant,
         fontSize: 12,
-        opacity: 0.8,
     },
     headerActions: {
         flexDirection: 'row',
@@ -69,7 +68,7 @@ export const createStyles = (theme: any) => StyleSheet.create({
     },
     actionIcon: {
         fontSize: 20,
-        color: theme.onPrimary,
+        color: theme.onSurface,
     },
     messagesContainer: {
         flex: 1,
