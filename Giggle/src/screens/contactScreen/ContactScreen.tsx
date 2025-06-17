@@ -9,16 +9,10 @@ import {
   Animated,
   FlatList,
   Alert,
-  Dimensions,
-  StyleSheet,
-  StatusBar,
 } from 'react-native';
-import { useTheme, getElevationStyle } from '../../utils/themeHelper';
+import { useTheme } from '../../utils/themeHelper';
 import { contactScreenStyles } from './ContactScree.style';
 
-const { width, height } = Dimensions.get('window');
-
-// Type definitions
 interface Contact {
   id: string;
   name: string;

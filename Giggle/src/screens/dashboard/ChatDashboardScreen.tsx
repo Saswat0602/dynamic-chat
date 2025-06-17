@@ -2,12 +2,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
-  StyleSheet,
   ScrollView,
   TouchableOpacity,
   Animated,
   Dimensions,
-  StatusBar,
   TextInput,
   Image,
 } from 'react-native';
@@ -15,6 +13,7 @@ import { useTheme } from '../../utils/themeHelper';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/Appnavigator';
+import { createStyles } from './ChatDashboard.style';
 
 const { width } = Dimensions.get('window');
 
@@ -39,6 +38,7 @@ interface TabType {
 
 const ChatDashboardScreen: React.FC = () => {
   const theme = useTheme();
+  const styles = createStyles(theme);
   const navigation = useNavigation<NavigationProp>();
   const [activeTab, setActiveTab] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -157,14 +157,10 @@ const ChatDashboardScreen: React.FC = () => {
     navigation.navigate('chatScreen');
   };
 
-  const styles = createStyles(theme);
 
   return (
     <View style={styles.container}>
-      {/* <StatusBar 
-        barStyle={theme.onSurface === '#000000' ? 'dark-content' : 'light-content'} 
-        backgroundColor={theme.surface} 
-      /> */}
+
       
       <Animated.View 
         style={[
@@ -371,259 +367,6 @@ const ChatDashboardScreen: React.FC = () => {
   );
 };
 
-const createStyles = (theme: any) => StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.background,
-  },
-  header: {
-    paddingTop: StatusBar.currentHeight || 44,
-    paddingHorizontal: 20,
-    paddingBottom: 16,
-    backgroundColor: theme.surface,
-    elevation: 2,
-    shadowColor: theme.shadow,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-  },
-  headerContent: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  headerTitle: {
-    fontSize: 28,
-    fontWeight: '700',
-    color: theme.onSurface,
-    letterSpacing: -0.5,
-  },
-  headerSubtitle: {
-    fontSize: 14,
-    color: theme.onSurfaceVariant,
-    marginTop: 2,
-  },
-  profileButton: {
-    padding: 4,
-  },
-  profileAvatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: theme.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  profileInitials: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: theme.onPrimary,
-  },
-  searchContainer: {
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    backgroundColor: theme.surface,
-  },
-  searchInputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.inputBackground,
-    borderRadius: 24,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderWidth: 1,
-    borderColor: theme.outline,
-  },
-  searchIcon: {
-    width: 18,
-    height: 18,
-    marginRight: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  searchIconCircle: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    borderWidth: 2,
-    borderColor: theme.placeholder,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 16,
-    color: theme.onSurface,
-    paddingVertical: 0,
-  },
-  clearButton: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: theme.onSurfaceVariant,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  clearButtonText: {
-    fontSize: 18,
-    color: theme.surface,
-    fontWeight: '300',
-  },
-  tabContainer: {
-    backgroundColor: theme.surface,
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.outline,
-  },
-  tabScrollContent: {
-    paddingHorizontal: 20,
-  },
-  tab: {
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    marginRight: 8,
-    position: 'relative',
-  },
-  activeTab: {
-    // Active state styling handled by indicator
-  },
-  tabText: {
-    fontSize: 16,
-    fontWeight: '500',
-    color: theme.onSurfaceVariant,
-  },
-  activeTabText: {
-    color: theme.primary,
-    fontWeight: '600',
-  },
-  tabIndicator: {
-    position: 'absolute',
-    bottom: 0,
-    left: 20,
-    right: 20,
-    height: 3,
-    backgroundColor: theme.primary,
-    borderRadius: 1.5,
-  },
-  chatListContainer: {
-    flex: 1,
-  },
-  chatList: {
-    flex: 1,
-    backgroundColor: theme.surface,
-  },
-  chatListContent: {
-    paddingBottom: 100,
-  },
-  chatItemContainer: {
-    backgroundColor: theme.surface,
-  },
-  chatItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 16,
-    paddingHorizontal: 20,
-  },
-  avatarContainer: {
-    position: 'relative',
-    marginRight: 16,
-  },
-  avatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-  },
-  avatarPlaceholder: {
-    backgroundColor: theme.surfaceVariant,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  avatarText: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: theme.onSurfaceVariant,
-  },
-  statusIndicator: {
-    position: 'absolute',
-    bottom: 2,
-    right: 2,
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    borderWidth: 2,
-    borderColor: theme.surface,
-  },
-  chatInfo: {
-    flex: 1,
-  },
-  chatHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  chatName: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: theme.onSurface,
-    flex: 1,
-    marginRight: 8,
-  },
-  chatTime: {
-    fontSize: 12,
-    color: theme.onSurfaceVariant,
-  },
-  lastMessage: {
-    fontSize: 14,
-    color: theme.onSurfaceVariant,
-    lineHeight: 18,
-  },
-  unreadMessage: {
-    color: theme.onSurface,
-    fontWeight: '500',
-  },
-  unreadBadge: {
-    backgroundColor: theme.primary,
-    minWidth: 24,
-    height: 24,
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 8,
-    marginLeft: 12,
-  },
-  unreadText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: theme.onPrimary,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: theme.outline,
-    marginLeft: 92,
-    marginRight: 20,
-  },
-  fabContainer: {
-    position: 'absolute',
-    bottom: 24,
-    right: 20,
-  },
-  fab: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: theme.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
-    elevation: 6,
-    shadowColor: theme.shadow,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-  },
-  fabIcon: {
-    fontSize: 24,
-    fontWeight: '300',
-    color: theme.onPrimary,
-  },
-});
+
 
 export default ChatDashboardScreen;
