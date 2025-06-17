@@ -1,10 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   View,
   Text,
   ScrollView,
   TouchableOpacity,
-  Animated,
   Dimensions,
   TextInput,
   Image,
@@ -42,8 +41,6 @@ const ChatDashboardScreen: React.FC = () => {
   const navigation = useNavigation<NavigationProp>();
   const [activeTab, setActiveTab] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(30)).current;
 
   const tabs: TabType[] = [
     { key: 'all', label: 'All' },
@@ -114,21 +111,6 @@ const ChatDashboardScreen: React.FC = () => {
     }
   ];
 
-  useEffect(() => {
-    Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 600,
-        useNativeDriver: true,
-      }),
-      Animated.timing(slideAnim, {
-        toValue: 0,
-        duration: 500,
-        useNativeDriver: true,
-      }),
-    ]).start();
-  }, [fadeAnim, slideAnim]);
-
   const getStatusColor = (status: Chat['status']): string => {
     switch (status) {
       case 'online': return theme.success;
@@ -157,20 +139,9 @@ const ChatDashboardScreen: React.FC = () => {
     navigation.navigate('chatScreen');
   };
 
-
   return (
     <View style={styles.container}>
-
-      
-      <Animated.View 
-        style={[
-          styles.header,
-          {
-            opacity: fadeAnim,
-            transform: [{ translateY: slideAnim }]
-          }
-        ]}
-      >
+      <View style={styles.header}>
         <View style={styles.headerContent}>
           <View>
             <Text style={styles.headerTitle}>Messages</Text>
@@ -184,18 +155,10 @@ const ChatDashboardScreen: React.FC = () => {
             </View>
           </TouchableOpacity>
         </View>
-      </Animated.View>
+      </View>
 
       {/* Search Bar */}
-      <Animated.View 
-        style={[
-          styles.searchContainer,
-          {
-            opacity: fadeAnim,
-            transform: [{ translateY: slideAnim }]
-          }
-        ]}
-      >
+      <View style={styles.searchContainer}>
         <View style={styles.searchInputContainer}>
           <View style={styles.searchIcon}>
             <View style={styles.searchIconCircle} />
@@ -216,18 +179,10 @@ const ChatDashboardScreen: React.FC = () => {
             </TouchableOpacity>
           )}
         </View>
-      </Animated.View>
+      </View>
 
       {/* Tab Navigation */}
-      <Animated.View 
-        style={[
-          styles.tabContainer,
-          {
-            opacity: fadeAnim,
-            transform: [{ translateY: slideAnim }]
-          }
-        ]}
-      >
+      <View style={styles.tabContainer}>
         <ScrollView 
           horizontal 
           showsHorizontalScrollIndicator={false}
@@ -254,39 +209,17 @@ const ChatDashboardScreen: React.FC = () => {
             </TouchableOpacity>
           ))}
         </ScrollView>
-      </Animated.View>
+      </View>
 
       {/* Chat List */}
-      <Animated.View 
-        style={[
-          styles.chatListContainer,
-          {
-            opacity: fadeAnim,
-            transform: [{ translateY: slideAnim }]
-          }
-        ]}
-      >
+      <View style={styles.chatListContainer}>
         <ScrollView
           style={styles.chatList}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.chatListContent}
         >
-          {filteredChats.map((chat: Chat, index: number) => (
-            <Animated.View
-              key={chat.id}
-              style={[
-                styles.chatItemContainer,
-                {
-                  opacity: fadeAnim,
-                  transform: [{
-                    translateY: slideAnim.interpolate({
-                      inputRange: [0, 30],
-                      outputRange: [0, 30 + (index * 5)]
-                    })
-                  }]
-                }
-              ]}
-            >
+          {filteredChats.map((chat: Chat) => (
+            <View key={chat.id} style={styles.chatItemContainer}>
               <TouchableOpacity 
                 style={styles.chatItem}
                 activeOpacity={0.7}
@@ -337,24 +270,16 @@ const ChatDashboardScreen: React.FC = () => {
                 )}
               </TouchableOpacity>
               
-              {index < filteredChats.length - 1 && (
+              {chat.id !== filteredChats[filteredChats.length - 1].id && (
                 <View style={styles.divider} />
               )}
-            </Animated.View>
+            </View>
           ))}
         </ScrollView>
-      </Animated.View>
+      </View>
 
       {/* Floating Action Button */}
-      <Animated.View 
-        style={[
-          styles.fabContainer,
-          {
-            opacity: fadeAnim,
-            transform: [{ scale: fadeAnim }]
-          }
-        ]}
-      >
+      <View style={styles.fabContainer}>
         <TouchableOpacity 
           style={styles.fab}
           activeOpacity={0.8}
@@ -362,11 +287,9 @@ const ChatDashboardScreen: React.FC = () => {
         >
           <Text style={styles.fabIcon}>+</Text>
         </TouchableOpacity>
-      </Animated.View>
+      </View>
     </View>
   );
 };
-
-
 
 export default ChatDashboardScreen;

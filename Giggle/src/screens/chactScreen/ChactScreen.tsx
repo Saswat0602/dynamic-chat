@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useRef, useCallback, useMemo } from 'react';
 import { 
   View, 
   Text, 
@@ -76,8 +76,8 @@ const ChatScreen = () => {
   ]);
 
   const flatListRef = useRef<any>(null);
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(50)).current;
+  const fadeAnim = useRef(new Animated.Value(1)).current;
+  const slideAnim = useRef(new Animated.Value(0)).current;
 
   // Memoize handlers
   const handleEmojiSelected = useCallback((emoji: string) => {
@@ -141,17 +141,8 @@ const ChatScreen = () => {
 
   // Memoize the MessageItem component
   const MessageItem = useCallback(({ item, index }: any) => {
-    const messageAnim = useRef(new Animated.Value(0)).current;
+    const messageAnim = useRef(new Animated.Value(1)).current;
     
-    useEffect(() => {
-      Animated.timing(messageAnim, {
-        toValue: 1,
-        duration: 300,
-        delay: index * 100,
-        useNativeDriver: true,
-      }).start();
-    }, [index]);
-
     return (
       <Animated.View
         style={[
@@ -197,29 +188,6 @@ const ChatScreen = () => {
 
   // Memoize the keyExtractor function
   const keyExtractor = useCallback((item: any) => item.id, []);
-
-
-  // Initial animation
-  useEffect(() => {
-    const animation = Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 800,
-        useNativeDriver: true,
-      }),
-      Animated.timing(slideAnim, {
-        toValue: 0,
-        duration: 600,
-        useNativeDriver: true,
-      })
-    ]);
-
-    animation.start();
-
-    return () => {
-      animation.stop();
-    };
-  }, []);
 
   return (
     <SafeAreaView style={styles.container}>
