@@ -25,6 +25,7 @@ import { createStyles } from './ChactScree.style';
 const ChatScreen = () => {
   const theme = useTheme();
   const navigation = useNavigation();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const [message, setMessage] = useState('');
   const [isEmojiPickerVisible, setIsEmojiPickerVisible] = useState(false);
   const [isOptionsModalVisible, setIsOptionsModalVisible] = useState(false);
@@ -196,7 +197,6 @@ const ChatScreen = () => {
 
   // Memoize the keyExtractor function
   const keyExtractor = useCallback((item: any) => item.id, []);
-  const styles = useMemo(() => createStyles(theme), [theme]);
 
 
   // Initial animation

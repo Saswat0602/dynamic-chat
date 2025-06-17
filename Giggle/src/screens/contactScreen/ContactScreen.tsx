@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   View,
   Text,
@@ -7,13 +7,16 @@ import {
   ScrollView,
   Image,
   Animated,
-  SectionList,
+  FlatList,
   Alert,
   Dimensions,
   StyleSheet,
+  StatusBar,
 } from 'react-native';
-import { useTheme ,getElevationStyle } from '../../utils/themeHelper';
+import { useTheme, getElevationStyle } from '../../utils/themeHelper';
+import { contactScreenStyles } from './ContactScree.style';
 
+const { width, height } = Dimensions.get('window');
 
 // Type definitions
 interface Contact {
@@ -23,11 +26,7 @@ interface Contact {
   avatar?: string | null;
   status: 'online' | 'offline' | 'away';
   lastSeen: string;
-}
-
-interface ContactSection {
-  title: string;
-  data: Contact[];
+  about?: string;
 }
 
 interface ContactsScreenProps {
@@ -41,6 +40,7 @@ interface ContactsScreenProps {
 interface QuickAction {
   id: string;
   title: string;
+  subtitle: string;
   icon: string;
   backgroundColor: string;
   onPress: () => void;
@@ -48,30 +48,35 @@ interface QuickAction {
 
 // Mock contacts data - replace with your actual contacts
 const MOCK_CONTACTS: Contact[] = [
-  { id: '1', name: 'Alice Johnson', phone: '+1234567890', avatar: null, status: 'online', lastSeen: 'Online' },
-  { id: '2', name: 'Bob Smith', phone: '+1234567891', avatar: null, status: 'offline', lastSeen: '2 hours ago' },
-  { id: '3', name: 'Charlie Brown', phone: '+1234567892', avatar: null, status: 'online', lastSeen: 'Online' },
-  { id: '4', name: 'Diana Prince', phone: '+1234567893', avatar: null, status: 'away', lastSeen: '30 min ago' },
-  { id: '5', name: 'Edward Norton', phone: '+1234567894', avatar: null, status: 'offline', lastSeen: '1 day ago' },
-  { id: '6', name: 'Fiona Apple', phone: '+1234567895', avatar: null, status: 'online', lastSeen: 'Online' },
-  { id: '7', name: 'George Lucas', phone: '+1234567896', avatar: null, status: 'away', lastSeen: '5 min ago' },
-  { id: '8', name: 'Helen Mirren', phone: '+1234567897', avatar: null, status: 'offline', lastSeen: '3 hours ago' },
-  { id: '9', name: 'Ian McKellen', phone: '+1234567898', avatar: null, status: 'online', lastSeen: 'Online' },
-  { id: '10', name: 'Jane Doe', phone: '+1234567899', avatar: null, status: 'offline', lastSeen: 'Yesterday' },
+  { id: '1', name: 'Alice Johnson', phone: '+1 234 567 890', avatar: null, status: 'online', lastSeen: 'online', about: 'Available' },
+  { id: '2', name: 'Bob Smith', phone: '+1 234 567 891', avatar: null, status: 'offline', lastSeen: 'last seen 2 hours ago', about: 'Busy' },
+  { id: '3', name: 'Charlie Brown', phone: '+1 234 567 892', avatar: null, status: 'online', lastSeen: 'online', about: 'Hey there! I am using WhatsApp.' },
+  { id: '4', name: 'Diana Prince', phone: '+1 234 567 893', avatar: null, status: 'away', lastSeen: 'last seen 30 minutes ago', about: 'At work' },
+  { id: '5', name: 'Edward Norton', phone: '+1 234 567 894', avatar: null, status: 'offline', lastSeen: 'last seen yesterday', about: 'Available' },
+  { id: '6', name: 'Fiona Apple', phone: '+1 234 567 895', avatar: null, status: 'online', lastSeen: 'online', about: 'Can\'t talk, WhatsApp only' },
+  { id: '7', name: 'George Lucas', phone: '+1 234 567 896', avatar: null, status: 'away', lastSeen: 'last seen 5 minutes ago', about: 'Busy' },
+  { id: '8', name: 'Helen Mirren', phone: '+1 234 567 897', avatar: null, status: 'offline', lastSeen: 'last seen 3 hours ago', about: 'Available' },
+  { id: '9', name: 'Ian McKellen', phone: '+1 234 567 898', avatar: null, status: 'online', lastSeen: 'online', about: 'Hey there! I am using WhatsApp.' },
+  { id: '10', name: 'Jane Doe', phone: '+1 234 567 899', avatar: null, status: 'offline', lastSeen: 'last seen yesterday', about: 'At work' },
+  { id: '11', name: 'Kevin Hart', phone: '+1 234 567 800', avatar: null, status: 'online', lastSeen: 'online', about: 'Available' },
+  { id: '12', name: 'Lisa Simpson', phone: '+1 234 567 801', avatar: null, status: 'away', lastSeen: 'last seen 1 hour ago', about: 'Studying' },
 ];
 
 const ContactsScreen: React.FC<ContactsScreenProps> = ({ navigation, onContactSelect }) => {
   const theme = useTheme();
-  
+  const styles = useMemo(() => contactScreenStyles(theme), [theme]);
+
+
   // State with proper types
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [contacts, setContacts] = useState<Contact[]>(MOCK_CONTACTS);
-  const [filteredContacts, setFilteredContacts] = useState<ContactSection[]>([]);
-  const [selectedContacts, setSelectedContacts] = useState<Contact[]>([]);
-  
+  const [filteredContacts, setFilteredContacts] = useState<Contact[]>(MOCK_CONTACTS);
+  const [isSearching, setIsSearching] = useState<boolean>(false);
+
   // Animation values
   const fadeAnim = useRef<Animated.Value>(new Animated.Value(0)).current;
   const slideAnim = useRef<Animated.Value>(new Animated.Value(-30)).current;
+  const searchAnim = useRef<Animated.Value>(new Animated.Value(0)).current;
 
   useEffect(() => {
     // Animate screen entrance
@@ -87,47 +92,20 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({ navigation, onContactSe
         useNativeDriver: true,
       }),
     ]).start();
-
-    // Initialize filtered contacts
-    groupContactsByAlphabet(contacts);
   }, []);
 
   useEffect(() => {
     // Filter contacts based on search query
     if (searchQuery.trim() === '') {
-      groupContactsByAlphabet(contacts);
+      setFilteredContacts(contacts);
     } else {
       const filtered = contacts.filter((contact: Contact) =>
         contact.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         contact.phone.includes(searchQuery)
       );
-      groupContactsByAlphabet(filtered);
+      setFilteredContacts(filtered);
     }
   }, [searchQuery, contacts]);
-
-  const groupContactsByAlphabet = (contactsList: Contact[]): void => {
-    interface GroupedContacts {
-      [key: string]: Contact[];
-    }
-
-    const grouped: GroupedContacts = contactsList.reduce((acc: GroupedContacts, contact: Contact) => {
-      const firstLetter = contact.name.charAt(0).toUpperCase();
-      if (!acc[firstLetter]) {
-        acc[firstLetter] = [];
-      }
-      acc[firstLetter].push(contact);
-      return acc;
-    }, {});
-
-    const sections: ContactSection[] = Object.keys(grouped)
-      .sort()
-      .map((letter: string) => ({
-        title: letter,
-        data: grouped[letter].sort((a: Contact, b: Contact) => a.name.localeCompare(b.name)),
-      }));
-
-    setFilteredContacts(sections);
-  };
 
   const getInitials = (name: string): string => {
     return name.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2);
@@ -143,11 +121,9 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({ navigation, onContactSe
   };
 
   const handleContactPress = (contact: Contact): void => {
-    // Handle single contact selection (start chat)
     if (onContactSelect) {
       onContactSelect(contact);
     } else {
-      // Navigate to chat screen with this contact
       Alert.alert('Start Chat', `Start conversation with ${contact.name}?`, [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Start', onPress: () => console.log('Starting chat with:', contact.name) }
@@ -162,248 +138,55 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({ navigation, onContactSe
     ]);
   };
 
-  const handleInviteFriendsPress = (): void => {
-    Alert.alert('Invite Friends', 'Invite friends to join the app', [
+  const handleNewContactPress = (): void => {
+    Alert.alert('New Contact', 'Add a new contact', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Invite', onPress: () => console.log('Inviting friends') }
+      { text: 'Add', onPress: () => console.log('Adding new contact') }
     ]);
   };
 
   const handleBackPress = (): void => {
-    if (navigation?.goBack) {
+    if (isSearching) {
+      setIsSearching(false);
+      setSearchQuery('');
+      Animated.timing(searchAnim, {
+        toValue: 0,
+        duration: 200,
+        useNativeDriver: false,
+      }).start();
+    } else if (navigation?.goBack) {
       navigation.goBack();
     }
   };
 
-  const handleClearSearch = (): void => {
-    setSearchQuery('');
+  const handleSearchPress = (): void => {
+    setIsSearching(true);
+    Animated.timing(searchAnim, {
+      toValue: 1,
+      duration: 200,
+      useNativeDriver: false,
+    }).start();
   };
 
-  const styles = StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: theme.background,
-    },
-    header: {
-      backgroundColor: theme.surface,
-      paddingTop: 50,
-      paddingBottom: 16,
-      paddingHorizontal: 20,
-      ...getElevationStyle(theme, 1),
-    },
-    headerContent: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-    },
-    backButton: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      backgroundColor: theme.surfaceVariant,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    backButtonText: {
-      fontSize: 18,
-      color: theme.onSurface,
-      fontWeight: '600',
-    },
-    headerTitle: {
-      fontSize: 20,
-      fontWeight: '600',
-      color: theme.onSurface,
-      flex: 1,
-      textAlign: 'center',
-      marginHorizontal: 16,
-    },
-    moreButton: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      backgroundColor: theme.surfaceVariant,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    moreButtonText: {
-      fontSize: 18,
-      color: theme.onSurface,
-      fontWeight: '600',
-    },
-    searchContainer: {
-      backgroundColor: theme.surface,
-      paddingHorizontal: 20,
-      paddingBottom: 16,
-    },
-    searchInputContainer: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      backgroundColor: theme.inputBackground,
-      borderRadius: 12,
-      paddingHorizontal: 16,
-      height: 44,
-    },
-    searchIcon: {
-      width: 20,
-      height: 20,
-      marginRight: 12,
-    },
-    searchIconCircle: {
-      width: 16,
-      height: 16,
-      borderRadius: 8,
-      borderWidth: 2,
-      borderColor: theme.placeholder,
-    },
-    searchInput: {
-      flex: 1,
-      fontSize: 16,
-      color: theme.onSurface,
-      paddingVertical: 0,
-    },
-    clearButton: {
-      width: 24,
-      height: 24,
-      borderRadius: 12,
-      backgroundColor: theme.placeholder,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginLeft: 8,
-    },
-    clearButtonText: {
-      color: theme.surface,
-      fontSize: 16,
-      fontWeight: '600',
-    },
-    quickActionsContainer: {
-      backgroundColor: theme.surface,
-      paddingHorizontal: 20,
-      paddingBottom: 8,
-    },
-    quickAction: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingVertical: 16,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.divider,
-    },
-    quickActionIcon: {
-      width: 48,
-      height: 48,
-      borderRadius: 24,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginRight: 16,
-    },
-    quickActionIconText: {
-      fontSize: 20,
-      fontWeight: '600',
-      color: theme.onPrimary,
-    },
-    quickActionText: {
-      fontSize: 16,
-      fontWeight: '500',
-      color: theme.onSurface,
-    },
-    contactsList: {
-      flex: 1,
-      backgroundColor: theme.surface,
-    },
-    sectionHeader: {
-      backgroundColor: theme.surfaceVariant,
-      paddingHorizontal: 20,
-      paddingVertical: 8,
-    },
-    sectionHeaderText: {
-      fontSize: 14,
-      fontWeight: '600',
-      color: theme.onSurfaceVariant,
-      textTransform: 'uppercase',
-      letterSpacing: 0.5,
-    },
-    contactItem: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: 20,
-      paddingVertical: 12,
-      backgroundColor: theme.surface,
-    },
-    avatarContainer: {
-      position: 'relative',
-      marginRight: 16,
-    },
-    avatar: {
-      width: 48,
-      height: 48,
-      borderRadius: 24,
-    },
-    avatarPlaceholder: {
-      backgroundColor: theme.primaryContainer,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    avatarText: {
-      fontSize: 16,
-      fontWeight: '600',
-      color: theme.primary,
-    },
-    statusIndicator: {
-      position: 'absolute',
-      bottom: 2,
-      right: 2,
-      width: 12,
-      height: 12,
-      borderRadius: 6,
-      borderWidth: 2,
-      borderColor: theme.surface,
-    },
-    contactInfo: {
-      flex: 1,
-    },
-    contactName: {
-      fontSize: 16,
-      fontWeight: '500',
-      color: theme.onSurface,
-      marginBottom: 2,
-    },
-    contactStatus: {
-      fontSize: 14,
-      color: theme.onSurfaceVariant,
-    },
-    divider: {
-      height: 1,
-      backgroundColor: theme.divider,
-      marginLeft: 84,
-    },
-    emptyState: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: 40,
-    },
-    emptyStateText: {
-      fontSize: 16,
-      color: theme.onSurfaceVariant,
-      textAlign: 'center',
-      marginTop: 16,
-    },
-    contactCount: {
-      backgroundColor: theme.surfaceVariant,
-      paddingHorizontal: 20,
-      paddingVertical: 8,
-    },
-    contactCountText: {
-      fontSize: 14,
-      color: theme.onSurfaceVariant,
-      textAlign: 'center',
-    },
-  });
 
-  const renderSectionHeader = ({ section: { title } }: { section: ContactSection }) => (
-    <View style={styles.sectionHeader}>
-      <Text style={styles.sectionHeaderText}>{title}</Text>
-    </View>
-  );
+  const quickActions: QuickAction[] = [
+    {
+      id: 'new-group',
+      title: 'New group',
+      subtitle: 'Create a group chat',
+      icon: '👥',
+      backgroundColor: theme.primary,
+      onPress: handleNewGroupPress,
+    },
+    {
+      id: 'new-contact',
+      title: 'New contact',
+      subtitle: 'Add a contact',
+      icon: '👤',
+      backgroundColor: theme.secondary,
+      onPress: handleNewContactPress,
+    },
+  ];
 
   const renderContactItem = ({ item, index }: { item: Contact; index: number }) => (
     <Animated.View
@@ -412,7 +195,7 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({ navigation, onContactSe
         transform: [{
           translateY: slideAnim.interpolate({
             inputRange: [0, 30],
-            outputRange: [0, 30 + (index * 2)]
+            outputRange: [0, 30 + (index * 1)]
           })
         }]
       }}
@@ -432,73 +215,58 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({ navigation, onContactSe
               </Text>
             </View>
           )}
-          <View 
+          <View
             style={[
               styles.statusIndicator,
               { backgroundColor: getStatusColor(item.status) }
-            ]} 
+            ]}
           />
         </View>
-        
+
         <View style={styles.contactInfo}>
           <Text style={styles.contactName} numberOfLines={1}>
             {item.name}
           </Text>
-          <Text style={styles.contactStatus} numberOfLines={1}>
-            {item.lastSeen}
+          <Text style={styles.contactAbout} numberOfLines={2}>
+            {item.about || item.lastSeen}
           </Text>
         </View>
       </TouchableOpacity>
+
+      {index < filteredContacts.length - 1 && (
+        <View style={styles.divider} />
+      )}
     </Animated.View>
   );
 
-  const quickActions: QuickAction[] = [
-    {
-      id: 'new-group',
-      title: 'New Group',
-      icon: '👥',
-      backgroundColor: theme.primary,
-      onPress: handleNewGroupPress,
-    },
-    {
-      id: 'invite-friends',
-      title: 'Invite Friends',
-      icon: '📤',
-      backgroundColor: theme.secondary,
-      onPress: handleInviteFriendsPress,
-    },
-  ];
-
   const renderQuickActions = (): React.ReactElement => (
-    <Animated.View 
-      style={[
-        styles.quickActionsContainer,
-        {
-          opacity: fadeAnim,
-          transform: [{ translateY: slideAnim }]
-        }
-      ]}
-    >
-      {quickActions.map((action: QuickAction) => (
-        <TouchableOpacity 
-          key={action.id}
-          style={styles.quickAction}
-          onPress={action.onPress}
-          activeOpacity={0.7}
-        >
-          <View style={[styles.quickActionIcon, { backgroundColor: action.backgroundColor }]}>
-            <Text style={styles.quickActionIconText}>{action.icon}</Text>
-          </View>
-          <Text style={styles.quickActionText}>{action.title}</Text>
-        </TouchableOpacity>
+    <>
+      {quickActions.map((action: QuickAction, index: number) => (
+        <View key={action.id}>
+          <TouchableOpacity
+            style={styles.quickAction}
+            onPress={action.onPress}
+            activeOpacity={0.7}
+          >
+            <View style={[styles.quickActionIcon, { backgroundColor: action.backgroundColor }]}>
+              <Text style={styles.quickActionIconText}>{action.icon}</Text>
+            </View>
+            <View style={styles.quickActionContent}>
+              <Text style={styles.quickActionTitle}>{action.title}</Text>
+              <Text style={styles.quickActionSubtitle}>{action.subtitle}</Text>
+            </View>
+          </TouchableOpacity>
+          {index < quickActions.length - 1 && <View style={styles.divider} />}
+        </View>
       ))}
-    </Animated.View>
+      <View style={[styles.divider, { marginLeft: 0, height: 8, backgroundColor: theme.background }]} />
+    </>
   );
 
   return (
     <View style={styles.container}>
-      {/* Header */}
-      <Animated.View 
+      {/* Main Header */}
+      <Animated.View
         style={[
           styles.header,
           {
@@ -507,16 +275,31 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({ navigation, onContactSe
           }
         ]}
       >
-        <View style={styles.headerContent}>
-          <TouchableOpacity 
+        <View style={styles.headerLeft}>
+          <TouchableOpacity
             style={styles.backButton}
             onPress={handleBackPress}
             activeOpacity={0.7}
           >
             <Text style={styles.backButtonText}>←</Text>
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Select Contact</Text>
-          <TouchableOpacity 
+          <View style={{ flex: 1 }}>
+            <Text style={styles.headerTitle}>Select contact</Text>
+            <Text style={styles.contactCount}>
+              {filteredContacts.length} contact{filteredContacts.length !== 1 ? 's' : ''}
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.headerRight}>
+          <TouchableOpacity
+            style={styles.searchButton}
+            onPress={handleSearchPress}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.searchIcon}>🔍</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
             style={styles.moreButton}
             activeOpacity={0.7}
           >
@@ -525,31 +308,43 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({ navigation, onContactSe
         </View>
       </Animated.View>
 
-      {/* Search Bar */}
-      <Animated.View 
+      {/* Search Header (Animated) */}
+      <Animated.View
         style={[
           styles.searchContainer,
           {
-            opacity: fadeAnim,
-            transform: [{ translateY: slideAnim }]
+            opacity: searchAnim,
+            transform: [{
+              translateY: searchAnim.interpolate({
+                inputRange: [0, 1],
+                outputRange: [-100, 0]
+              })
+            }]
           }
         ]}
+        pointerEvents={isSearching ? 'auto' : 'none'}
       >
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={handleBackPress}
+          activeOpacity={0.7}
+        >
+          <Text style={styles.backButtonText}>←</Text>
+        </TouchableOpacity>
+
         <View style={styles.searchInputContainer}>
-          <View style={styles.searchIcon}>
-            <View style={styles.searchIconCircle} />
-          </View>
           <TextInput
             style={styles.searchInput}
             placeholder="Search contacts..."
             placeholderTextColor={theme.placeholder}
             value={searchQuery}
             onChangeText={setSearchQuery}
+            autoFocus={isSearching}
           />
           {searchQuery.length > 0 && (
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.clearButton}
-              onPress={handleClearSearch}
+              onPress={() => setSearchQuery('')}
             >
               <Text style={styles.clearButtonText}>×</Text>
             </TouchableOpacity>
@@ -557,35 +352,37 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({ navigation, onContactSe
         </View>
       </Animated.View>
 
-      {/* Quick Actions */}
-      {renderQuickActions()}
-
-      {/* Contact Count */}
-      <View style={styles.contactCount}>
-        <Text style={styles.contactCountText}>
-          {contacts.length} contact{contacts.length !== 1 ? 's' : ''}
-        </Text>
-      </View>
-
-      {/* Contacts List */}
-      {filteredContacts.length > 0 ? (
-        <SectionList<Contact, ContactSection>
-          sections={filteredContacts}
-          keyExtractor={(item: Contact) => item.id}
-          renderItem={renderContactItem}
-          renderSectionHeader={renderSectionHeader}
-          style={styles.contactsList}
-          showsVerticalScrollIndicator={false}
-          stickySectionHeadersEnabled={true}
-          ItemSeparatorComponent={() => <View style={styles.divider} />}
-        />
-      ) : (
-        <View style={styles.emptyState}>
-          <Text style={styles.emptyStateText}>
-            {searchQuery ? 'No contacts found' : 'No contacts available'}
-          </Text>
+      {/* Content */}
+      <View style={styles.content}>
+        {/* Quick Actions */}
+        <View style={styles.quickActionsContainer}>
+          {renderQuickActions()}
         </View>
-      )}
+
+        {/* Contacts Header */}
+        {/* <View style={styles.contactsHeader}>
+          <Text style={styles.contactsHeaderText}>Contacts on GIGGLE</Text>
+        </View> */}
+
+        {/* Contacts List */}
+        {filteredContacts.length > 0 ? (
+          <FlatList
+            data={filteredContacts}
+            keyExtractor={(item: Contact) => item.id}
+            renderItem={renderContactItem}
+            style={styles.contactsList}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: 20 }}
+          />
+        ) : (
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyStateIcon}>👥</Text>
+            <Text style={styles.emptyStateText}>
+              {searchQuery ? 'No contacts found matching your search.' : 'No contacts available.\nAdd some contacts to get started.'}
+            </Text>
+          </View>
+        )}
+      </View>
     </View>
   );
 };

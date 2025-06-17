@@ -18,7 +18,7 @@ import { RootStackParamList } from '../../navigation/Appnavigator';
 
 const { width } = Dimensions.get('window');
 
-type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'chatScreen'>;
+type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'chatScreen', 'contactScreen'>;
 
 interface Chat {
   id: number;
@@ -362,6 +362,7 @@ const ChatDashboardScreen: React.FC = () => {
         <TouchableOpacity 
           style={styles.fab}
           activeOpacity={0.8}
+          onPress={() => navigation.navigate('contactScrreen')}
         >
           <Text style={styles.fabIcon}>+</Text>
         </TouchableOpacity>

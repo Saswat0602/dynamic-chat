@@ -13,6 +13,7 @@ import WelcomeScreen from '../screens/WelcomeScreen';
 import AuthScreen from '../screens/auth/AuthScreen';
 import ForgotPasswordScreen from '../screens/auth/ForgotPasswordScreen';
 import ChatScreen from '../screens/chactScreen/ChactScreen';
+import ContactsScreen from '../screens/contactScreen/ContactScreen';
 
 export type RootStackParamList = {
   Auth: undefined;
@@ -22,6 +23,7 @@ export type RootStackParamList = {
   Main: undefined;
   ForgotPassword: undefined;
   chatScreen: undefined;
+  contactScrreen: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -65,7 +67,7 @@ const AppNavigator = () => {
   return (
     <NavigationContainer>
       <Stack.Navigator
-        initialRouteName={isAuthenticated ? 'Dashboard' : 'Auth'}
+        initialRouteName={!isAuthenticated ? 'Dashboard' : 'Auth'}
         screenOptions={{ headerShown: false }}
       >
         <Stack.Screen name="Welcome" component={WelcomeScreen} />
@@ -80,6 +82,7 @@ const AppNavigator = () => {
           }}
         />
         <Stack.Screen name="chatScreen" component={ChatScreen} />
+        <Stack.Screen name="contactScrreen" component={ContactsScreen} />
 
 
       </Stack.Navigator>
