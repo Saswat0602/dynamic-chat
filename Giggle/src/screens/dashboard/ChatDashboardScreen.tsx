@@ -13,6 +13,7 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/Appnavigator';
 import { createStyles } from './ChatDashboard.style';
+import { ContactAvatar } from '../../components/common/ContactAvatar';
 
 const { width } = Dimensions.get('window');
 
@@ -226,20 +227,10 @@ const ChatDashboardScreen: React.FC = () => {
                 onPress={() => handleChatPress(chat)}
               >
                 <View style={styles.avatarContainer}>
-                  {chat.avatar ? (
-                    <Image source={{ uri: chat.avatar }} style={styles.avatar} />
-                  ) : (
-                    <View style={[styles.avatar, styles.avatarPlaceholder]}>
-                      <Text style={styles.avatarText}>
-                        {getInitials(chat.name)}
-                      </Text>
-                    </View>
-                  )}
-                  <View 
-                    style={[
-                      styles.statusIndicator,
-                      { backgroundColor: getStatusColor(chat.status) }
-                    ]} 
+                  <ContactAvatar 
+                    name={chat.name}
+                    isOnline={chat.status === 'online'}
+                    imageUrl={chat.avatar}
                   />
                 </View>
                 

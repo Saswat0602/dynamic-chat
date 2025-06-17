@@ -5,13 +5,13 @@ import {
   FlatList,
   Alert,
 } from 'react-native';
-import { styles } from './ContactScree.style';
+import { createStyles } from './ContactScree.style';
 import { ContactsScreenProps, Contact } from '../../types/contactScreenTypes';
 import { SAMPLE_CONTACTS } from './constants';
 import { Header } from './components/Header';
 import { ContactItem } from './components/ContactItem';
 import { MenuItem } from './components/MenuItem';
-import { FAB } from './components/FAB';
+import { useTheme } from '../../utils/themeHelper';
 
 const ContactsScreen: React.FC<ContactsScreenProps> = ({
   onContactPress = () => { },
@@ -21,6 +21,8 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({
   onSettingsPress = () => { },
   onBackPress = () => { },
 }) => {
+  const theme = useTheme();
+  const styles = createStyles(theme);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchMode, setIsSearchMode] = useState(false);
 
@@ -91,15 +93,15 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({
         icon="person-add"
         title="New contact"
         onPress={onNewContactPress}
-        iconColor="#25D366"
-        iconBgColor="#F0F8F0"
+        iconColor="#4A8BC2"
+        iconBgColor="#EAF4FB"
       />
       <MenuItem
         icon="group-add"
         title="New group"
         onPress={() => Alert.alert('New Group', 'Create new group functionality')}
-        iconColor="#FF6B6B"
-        iconBgColor="#FFF0F0"
+        iconColor='#5E5CE6'
+        iconBgColor='#EFEFFD'
       />
       <MenuItem
         icon="qr-code-scanner"
@@ -107,7 +109,7 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({
         title="Scan QR code"
         onPress={() => Alert.alert('QR Code', 'QR code functionality')}
         iconColor="#4ECDC4"
-        iconBgColor="#F0FCFC"
+        iconBgColor="#E6FCFB"
       />
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>
@@ -124,15 +126,15 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({
         title="Invite friends"
         subtitle="Share Giggle with your friends"
         onPress={onInvitePress}
-        iconColor="#45B7D1"
-        iconBgColor="#F0F8FF"
+        iconColor="#64B5F6"
+        iconBgColor="#E3F2FD"
       />
       <MenuItem
         icon="help"
         title="Contacts help"
         onPress={onHelpPress}
-        iconColor="#96CEB4"
-        iconBgColor="#F8FFF8"
+        iconColor="#7FB3D5"
+        iconBgColor="#EAF6FB"
       />
     </View>
   ), [onInvitePress, onHelpPress]);

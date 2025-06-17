@@ -2,10 +2,10 @@ import { useColorScheme } from 'react-native';
 
 export const LIGHT_THEME = {
   primary: '#5AC8FA', 
-  primaryVariant: '#4A9FCC', // Darker variant of primary
+  primaryVariant: '#4A9FCC', 
   primaryGradient: ['#5AC8FA', '#007AFF'], 
   secondary: '#5856D6',
-  primaryContainer: '#E3F2FD', // Light blue background for primary elements
+  primaryContainer: '#E3F2FD',
   
   // Background colors
   background: '#F2F2F7',
@@ -73,28 +73,28 @@ export const LIGHT_THEME = {
 export const DARK_THEME = {
   // Primary colors
   primary: '#64b5f6',
-  primaryVariant: '#4A8BC2', // Darker variant of primary
+  primaryVariant: '#4A8BC2',
   primaryGradient: ['#64b5f6', '#1976d2'],
   secondary: '#5E5CE6',
-  primaryContainer: '#1A237E', // Dark blue background for primary elements
+  primaryContainer: '#1A237E',
   
   // Background colors
-  background: '#000000',
-  surface: '#1C1C1E',
-  surfaceVariant: '#2C2C2E',
-  surfaceContainer: '#1E1E1E',
+  background: '#121212',
+  surface: '#1E1E1E',
+  surfaceVariant: '#2D2D2D',
+  surfaceContainer: '#242424',
   
   // Text colors
   onSurface: '#FFFFFF',
-  onSurfaceVariant: '#EBEBF5',
+  onSurfaceVariant: '#E0E0E0',
   onPrimary: '#FFFFFF',
   onSecondary: '#FFFFFF',
   onBackground: '#FFFFFF',
   
   // Border and divider colors
-  outline: '#38383A',
-  border: '#38383A',
-  divider: '#38383A',
+  outline: '#404040',
+  border: '#404040',
+  divider: '#404040',
   
   // Status colors
   error: '#FF453A',
@@ -107,38 +107,38 @@ export const DARK_THEME = {
   onInfo: '#FFFFFF',
   
   // Input colors
-  inputBackground: '#2C2C2E',
-  placeholder: '#8E8E93',
+  inputBackground: '#2D2D2D',
+  placeholder: '#A0A0A0',
   
   // Tab bar colors
-  tabBarBackground: '#1C1C1E',
-  tabBarActive: '#0A84FF',
-  tabBarInactive: '#8E8E93',
+  tabBarBackground: '#1E1E1E',
+  tabBarActive: '#64b5f6',
+  tabBarInactive: '#A0A0A0',
   
   // Shadow colors
-  shadow: 'rgba(0, 0, 0, 0.3)',
-  shadowLight: 'rgba(0, 0, 0, 0.2)',
-  shadowMedium: 'rgba(0, 0, 0, 0.4)',
-  shadowHeavy: 'rgba(0, 0, 0, 0.6)',
+  shadow: 'rgba(0, 0, 0, 0.5)',
+  shadowLight: 'rgba(0, 0, 0, 0.3)',
+  shadowMedium: 'rgba(0, 0, 0, 0.6)',
+  shadowHeavy: 'rgba(0, 0, 0, 0.8)',
   
   // Overlay colors
-  overlay: 'rgba(0, 0, 0, 0.7)',
-  overlayLight: 'rgba(0, 0, 0, 0.5)',
+  overlay: 'rgba(0, 0, 0, 0.8)',
+  overlayLight: 'rgba(0, 0, 0, 0.6)',
   
   // Card colors
-  card: '#1C1C1E',
-  cardVariant: '#2C2C2E',
+  card: '#1E1E1E',
+  cardVariant: '#2D2D2D',
   
   // Action colors
   accent: '#FF6B6B',
   onAccent: '#FFFFFF',
   
   // Interactive states
-  pressed: 'rgba(255, 255, 255, 0.1)',
-  focused: 'rgba(10, 132, 255, 0.2)',
-  selected: 'rgba(10, 132, 255, 0.25)',
-  disabled: '#48484A',
-  onDisabled: '#8E8E93',
+  pressed: 'rgba(255, 255, 255, 0.08)',
+  focused: 'rgba(100, 181, 246, 0.15)',
+  selected: 'rgba(100, 181, 246, 0.2)',
+  disabled: '#404040',
+  onDisabled: '#A0A0A0',
 };
 
 export const useTheme = () => {

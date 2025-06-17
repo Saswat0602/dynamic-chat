@@ -1,14 +1,15 @@
 import { StyleSheet } from "react-native";
+import { useTheme } from "../../utils/themeHelper";
 
-export const styles = StyleSheet.create({
+export const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.background,
   },
   headerContainer: {
     height: 56,
     elevation: 2,
-    shadowColor: '#000',
+    shadowColor: theme.shadow,
     shadowOffset: {
       width: 0,
       height: 1,
@@ -16,6 +17,7 @@ export const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     shadowRadius: 2,
     position: 'relative',
+    backgroundColor: theme.surface,
   },
   normalHeader: {
     position: 'absolute',
@@ -27,6 +29,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
+    backgroundColor: theme.surface,
   },
   searchHeader: {
     position: 'absolute',
@@ -37,6 +40,7 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
+    backgroundColor: theme.surface,
   },
   headerLeft: {
     flexDirection: 'row',
@@ -57,10 +61,12 @@ export const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '600',
+    color: theme.onSurface,
   },
   headerSubtitle: {
     fontSize: 12,
     marginTop: -2,
+    color: theme.onSurfaceVariant,
   },
   searchInputContainer: {
     flex: 1,
@@ -70,8 +76,8 @@ export const styles = StyleSheet.create({
     borderRadius: 28,
     paddingHorizontal: 16,
     height: 44,
-    backgroundColor: '#F5F5F5',
-    shadowColor: '#000',
+    backgroundColor: theme.inputBackground,
+    shadowColor: theme.shadow,
     shadowOffset: {
       width: 0,
       height: 1,
@@ -86,6 +92,7 @@ export const styles = StyleSheet.create({
     height: 44,
     paddingVertical: 0,
     marginLeft: 8,
+    color: theme.onSurface,
   },
   clearButton: {
     padding: 8,
@@ -100,10 +107,10 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     height: 72,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.surface,
   },
   contactItemPressed: {
-    backgroundColor: '#F5F5F5',
+    backgroundColor: theme.surfaceVariant,
   },
   avatar: {
     width: 48,
@@ -113,9 +120,10 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     marginRight: 12,
     position: 'relative',
+    backgroundColor: theme.primaryContainer,
   },
   avatarText: {
-    color: '#FFFFFF',
+    color: theme.onPrimary,
     fontSize: 18,
     fontWeight: '600',
   },
@@ -126,9 +134,9 @@ export const styles = StyleSheet.create({
     width: 12,
     height: 12,
     borderRadius: 6,
-    backgroundColor: '#25D366',
+    backgroundColor: theme.success,
     borderWidth: 2,
-    borderColor: '#FFFFFF',
+    borderColor: theme.surface,
   },
   contactInfo: {
     flex: 1,
@@ -138,9 +146,11 @@ export const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '500',
     marginBottom: 2,
+    color: theme.onSurface,
   },
   contactStatus: {
     fontSize: 14,
+    color: theme.onSurfaceVariant,
   },
   callButton: {
     padding: 8,
@@ -151,12 +161,12 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 16,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.surface,
     borderBottomWidth: 0.5,
-    borderBottomColor: '#E5E5EA',
+    borderBottomColor: theme.divider,
   },
   menuItemPressed: {
-    backgroundColor: '#F5F5F5',
+    backgroundColor: theme.surfaceVariant,
   },
   menuIconContainer: {
     width: 48,
@@ -173,27 +183,30 @@ export const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '500',
     marginBottom: 2,
+    color: theme.onSurface,
   },
   menuSubtitle: {
     fontSize: 14,
+    color: theme.onSurfaceVariant,
   },
   sectionHeader: {
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: '#F8F9FA',
+    backgroundColor: theme.surfaceContainer,
     borderBottomWidth: 0.5,
-    borderBottomColor: '#E5E5EA',
+    borderBottomColor: theme.divider,
   },
   sectionTitle: {
     fontSize: 14,
     fontWeight: '600',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
+    color: theme.onSurfaceVariant,
   },
   footer: {
     marginTop: 20,
     borderTopWidth: 0.5,
-    borderTopColor: '#E5E5EA',
+    borderTopColor: theme.divider,
   },
   fabContainer: {
     position: 'absolute',
@@ -204,9 +217,9 @@ export const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#25D366',
+    backgroundColor: theme.primary,
     elevation: 4,
-    shadowColor: '#000',
+    shadowColor: theme.shadow,
     shadowOffset: {
       width: 0,
       height: 2,

@@ -1,10 +1,10 @@
 import React from 'react';
 import { View, Text, TextInput, TouchableOpacity } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import { styles } from '../ContactScree.style';
 import { HeaderProps } from '../../../types/contactScreenTypes';
 import { useTheme } from '../../../utils/themeHelper';
 import { useNavigation } from '@react-navigation/native';
+import { createStyles } from '../ContactScree.style';
 
 export const Header: React.FC<HeaderProps> = React.memo(({
   isSearchMode,
@@ -17,6 +17,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
 }) => {
   const theme = useTheme();
   const navigation = useNavigation();
+  const styles = createStyles(theme);
 
   const handleBackPress = () => {
     if (isSearchMode) {

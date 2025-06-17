@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import { styles } from '../ContactScree.style';
 import { MenuItemProps } from '../../../types/contactScreenTypes';
+import { useTheme } from '../../../utils/themeHelper';
+import { createStyles } from '../ContactScree.style';
 
 export const MenuItem: React.FC<MenuItemProps> = React.memo(({
   icon,
@@ -14,6 +15,8 @@ export const MenuItem: React.FC<MenuItemProps> = React.memo(({
   iconColor = '#25D366',
   iconBgColor = '#F0F8F0'
 }) => {
+    const theme = useTheme();
+    const styles = createStyles(theme);
   const [pressed, setPressedState] = useState(false);
   const IconComponent = iconLibrary === 'MaterialCommunityIcons' 
     ? MaterialCommunityIcons 

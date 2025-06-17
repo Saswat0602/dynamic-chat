@@ -1,17 +1,21 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, Alert } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import { styles } from '../ContactScree.style';
 import { ContactItemProps } from '../../../types/contactScreenTypes';
-import { ContactAvatar } from './ContactAvatar';
+import { ContactAvatar } from '../../../components/common/ContactAvatar';
+import { createStyles } from '../ContactScree.style';
+import { useTheme } from '../../../utils/themeHelper';
 
 export const ContactItem: React.FC<ContactItemProps> = React.memo(({ contact, onPress }) => {
-  const handlePress=()=>{}
+  const handlePress = () => {}
+  const theme = useTheme();
+  const styles = createStyles(theme);
 
   return (
     <View>
       <TouchableOpacity
         style={styles.contactItem}
+        onPress={handlePress}
       >
         <ContactAvatar name={contact.name} isOnline={contact.isOnline} />
         <View style={styles.contactInfo}>
@@ -24,7 +28,7 @@ export const ContactItem: React.FC<ContactItemProps> = React.memo(({ contact, on
           style={styles.callButton}
           onPress={() => Alert.alert('Call', `Calling ${contact.name}...`)}
         >
-          <Icon name="call" size={24} color="#25D366" />
+          <Icon name="call" size={24} color={theme.primary} />
         </TouchableOpacity>
       </TouchableOpacity>
     </View>

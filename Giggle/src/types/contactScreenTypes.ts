@@ -45,6 +45,7 @@ export interface HeaderProps {
 export interface ContactAvatarProps {
   name: string;
   isOnline?: boolean;
+  imageUrl?: string;
 }
 
 export interface FABProps {
