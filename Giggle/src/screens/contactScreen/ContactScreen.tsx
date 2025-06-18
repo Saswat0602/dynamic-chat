@@ -2,12 +2,12 @@ import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import {
   View,
   Text,
-  FlatList,
   Alert,
   PermissionsAndroid,
   Platform,
   NativeModules,
 } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
 import { createStyles } from './ContactScree.style';
 import { ContactsScreenProps, Contact } from '../../types/contactScreenTypes';
 import { SAMPLE_CONTACTS } from './constants';
@@ -25,7 +25,6 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({
   onInvitePress = () => { },
   onHelpPress = () => { },
   onSettingsPress = () => { },
-  onBackPress = () => { },
 }) => {
   const theme = useTheme();
   const styles = createStyles(theme);
@@ -111,14 +110,6 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({
 
   const keyExtractor = useCallback((item: Contact) => item.id, []);
 
-  const getItemLayout = useCallback(
-    (_: any, index: number) => ({
-      length: 72,
-      offset: 72 * index,
-      index,
-    }),
-    []
-  );
 
   const ListHeaderComponent = useMemo(() => (
     <View>
@@ -174,7 +165,7 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({
 
   return (
     <View style={styles.container}>
-      <CustomHeader 
+      <CustomHeader
         screenName="Contacts"
         showBackButton={true}
         onBackPress={handleBackPress}
@@ -188,19 +179,15 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({
         onSearchClear={handleSearchClear}
       />
 
-      <FlatList
+      <FlashList
         data={filteredContacts}
         renderItem={renderContact}
         keyExtractor={keyExtractor}
         ListHeaderComponent={ListHeaderComponent}
         ListFooterComponent={ListFooterComponent}
-        getItemLayout={getItemLayout}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.listContainer}
-        initialNumToRender={10}
-        maxToRenderPerBatch={10}
-        windowSize={10}
-        removeClippedSubviews={true}
+        estimatedItemSize={72}
       />
 
       {/* <FAB onPress={() => Alert.alert('New Chat', 'Start a new conversation')} /> */}

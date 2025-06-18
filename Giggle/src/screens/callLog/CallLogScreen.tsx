@@ -3,7 +3,6 @@ import {
   View,
   Text,
   StyleSheet,
-  FlatList,
   TouchableOpacity,
   SafeAreaView,
   StatusBar,
@@ -12,6 +11,7 @@ import {
   TextInput,
   Alert,
 } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
 import { useTheme } from '../../utils/themeHelper';
 import CustomHeader from '../../components/common/CustomHeader';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
@@ -306,7 +306,7 @@ const CallLogScreen = () => {
           ))}
         </View>
 
-        <FlatList
+        <FlashList
           data={filteredCallLogs}
           renderItem={({ item, index }) => (
             <CallLogItem item={item} index={index} />
@@ -314,12 +314,11 @@ const CallLogScreen = () => {
           keyExtractor={(item) => item.id}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={callLogStyles.callListContent}
+          estimatedItemSize={80}
         />
       </View>
     </SafeAreaView>
   );
 };
-
-
 
 export default CallLogScreen; 

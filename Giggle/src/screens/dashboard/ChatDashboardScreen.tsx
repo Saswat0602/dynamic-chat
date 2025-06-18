@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import {
   View,
   Text,
@@ -9,6 +9,7 @@ import {
   Image,
   Alert,
 } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
 import { useTheme } from '../../utils/themeHelper';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -37,6 +38,65 @@ interface TabType {
   key: string;
   label: string;
 }
+
+const ChatItem = React.memo(({
+  chat,
+  onPress,
+  isLastItem
+}: {
+  chat: Chat;
+  onPress: (chat: Chat) => void;
+  isLastItem: boolean;
+}) => {
+  const theme = useTheme();
+  const styles = createStyles(theme);
+
+  return (
+    <View style={styles.chatItemContainer}>
+      <TouchableOpacity
+        style={styles.chatItem}
+        activeOpacity={0.7}
+        onPress={() => onPress(chat)}
+      >
+        <View style={styles.avatarContainer}>
+          <ContactAvatar
+            name={chat.name}
+            isOnline={chat.status === 'online'}
+            imageUrl={chat.avatar}
+          />
+        </View>
+
+        <View style={styles.chatInfo}>
+          <View style={styles.chatHeader}>
+            <Text style={styles.chatName} numberOfLines={1}>
+              {chat.name}
+            </Text>
+            <Text style={styles.chatTime}>{chat.time}</Text>
+          </View>
+          <Text
+            style={[
+              styles.lastMessage,
+              chat.unread > 0 && styles.unreadMessage
+            ]}
+            numberOfLines={1}
+          >
+            {chat.lastMessage}
+          </Text>
+        </View>
+
+        {chat.unread > 0 && (
+          <View style={styles.unreadBadge}>
+            <Text style={styles.unreadText}>
+              {chat.unread > 99 ? '99+' : chat.unread.toString()}
+            </Text>
+          </View>
+        )}
+      </TouchableOpacity>
+
+      {!isLastItem && <View style={styles.divider} />}
+    </View>
+  );
+});
 
 const ChatDashboardScreen: React.FC = () => {
   const theme = useTheme();
@@ -142,9 +202,17 @@ const ChatDashboardScreen: React.FC = () => {
     navigation.navigate('chatScreen');
   };
 
+  const renderChatItem = useCallback(({ item, index }: { item: Chat; index: number }) => (
+    <ChatItem
+      chat={item}
+      onPress={handleChatPress}
+      isLastItem={index === filteredChats.length - 1}
+    />
+  ), [filteredChats.length, handleChatPress]);
+
   return (
     <View style={styles.container}>
-      <CustomHeader 
+      <CustomHeader
         screenName="Messages"
         subtitle={`${filteredChats.length} conversation${filteredChats.length !== 1 ? 's' : ''}`}
         rightActions="chat"
@@ -166,7 +234,7 @@ const ChatDashboardScreen: React.FC = () => {
             onChangeText={setSearchQuery}
           />
           {searchQuery.length > 0 && (
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.clearButton}
               onPress={() => setSearchQuery('')}
             >
@@ -178,8 +246,8 @@ const ChatDashboardScreen: React.FC = () => {
 
       {/* Tab Navigation */}
       <View style={styles.tabContainer}>
-        <ScrollView 
-          horizontal 
+        <ScrollView
+          horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.tabScrollContent}
         >
@@ -208,63 +276,18 @@ const ChatDashboardScreen: React.FC = () => {
 
       {/* Chat List */}
       <View style={styles.chatListContainer}>
-        <ScrollView
-          style={styles.chatList}
+        <FlashList
+          data={filteredChats}
+          renderItem={renderChatItem}
+          keyExtractor={(item) => item.id.toString()}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.chatListContent}
-        >
-          {filteredChats.map((chat: Chat) => (
-            <View key={chat.id} style={styles.chatItemContainer}>
-              <TouchableOpacity 
-                style={styles.chatItem}
-                activeOpacity={0.7}
-                onPress={() => handleChatPress(chat)}
-              >
-                <View style={styles.avatarContainer}>
-                  <ContactAvatar 
-                    name={chat.name}
-                    isOnline={chat.status === 'online'}
-                    imageUrl={chat.avatar}
-                  />
-                </View>
-                
-                <View style={styles.chatInfo}>
-                  <View style={styles.chatHeader}>
-                    <Text style={styles.chatName} numberOfLines={1}>
-                      {chat.name}
-                    </Text>
-                    <Text style={styles.chatTime}>{chat.time}</Text>
-                  </View>
-                  <Text 
-                    style={[
-                      styles.lastMessage,
-                      chat.unread > 0 && styles.unreadMessage
-                    ]} 
-                    numberOfLines={1}
-                  >
-                    {chat.lastMessage}
-                  </Text>
-                </View>
-                
-                {chat.unread > 0 && (
-                  <View style={styles.unreadBadge}>
-                    <Text style={styles.unreadText}>
-                      {chat.unread > 99 ? '99+' : chat.unread.toString()}
-                    </Text>
-                  </View>
-                )}
-              </TouchableOpacity>
-              
-              {chat.id !== filteredChats[filteredChats.length - 1].id && (
-                <View style={styles.divider} />
-              )}
-            </View>
-          ))}
-        </ScrollView>
+          estimatedItemSize={80}
+        />
       </View>
 
       <View style={styles.fabContainer}>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.fab}
           activeOpacity={0.8}
           onPress={() => navigation.navigate('contactScrreen')}

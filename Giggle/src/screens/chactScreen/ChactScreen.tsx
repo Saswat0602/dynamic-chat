@@ -1,17 +1,17 @@
 import React, { useState, useRef, useCallback, useMemo } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  FlatList, 
-  TextInput, 
-  TouchableOpacity, 
+import {
+  View,
+  Text,
+  StyleSheet,
+  TextInput,
+  TouchableOpacity,
   SafeAreaView,
   Animated,
   Dimensions,
   KeyboardAvoidingView,
   Platform
 } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
 import { useTheme } from '../../utils/themeHelper';
 import { useNavigation } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
@@ -129,10 +129,10 @@ const ChatScreen = () => {
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         status: 'sent'
       };
-      
+
       setMessages(prev => [...prev, newMessage]);
       setMessage('');
-      
+
       setTimeout(() => {
         flatListRef.current?.scrollToEnd({ animated: true });
       }, 100);
@@ -142,7 +142,7 @@ const ChatScreen = () => {
   // Memoize the MessageItem component
   const MessageItem = useCallback(({ item, index }: any) => {
     const messageAnim = useRef(new Animated.Value(1)).current;
-    
+
     return (
       <Animated.View
         style={[
@@ -153,8 +153,8 @@ const ChatScreen = () => {
       >
         <View style={[
           styles.messageBubble,
-          item.sent ? 
-            [styles.sentBubble, { backgroundColor: theme.primary }] : 
+          item.sent ?
+            [styles.sentBubble, { backgroundColor: theme.primary }] :
             [styles.receivedBubble, { backgroundColor: theme.surface }]
         ]}>
           <Text style={[
@@ -192,7 +192,7 @@ const ChatScreen = () => {
   return (
     <SafeAreaView style={styles.container}>
       {/* Custom Header */}
-      <Animated.View 
+      <Animated.View
         style={[
           styles.header,
           {
@@ -201,14 +201,14 @@ const ChatScreen = () => {
           }
         ]}
       >
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.backButton}
           onPress={() => navigation.goBack()}
         >
           <Icon name="arrow-back" size={24} color={theme.onSurface} />
         </TouchableOpacity>
-        
-        <TouchableOpacity 
+
+        <TouchableOpacity
           style={styles.headerInfo}
           onPress={() => setIsUserDetailsVisible(true)}
         >
@@ -220,7 +220,7 @@ const ChatScreen = () => {
             <Text style={styles.lastSeen}>last seen today at 10:37 AM</Text>
           </View>
         </TouchableOpacity>
-        
+
         <View style={styles.headerActions}>
           <TouchableOpacity style={styles.actionButton}>
             <Icon name="call" size={24} color={theme.onSurface} />
@@ -228,7 +228,7 @@ const ChatScreen = () => {
           <TouchableOpacity style={styles.actionButton}>
             <Icon name="videocam" size={24} color={theme.onSurface} />
           </TouchableOpacity>
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.actionButton}
             onPress={() => setIsOptionsMenuVisible(true)}
           >
@@ -238,7 +238,7 @@ const ChatScreen = () => {
       </Animated.View>
 
       {/* Messages List */}
-      <Animated.View 
+      <Animated.View
         style={[
           styles.messagesContainer,
           {
@@ -247,7 +247,7 @@ const ChatScreen = () => {
           }
         ]}
       >
-        <FlatList
+        <FlashList
           ref={flatListRef}
           data={messages}
           renderItem={renderMessage}
@@ -255,17 +255,15 @@ const ChatScreen = () => {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: 20 }}
           onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
-          removeClippedSubviews={true}
-          maxToRenderPerBatch={10}
-          windowSize={10}
+          estimatedItemSize={80}
         />
       </Animated.View>
 
       {/* Input Area */}
-      <KeyboardAvoidingView 
+      <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <Animated.View 
+        <Animated.View
           style={[
             styles.inputContainer,
             {
@@ -274,13 +272,13 @@ const ChatScreen = () => {
             }
           ]}
         >
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.attachButton}
             onPress={() => setIsOptionsModalVisible(true)}
           >
             <Icon name="attach-file" size={24} color={theme.primary} />
           </TouchableOpacity>
-          
+
           <View style={styles.textInputContainer}>
             <TextInput
               style={styles.textInput}
@@ -291,15 +289,15 @@ const ChatScreen = () => {
               multiline
               maxLength={1000}
             />
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.emojiButton}
               onPress={() => setIsEmojiPickerVisible(true)}
             >
               <Icon name="emoji-emotions" size={24} color={theme.onSurfaceVariant} />
             </TouchableOpacity>
           </View>
-          
-          <TouchableOpacity 
+
+          <TouchableOpacity
             style={styles.sendButton}
             onPress={sendMessage}
           >
