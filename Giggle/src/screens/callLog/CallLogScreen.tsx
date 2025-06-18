@@ -2,10 +2,8 @@ import React, { useState, useRef, useEffect } from 'react';
 import {
   View,
   Text,
-  StyleSheet,
   TouchableOpacity,
   SafeAreaView,
-  StatusBar,
   Animated,
   Dimensions,
   TextInput,
@@ -252,11 +250,6 @@ const CallLogScreen = () => {
 
   return (
     <SafeAreaView style={[callLogStyles.container, { backgroundColor: theme.background }]}>
-      <StatusBar 
-        backgroundColor={theme.primary} 
-        barStyle={theme.background === '#000000' ? "light-content" : "dark-content"} 
-      />
-      
       <CustomHeader 
         screenName="Call Log"
         rightActions="default"

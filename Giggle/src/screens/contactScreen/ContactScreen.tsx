@@ -190,7 +190,6 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({
         estimatedItemSize={72}
       />
 
-      {/* <FAB onPress={() => Alert.alert('New Chat', 'Start a new conversation')} /> */}
     </View>
   );
 };

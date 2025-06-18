@@ -4,7 +4,6 @@ import {
   Text,
   ScrollView,
   TouchableOpacity,
-  Dimensions,
   TextInput,
   Image,
   Alert,
@@ -19,7 +18,6 @@ import { ContactAvatar } from '../../components/common/ContactAvatar';
 import CustomHeader from '../../components/common/CustomHeader';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 
-const { width } = Dimensions.get('window');
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'chatScreen', 'contactScreen'>;
 
@@ -175,24 +173,6 @@ const ChatDashboardScreen: React.FC = () => {
     }
   ];
 
-  const getStatusColor = (status: Chat['status']): string => {
-    switch (status) {
-      case 'online': return theme.success;
-      case 'away': return theme.warning;
-      case 'offline': return theme.onSurfaceVariant;
-      default: return theme.onSurfaceVariant;
-    }
-  };
-
-  const getInitials = (name: string): string => {
-    return name
-      .split(' ')
-      .map(word => word.charAt(0))
-      .join('')
-      .toUpperCase()
-      .substring(0, 2);
-  };
-
   const filteredChats = chatData.filter((chat: Chat) => {
     const matchesSearch = chat.name.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesTab = activeTab === 'all' || chat.type === activeTab;
@@ -293,7 +273,7 @@ const ChatDashboardScreen: React.FC = () => {
           activeOpacity={0.8}
           onPress={() => navigation.navigate('contactScrreen')}
         >
-          <Text style={styles.fabIcon}>+</Text>
+          <MaterialIcons name="chat" size={24} color="#FFFFFF" />
         </TouchableOpacity>
       </View>
     </View>

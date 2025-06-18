@@ -7,7 +7,6 @@ import {
     TouchableOpacity,
     Animated,
     Dimensions,
-    StatusBar,
     Platform,
     SafeAreaView,
     Alert,
@@ -152,7 +151,6 @@ const ProfilePictureViewer: React.FC<ProfilePictureViewerProps> = ({
             statusBarTranslucent={true}
             onRequestClose={handleClose}
         >
-            <StatusBar backgroundColor="transparent" translucent barStyle="light-content" />
 
             <Animated.View style={[styles.modalOverlay, { opacity: fadeAnim }]}>
                 <SafeAreaView style={styles.container}>
@@ -222,7 +220,6 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'space-between',
         paddingHorizontal: 16,
-        paddingTop: Platform.OS === 'ios' ? 50 : (StatusBar.currentHeight || 0) + 10,
         paddingBottom: 16,
         zIndex: 1000,
     },

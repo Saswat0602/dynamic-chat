@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
-  StatusBar,
   Dimensions,
   Alert,
   Vibration,
@@ -223,12 +222,6 @@ const VerifyOTPScreen = () => {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
-      <StatusBar 
-        barStyle={theme.background === DARK_THEME.background ? "light-content" : "dark-content"} 
-        backgroundColor={theme.background} 
-        translucent={false}
-      />
-      
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.keyboardView}

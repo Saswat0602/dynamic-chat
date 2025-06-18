@@ -8,7 +8,6 @@ import {
   Platform,
   Alert,
   SafeAreaView,
-  StatusBar,
   Dimensions,
   PermissionsAndroid,
 } from 'react-native';
@@ -318,7 +317,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingTop: Platform.OS === 'ios' ? 0 : StatusBar.currentHeight,
     height: Platform.OS === 'ios' ? 44 : 56,
   },
   backButton: {
