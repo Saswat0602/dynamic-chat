@@ -9,7 +9,8 @@ import {
   Animated,
   Dimensions,
   KeyboardAvoidingView,
-  Platform
+  Platform,
+  RefreshControl
 } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { useTheme } from '../../utils/themeHelper';
@@ -74,6 +75,9 @@ const ChatScreen = () => {
       status: 'delivered'
     }
   ]);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [hasMoreMessages, setHasMoreMessages] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
   const flatListRef = useRef<any>(null);
   const fadeAnim = useRef(new Animated.Value(1)).current;
@@ -189,6 +193,65 @@ const ChatScreen = () => {
   // Memoize the keyExtractor function
   const keyExtractor = useCallback((item: any) => item.id, []);
 
+  // Add this new function to load older messages
+  const loadOlderMessages = useCallback(async () => {
+    if (isLoadingMore || !hasMoreMessages) return;
+
+    console.log('Loading older messages...');
+    setIsLoadingMore(true);
+
+    try {
+      // Simulate API call delay
+      await new Promise(resolve => setTimeout(resolve, 1000));
+
+      // Simulate older messages
+      const olderMessages = [
+        {
+          id: Date.now().toString() + '-1',
+          text: 'This is an older message 1',
+          sent: false,
+          time: '10:20 AM',
+          status: 'delivered'
+        },
+        {
+          id: Date.now().toString() + '-2',
+          text: 'This is an older message 2',
+          sent: true,
+          time: '10:19 AM',
+          status: 'read'
+        },
+        {
+          id: Date.now().toString() + '-3',
+          text: 'This is an older message 3',
+          sent: false,
+          time: '10:18 AM',
+          status: 'delivered'
+        }
+      ];
+
+      // Add older messages to the beginning of the messages array
+      setMessages(prevMessages => [...olderMessages, ...prevMessages]);
+
+      // Simulate no more messages after 3 loads
+      if (messages.length > 15) {
+        setHasMoreMessages(false);
+        console.log('No more messages to load');
+      }
+    } catch (error) {
+      console.error('Error loading older messages:', error);
+    } finally {
+      setIsLoadingMore(false);
+      setRefreshing(false);
+    }
+  }, [isLoadingMore, hasMoreMessages, messages.length]);
+
+  const onRefresh = useCallback(() => {
+    if (!isLoadingMore && hasMoreMessages) {
+      setRefreshing(true);
+      loadOlderMessages();
+    }
+  }, [isLoadingMore, hasMoreMessages, loadOlderMessages]);
+
   return (
     <SafeAreaView style={styles.container}>
       {/* Custom Header */}
@@ -256,6 +319,17 @@ const ChatScreen = () => {
           contentContainerStyle={{ paddingBottom: 20 }}
           onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
           estimatedItemSize={80}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              progressViewOffset={10}
+              colors={[theme.primary]}
+              tintColor={theme.primary}
+              title="Loading older messages..."
+              titleColor={theme.onSurfaceVariant}
+            />
+          }
         />
       </Animated.View>
 
@@ -338,5 +412,17 @@ const ChatScreen = () => {
     </SafeAreaView>
   );
 };
+
+// Add these styles to your existing styles
+const styles = StyleSheet.create({
+  // ... existing styles ...
+  loadingContainer: {
+    padding: 10,
+    alignItems: 'center',
+  },
+  loadingText: {
+    fontSize: 14,
+  },
+});
 
 export default React.memo(ChatScreen);
