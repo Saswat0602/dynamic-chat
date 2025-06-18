@@ -20,6 +20,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
   const styles = createStyles(theme);
 
   const handleBackPress = () => {
+    console.log("called")
     if (isSearchMode) {
       onSearchClear();
       onBackPress();
@@ -33,7 +34,8 @@ export const Header: React.FC<HeaderProps> = React.memo(({
   };
 
   return (
-    <View style={[styles.headerContainer, { backgroundColor: theme.surface }]}>
+    // <View style={[styles.headerContainer, { backgroundColor: theme.surface }]}>
+    <View style={[styles.headerContainer, { backgroundColor: "red" }]}>
       {!isSearchMode ? (
         <View style={[styles.normalHeader, { width: '100%' }]}>
           <View style={styles.headerLeft}>

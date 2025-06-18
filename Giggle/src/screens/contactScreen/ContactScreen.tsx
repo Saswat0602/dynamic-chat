@@ -1,18 +1,23 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import {
   View,
   Text,
   FlatList,
   Alert,
+  PermissionsAndroid,
+  Platform,
+  NativeModules,
 } from 'react-native';
 import { createStyles } from './ContactScree.style';
 import { ContactsScreenProps, Contact } from '../../types/contactScreenTypes';
 import { SAMPLE_CONTACTS } from './constants';
-import { Header } from './components/Header';
 import { ContactItem } from './components/ContactItem';
 import { MenuItem } from './components/MenuItem';
 import { useTheme } from '../../utils/themeHelper';
 import CustomHeader from '../../components/common/CustomHeader';
+import { useNavigation } from '@react-navigation/native';
+
+const { ContactsModule } = NativeModules;
 
 const ContactsScreen: React.FC<ContactsScreenProps> = ({
   onContactPress = () => { },
@@ -26,6 +31,32 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({
   const styles = createStyles(theme);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchMode, setIsSearchMode] = useState(false);
+  const navigation = useNavigation();
+
+  useEffect(() => {
+    const loadContacts = async () => {
+      if (Platform.OS === 'android') {
+        try {
+          const granted = await PermissionsAndroid.request(
+            PermissionsAndroid.PERMISSIONS.READ_CONTACTS,
+            {
+              title: 'Contacts Permission',
+              message: 'This app needs access to your contacts',
+              buttonPositive: 'OK',
+            }
+          );
+          if (granted === PermissionsAndroid.RESULTS.GRANTED) {
+            const deviceContacts = await ContactsModule.getContacts();
+            console.log('Device Contacts:', deviceContacts);
+          }
+        } catch (error) {
+          console.error('Error loading contacts:', error);
+        }
+      }
+    };
+
+    loadContacts();
+  }, []);
 
   const filteredContacts = useMemo(() => {
     if (!searchQuery.trim()) return SAMPLE_CONTACTS;
@@ -48,9 +79,9 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({
       setIsSearchMode(false);
       setSearchQuery('');
     } else {
-      onBackPress();
+      navigation.goBack();
     }
-  }, [isSearchMode, onBackPress]);
+  }, [isSearchMode, navigation]);
 
   const handleMenuPress = useCallback(() => {
     Alert.alert(
@@ -70,6 +101,7 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({
   }, []);
 
   const handleSearchClear = useCallback(() => {
+    setIsSearchMode(false);
     setSearchQuery('');
   }, []);
 
@@ -150,6 +182,10 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({
         onSearchPress={handleSearchPress}
         onSettingsPress={onSettingsPress}
         onMorePress={handleMenuPress}
+        isSearchMode={isSearchMode}
+        searchQuery={searchQuery}
+        onSearchChange={handleSearchChange}
+        onSearchClear={handleSearchClear}
       />
 
       <FlatList
