@@ -82,7 +82,7 @@ const CustomHeader: React.FC<CustomHeaderProps> = ({
               onPress={onSearchPress}
               activeOpacity={0.7}
             >
-              <MaterialIcons name="search" size={24} color={theme.onSurface} />
+              {/* Future implement */}
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.actionButton}

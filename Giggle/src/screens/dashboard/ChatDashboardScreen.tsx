@@ -17,6 +17,7 @@ import { RootStackParamList } from '../../navigation/Appnavigator';
 import { createStyles } from './ChatDashboard.style';
 import { ContactAvatar } from '../../components/common/ContactAvatar';
 import CustomHeader from '../../components/common/CustomHeader';
+import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 
 const { width } = Dimensions.get('window');
 
@@ -224,11 +225,11 @@ const ChatDashboardScreen: React.FC = () => {
       <View style={styles.searchContainer}>
         <View style={styles.searchInputContainer}>
           <View style={styles.searchIcon}>
-            <View style={styles.searchIconCircle} />
+            <MaterialIcons name="search" size={24} color={theme.onSurface} />
           </View>
           <TextInput
             style={styles.searchInput}
-            placeholder="Search messages..."
+            placeholder="Search ..."
             placeholderTextColor={theme.placeholder}
             value={searchQuery}
             onChangeText={setSearchQuery}
