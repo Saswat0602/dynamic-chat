@@ -8,6 +8,7 @@ import ChatDashboardScreen from '../screens/dashboard/ChatDashboardScreen';
 import ProfileScreen from '../screens/profile/ProfileScreen';
 import CallLogScreen from '../screens/callLog/CallLogScreen';
 import { useTheme } from '../utils/themeHelper';
+import CustomTabBar from '../components/common/CustomTabBar';
 
 const Tab = createBottomTabNavigator();
 
@@ -183,6 +184,7 @@ const BottomTabNavigator = () => {
           animationEnabled: true,
         };
       }}
+      tabBar={props => <CustomTabBar {...props} />}
     >
       <Tab.Screen name="Chats" component={ChatDashboardScreen} />
       <Tab.Screen name="Calls" component={CallLogScreen} />
@@ -192,80 +194,3 @@ const BottomTabNavigator = () => {
 };
 
 export default BottomTabNavigator;
-
-// import React from 'react';
-// import { createMaterialBottomTabNavigator } from '@react-navigation/material-bottom-tabs';
-// import FontAwesome from 'react-native-vector-icons/FontAwesome';
-// import {
-//   Provider as PaperProvider,
-//   DefaultTheme,
-// } from 'react-native-paper';
-
-// import HomeScreen from '../screens/HomeScreen';
-// import ChatDashboardScreen from '../screens/ChatDashboardScreen';
-// import ProfileScreen from '../screens/ProfileScreen';
-
-// const Tab = createMaterialBottomTabNavigator();
-
-// const theme = {
-//   ...DefaultTheme,
-//   colors: {
-//     ...DefaultTheme.colors,
-//     primary: '#25D366', 
-//     background: '#1A2639',
-//     text: '#ffffff',
-//   },
-// };
-
-// const BottomTabNavigator = () => {
-//   return (
-//     <PaperProvider theme={theme}>
-//       <Tab.Navigator
-//         initialRouteName="Home"
-//         activeColor="#ffffff"
-//         inactiveColor="#9E9E9E"
-//         shifting={true}
-//         barStyle={{
-//           backgroundColor: '#1A2639',
-//           borderTopLeftRadius: 16,
-//           borderTopRightRadius: 16,
-//           elevation: 8,
-//           overflow: 'hidden',
-//         }}
-//       >
-//         <Tab.Screen
-//           name="Home"
-//           component={HomeScreen}
-//           options={{
-//             tabBarLabel: 'Chats',
-//             tabBarIcon: ({ color }:any) => (
-//               <FontAwesome name="comments" color={color} size={22} />
-//             ),
-//           }}
-//         />
-//         <Tab.Screen
-//           name="Calls"
-//           component={ChatDashboardScreen}
-//           options={{
-//             tabBarLabel: 'Calls',
-//             tabBarIcon: ({ color }:any) => (
-//               <FontAwesome name="phone" color={color} size={22} />
-//             ),
-//           }}
-//         />
-//         <Tab.Screen
-//           name="Profile"
-//           component={ProfileScreen}
-//           options={{
-//             tabBarLabel: 'Profile',
-//             tabBarIcon: ({ color }:any) => (
-//               <FontAwesome name="user" color={color} size={22} />
-//             ),
-//           }}
-//         />
-//       </Tab.Navigator>
-//     </PaperProvider>
-//   );
-// };
-
-// export default BottomTabNavigator;
