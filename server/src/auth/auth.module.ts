@@ -25,6 +25,6 @@ import { TokenRefreshInterceptor } from './interceptors/token-refresh.intercepto
       useClass: TokenRefreshInterceptor,
     },
   ],
-  exports: [AuthService],
+  exports: [AuthService, JwtModule],
 })
 export class AuthModule {}
