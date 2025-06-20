@@ -6,14 +6,8 @@ services:
     depends_on:
       - db
       - redis
-    environment:
-      DATABASE_URL: postgres://postgres:postgres@db:5432/mydb
-      JWT_SECRET: ${JWT_SECRET}
-      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      EMAIL_USER: ${EMAIL_USER}
-      EMAIL_PASS: ${EMAIL_PASS}
+    env_file:
+      - .env
     volumes:
       - .:/app
       - /app/node_modules
