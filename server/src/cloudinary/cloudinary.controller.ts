@@ -4,12 +4,13 @@ import { CloudinaryService } from './cloudinary.service';
 
 @Controller('cloudinary')
 export class CloudinaryController {
-  constructor(private readonly cloudinaryService: CloudinaryService) {}
+  constructor(private readonly cloudinaryService: CloudinaryService) { }
 
   @Post('upload')
   @UseInterceptors(FileInterceptor('file'))
   async uploadImage(@UploadedFile() file: Express.Multer.File) {
     // file.path is available if using disk storage, otherwise use buffer
+    console.log(file, "file in uploadImage");
     const result = await this.cloudinaryService.uploadImage(file.path);
     return result;
   }

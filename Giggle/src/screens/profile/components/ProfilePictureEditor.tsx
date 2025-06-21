@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
-  StyleSheet,
   TouchableOpacity,
   Image,
   Platform,
@@ -12,30 +11,31 @@ import {
   PermissionsAndroid,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import { useTheme } from '../../utils/themeHelper';
 import { launchCamera, launchImageLibrary, ImageLibraryOptions, CameraOptions } from 'react-native-image-picker';
-import { requestAllPermissions } from '../../utils/permissions';
 import Modal from 'react-native-modal';
+import { useTheme } from '../../../utils/themeHelper';
+import { updateUserProfile, uploadProfilePicture } from '../../../api/userDataUpdate';
+import { useProfileStyles } from '../ProffileScreen.style';
 
 interface ProfilePictureEditorProps {
   isVisible: boolean;
   onClose: () => void;
   currentImage?: string;
-  onImageSelected: (imageUri: string) => void;
+  onImageUpdated: (url: string) => void;
   userName: string;
 }
-
-const { width, height } = Dimensions.get('window');
 
 const ProfilePictureEditor: React.FC<ProfilePictureEditorProps> = ({
   isVisible,
   onClose,
   currentImage,
-  onImageSelected,
+  onImageUpdated,
   userName,
 }) => {
   const theme = useTheme();
+  const styles = useProfileStyles();
   const [isOptionsVisible, setIsOptionsVisible] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const requestCameraPermission = async () => {
     try {
@@ -136,8 +136,7 @@ const ProfilePictureEditor: React.FC<ProfilePictureEditorProps> = ({
             type: asset.type || 'image/jpeg',
             name: asset.fileName || 'profile.jpg',
           };
-          onImageSelected(file);
-          onClose();
+          await handleProfilePictureUpdate(file);
         }
       } else {
         const result = await launchImageLibrary(options as ImageLibraryOptions);
@@ -148,8 +147,7 @@ const ProfilePictureEditor: React.FC<ProfilePictureEditorProps> = ({
             type: asset.type || 'image/jpeg',
             name: asset.fileName || 'profile.jpg',
           };
-          onImageSelected(file);
-          onClose();
+          await handleProfilePictureUpdate(file);
         }
       }
     } catch (error) {
@@ -171,25 +169,35 @@ const ProfilePictureEditor: React.FC<ProfilePictureEditorProps> = ({
     }
   };
 
-  const handleRemovePhoto = () => {
-    Alert.alert(
-      'Remove Photo',
-      'Are you sure you want to remove your profile photo?',
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-        {
-          text: 'Remove',
-          style: 'destructive',
-          onPress: () => {
-            onImageSelected('');
-            onClose();
-          },
-        },
-      ]
-    );
+  const handleProfilePictureUpdate = async (file: any) => {
+    try {
+      setLoading(true);
+      const { url } = await uploadProfilePicture(file);
+      await updateUserProfile({ profilePicture: url });
+      setLoading(false);
+      Alert.alert('Success', 'Profile picture updated.');
+      onImageUpdated(url);
+      onClose();
+    } catch (error: any) {
+      setLoading(false);
+      console.error('Error updating profile picture:', error);
+      Alert.alert('Error', error?.message || 'Failed to update profile picture. Please try again.');
+    }
+  };
+
+  const handleRemovePhoto = async () => {
+    try {
+      setLoading(true);
+      await updateUserProfile({ profilePicture: '' });
+      setLoading(false);
+      Alert.alert('Success', 'Profile picture removed.');
+      onImageUpdated('');
+      onClose();
+    } catch (error: any) {
+      setLoading(false);
+      console.error('Error removing profile picture:', error);
+      Alert.alert('Error', error?.message || 'Failed to remove profile picture. Please try again.');
+    }
   };
 
   const renderProfileContent = () => {
@@ -197,7 +205,7 @@ const ProfilePictureEditor: React.FC<ProfilePictureEditorProps> = ({
       return (
         <Image
           source={{ uri: currentImage }}
-          style={styles.profileImage}
+          style={styles.profilePictureImage}
           resizeMode="cover"
         />
       );
@@ -210,8 +218,8 @@ const ProfilePictureEditor: React.FC<ProfilePictureEditorProps> = ({
       .toUpperCase();
 
     return (
-      <View style={[styles.avatarFallback, { backgroundColor: theme.secondary }]}>
-        <Text style={[styles.avatarText, { color: theme.onSecondary }]}>
+      <View style={[styles.profilePictureAvatarFallback, { backgroundColor: theme.secondary }]}>
+        <Text style={[styles.profilePictureAvatarText, { color: theme.onSecondary }]}>
           {initials}
         </Text>
       </View>
@@ -223,31 +231,32 @@ const ProfilePictureEditor: React.FC<ProfilePictureEditorProps> = ({
       isVisible={isVisible}
       onBackdropPress={onClose}
       onBackButtonPress={onClose}
-      style={styles.modal}
+      style={styles.profilePictureModal}
       backdropOpacity={1}
       backdropColor={theme.background}
       animationIn="fadeIn"
       animationOut="fadeOut"
       useNativeDriver
     >
-      <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
-        <View style={styles.header}>
+      <SafeAreaView style={styles.profilePictureContainer}>
+        <View style={styles.profilePictureHeader}>
           <TouchableOpacity 
             onPress={onClose} 
-            style={[styles.backButton, { backgroundColor: theme.surfaceVariant }]}
+            style={styles.profilePictureBackButton}
           >
             <Icon name="arrow-back" size={24} color={theme.onSurface} />
           </TouchableOpacity>
-          <Text style={[styles.headerTitle, { color: theme.onSurface }]}>Profile Photo</Text>
-          <View style={styles.placeholder} />
+          <Text style={styles.profilePictureHeaderTitle}>Profile Photo</Text>
+          <View style={styles.profilePictureHeaderPlaceholder} />
         </View>
 
-        <View style={styles.content}>
-          <View style={styles.imageContainer}>
+        <View style={styles.profilePictureContent}>
+          <View style={styles.profilePictureImageContainer}>
             {renderProfileContent()}
             <TouchableOpacity
-              style={[styles.editButton, { backgroundColor: theme.primary }]}
+              style={styles.profilePictureEditButton}
               onPress={() => setIsOptionsVisible(!isOptionsVisible)}
+              disabled={loading}
             >
               <Icon name="edit" size={20} color={theme.onPrimary} />
             </TouchableOpacity>
@@ -258,51 +267,48 @@ const ProfilePictureEditor: React.FC<ProfilePictureEditorProps> = ({
           isVisible={isOptionsVisible}
           onBackdropPress={() => setIsOptionsVisible(false)}
           onBackButtonPress={() => setIsOptionsVisible(false)}
-          style={styles.optionsModal}
+          style={styles.profilePictureOptionsModal}
           backdropOpacity={0.5}
           animationIn="slideInUp"
           animationOut="slideOutDown"
           useNativeDriver
         >
-          <View style={[styles.optionsContainer, { backgroundColor: theme.surface }]}>
+          <View style={styles.profilePictureOptionsContainer}>
             <TouchableOpacity
-              style={[styles.option, { backgroundColor: theme.surfaceVariant }]}
+              style={styles.profilePictureOption}
               onPress={() => {
                 setIsOptionsVisible(false);
                 handleImagePicker('camera');
               }}
+              disabled={loading}
             >
               <Icon name="camera-alt" size={24} color={theme.primary} />
-              <Text style={[styles.optionText, { color: theme.onSurface }]}>
-                Take Photo
-              </Text>
+              <Text style={styles.profilePictureOptionText}>Take Photo</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.option, { backgroundColor: theme.surfaceVariant }]}
+              style={styles.profilePictureOption}
               onPress={() => {
                 setIsOptionsVisible(false);
                 handleImagePicker('gallery');
               }}
+              disabled={loading}
             >
               <Icon name="photo-library" size={24} color={theme.primary} />
-              <Text style={[styles.optionText, { color: theme.onSurface }]}>
-                Choose from Gallery
-              </Text>
+              <Text style={styles.profilePictureOptionText}>Choose from Gallery</Text>
             </TouchableOpacity>
 
             {currentImage && (
               <TouchableOpacity
-                style={[styles.option, { backgroundColor: theme.surfaceVariant }]}
+                style={styles.profilePictureOption}
                 onPress={() => {
                   setIsOptionsVisible(false);
                   handleRemovePhoto();
                 }}
+                disabled={loading}
               >
                 <Icon name="delete" size={24} color={theme.error} />
-                <Text style={[styles.optionText, { color: theme.error }]}>
-                  Remove Photo
-                </Text>
+                <Text style={styles.profilePictureOptionTextDestructive}>Remove Photo</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -311,103 +317,5 @@ const ProfilePictureEditor: React.FC<ProfilePictureEditorProps> = ({
     </Modal>
   );
 };
-
-const styles = StyleSheet.create({
-  modal: {
-    margin: 0,
-  },
-  optionsModal: {
-    margin: 0,
-    justifyContent: 'flex-end',
-  },
-  container: {
-    flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    height: Platform.OS === 'ios' ? 44 : 56,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-  },
-  placeholder: {
-    width: 40,
-  },
-  content: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  imageContainer: {
-    width: width,
-    height: width,
-    justifyContent: 'center',
-    alignItems: 'center',
-    position: 'relative',
-  },
-  profileImage: {
-    width: width,
-    height: width,
-    backgroundColor:"purple",
-    
-  },
-  avatarFallback: {
-    width: width,
-    height: width,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  avatarText: {
-    fontSize: 120,
-    fontWeight: 'bold',
-  },
-  editButton: {
-    position: 'absolute',
-    bottom: 20,
-    right: 20,
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    justifyContent: 'center',
-    alignItems: 'center',
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-  },
-  optionsContainer: {
-    padding: 16,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    elevation: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-  },
-  option: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 16,
-    borderRadius: 12,
-    marginBottom: 8,
-  },
-  optionText: {
-    fontSize: 16,
-    marginLeft: 16,
-  },
-});
 
 export default ProfilePictureEditor; 

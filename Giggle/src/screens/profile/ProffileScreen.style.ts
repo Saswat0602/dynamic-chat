@@ -1,5 +1,7 @@
-import { StyleSheet } from "react-native";
+import { StyleSheet, Platform, Dimensions} from "react-native";
 import { useTheme } from "../../utils/themeHelper";
+
+const { width } = Dimensions.get('window');
 
 export const useProfileStyles = () => {
   const theme = useTheme();
@@ -244,6 +246,163 @@ export const useProfileStyles = () => {
       marginTop: 16,
       lineHeight: 20,
       fontWeight: '400',
+    },
+    modalCard: {
+      backgroundColor: theme.surface,
+      borderRadius: 20,
+      padding: 24,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.18,
+      shadowRadius: 8,
+      elevation: 8,
+      alignItems: 'center',
+    },
+    modalInput: {
+      width: '100%',
+      backgroundColor: '#F5F6FA',
+      borderRadius: 10,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+      fontSize: 16,
+      marginBottom: 12,
+      color: theme.onSurface,
+    },
+    modalButtonRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      width: '100%',
+      marginTop: 8,
+    },
+    modalButtonCancel: {
+      flex: 1,
+      backgroundColor: '#E0E0E0',
+      borderRadius: 10,
+      paddingVertical: 12,
+      marginRight: 8,
+      alignItems: 'center',
+    },
+    modalButtonCancelText: {
+      color: '#333',
+      fontSize: 16,
+    },
+    modalButtonSave: {
+      flex: 1,
+      backgroundColor: theme.primary,
+      borderRadius: 10,
+      paddingVertical: 12,
+      marginLeft: 8,
+      alignItems: 'center',
+    },
+    modalButtonSaveText: {
+      color: '#fff',
+      fontSize: 16,
+    },
+    profilePictureModal: {
+      margin: 0,
+    },
+    profilePictureContainer: {
+      flex: 1,
+      backgroundColor: theme.background,
+    },
+    profilePictureHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: 16,
+      height: Platform.OS === 'ios' ? 44 : 56,
+    },
+    profilePictureBackButton: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      justifyContent: 'center',
+      alignItems: 'center',
+      backgroundColor: theme.surfaceVariant,
+    },
+    profilePictureHeaderTitle: {
+      fontSize: 18,
+      fontWeight: '600',
+      color: theme.onSurface,
+    },
+    profilePictureHeaderPlaceholder: {
+      width: 40,
+    },
+    profilePictureContent: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    profilePictureImageContainer: {
+      width: width,
+      height: width,
+      justifyContent: 'center',
+      alignItems: 'center',
+      position: 'relative',
+    },
+    profilePictureImage: {
+      width: width,
+      height: width,
+      backgroundColor: 'purple',
+    },
+    profilePictureAvatarFallback: {
+      width: width,
+      height: width,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    profilePictureAvatarText: {
+      fontSize: 120,
+      fontWeight: 'bold',
+    },
+    profilePictureEditButton: {
+      position: 'absolute',
+      bottom: 20,
+      right: 20,
+      width: 48,
+      height: 48,
+      borderRadius: 24,
+      justifyContent: 'center',
+      alignItems: 'center',
+      elevation: 4,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.25,
+      shadowRadius: 4,
+      backgroundColor: theme.primary,
+    },
+    profilePictureOptionsModal: {
+      margin: 0,
+      justifyContent: 'flex-end',
+    },
+    profilePictureOptionsContainer: {
+      padding: 16,
+      borderTopLeftRadius: 20,
+      borderTopRightRadius: 20,
+      elevation: 8,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: -2 },
+      shadowOpacity: 0.25,
+      shadowRadius: 4,
+      backgroundColor: theme.surface,
+    },
+    profilePictureOption: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      padding: 16,
+      borderRadius: 12,
+      marginBottom: 8,
+      backgroundColor: theme.surfaceVariant,
+    },
+    profilePictureOptionText: {
+      fontSize: 16,
+      marginLeft: 16,
+      color: theme.onSurface,
+    },
+    profilePictureOptionTextDestructive: {
+      fontSize: 16,
+      marginLeft: 16,
+      color: theme.error,
     },
   });
 };

@@ -2,29 +2,25 @@ import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
-  StyleSheet,
   TouchableOpacity,
   Image,
   ScrollView,
-  TextInput,
-  Modal,
   Alert,
-  useColorScheme,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useNavigation, CommonActions } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RootStackParamList } from '../../navigation/Appnavigator';
 import { useProfileStyles } from './ProffileScreen.style';
-import { PROFILE_COLORS } from '../../utils/themeHelper';
 import CustomHeader from '../../components/common/CustomHeader';
 import { useSelector, useDispatch } from 'react-redux';
 import { authApi } from '../../api/authApi';
 import { clearAuthData } from '../../redux/slices/authSlice';
-import ProfilePictureEditor from '../../components/profile/ProfilePictureEditor';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { useTheme } from '../../utils/themeHelper';
 import { updateUserProfile, uploadProfilePicture } from '../../api/userDataUpdate';
+import ProfileDataUpdate from './components/ProfileDataUpdate';
+import ProfilePictureEditor from './components/ProfilePictureEditor';
 
 type ProfileScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Dashboard'>;
 
@@ -47,13 +43,12 @@ const DEFAULT_PROFILE = {
 const ProfileScreen = () => {
   const navigation = useNavigation<ProfileScreenNavigationProp>();
   const styles = useProfileStyles();
-  const colorScheme = useColorScheme();
   const dispatch = useDispatch();
   const theme = useTheme();
-  
+
   // Get user data from Redux store
   const user = useSelector((state: any) => state.auth.user);
-  console.log(user,"user====")
+  console.log(user, "user====")
   const [userProfile, setUserProfile] = useState<UserProfile>({
     name: user?.name || DEFAULT_PROFILE.name,
     email: user?.email || DEFAULT_PROFILE.email,
@@ -63,7 +58,7 @@ const ProfileScreen = () => {
   });
 
   const [editModalVisible, setEditModalVisible] = useState(false);
-  const [editField, setEditField] = useState<keyof UserProfile>('name');
+  const [editField, setEditField] = useState<'name' | 'about'>('name');
   const [editValue, setEditValue] = useState('');
   const [isProfilePictureEditorVisible, setIsProfilePictureEditorVisible] = useState(false);
 
@@ -80,25 +75,10 @@ const ProfileScreen = () => {
   }, [user]);
 
   const handleEditPress = (field: keyof UserProfile) => {
-    setEditField(field);
-    setEditValue(userProfile[field]);
-    setEditModalVisible(true);
-  };
-
-  const handleSaveEdit = async () => {
-    try {
-      if (editField === 'name' || editField === 'about') {
-        const payload: any = {};
-        if (editField === 'name') payload.name = editValue;
-        if (editField === 'about') payload.bio = editValue;
-        await updateUserProfile(payload);
-        setUserProfile(prev => ({ ...prev, [editField]: editValue }));
-        setEditModalVisible(false);
-        Alert.alert('Success', 'Profile updated successfully.');
-      }
-    } catch (error) {
-      console.log('Error updating profile:', error);
-      Alert.alert('Error', 'Failed to update profile. Please try again.');
+    if (field === 'name' || field === 'about') {
+      setEditField(field);
+      setEditValue(userProfile[field]);
+      setEditModalVisible(true);
     }
   };
 
@@ -135,33 +115,6 @@ const ProfileScreen = () => {
     );
   };
 
-  const handleProfilePictureSelect = async (imageUri: string) => {
-    try {
-      if (!imageUri) {
-        // Handle remove photo
-        await updateUserProfile({ profilePicture: '' });
-        setUserProfile(prev => ({ ...prev, profileImage: DEFAULT_PROFILE.profileImage }));
-        Alert.alert('Success', 'Profile picture removed.');
-        return;
-      }
-      // Prepare file object for upload
-      const file = {
-        uri: imageUri,
-        type: 'image/jpeg', // You may want to detect type dynamically
-        name: 'profile.jpg', // You may want to use a better name
-      };
-      console.log(file,"file")
-      const response = await uploadProfilePicture(file);
-      const url = response.data.url;
-      await updateUserProfile({ profilePicture: url });
-      setUserProfile(prev => ({ ...prev, profileImage: url }));
-      Alert.alert('Success', 'Profile picture updated.');
-    } catch (error) {
-      console.error('Error updating profile picture:', error);
-      Alert.alert('Error', 'Failed to update profile picture. Please try again.');
-    }
-  };
-
   const ProfileItem = ({
     icon,
     title,
@@ -188,8 +141,8 @@ const ProfileScreen = () => {
         <Text style={styles.profileItemTitle}>{title}</Text>
         <Text style={styles.profileItemValue} numberOfLines={2}>{value}</Text>
       </View>
-      {showEdit && (
-        <TouchableOpacity style={styles.editIconContainer}>
+      {showEdit && (field === 'name' || field === 'about') && (
+        <TouchableOpacity style={styles.editIconContainer} onPress={() => handleEditPress(field)}>
           <MaterialIcons name="edit" size={24} color={theme.onPrimary} />
         </TouchableOpacity>
       )}
@@ -208,7 +161,7 @@ const ProfileScreen = () => {
 
   return (
     <View style={styles.container}>
-      <CustomHeader 
+      <CustomHeader
         screenName="Profile"
         showGreeting={true}
         rightActions="profile"
@@ -218,13 +171,13 @@ const ProfileScreen = () => {
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         <View style={styles.profileSection}>
           <View style={styles.profileCard}>
-            <TouchableOpacity 
-              style={styles.profileImageContainer} 
+            <TouchableOpacity
+              style={styles.profileImageContainer}
               activeOpacity={0.8}
               onPress={() => setIsProfilePictureEditorVisible(true)}
             >
-              <Image 
-                source={{ uri: userProfile.profileImage }} 
+              <Image
+                source={{ uri: userProfile.profileImage }}
                 style={styles.profileImage}
               />
               <View style={styles.cameraIconContainer}>
@@ -259,6 +212,7 @@ const ProfileScreen = () => {
               title="Email"
               value={userProfile.email}
               field="email"
+              showEdit={false}
             />
             <View style={styles.divider} />
             <ProfileItem
@@ -307,65 +261,31 @@ const ProfileScreen = () => {
         <View style={styles.bottomPadding} />
       </ScrollView>
 
-      {/* Edit Modal */}
-      <Modal
-        visible={editModalVisible}
-        transparent={true}
-        animationType="slide"
-        onRequestClose={() => setEditModalVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <TouchableOpacity
-                onPress={() => setEditModalVisible(false)}
-                style={styles.modalButton}
-              >
-                <Text style={styles.modalCancel}>Cancel</Text>
-              </TouchableOpacity>
-              <Text style={styles.modalTitle}>Edit {editField}</Text>
-              <TouchableOpacity
-                onPress={handleSaveEdit}
-                style={styles.modalButton}
-              >
-                <Text style={styles.modalSave}>Save</Text>
-              </TouchableOpacity>
-            </View>
+      <ProfileDataUpdate
+        isVisible={editModalVisible}
+        field={editField}
+        value={editValue}
+        onClose={() => {
+          setEditModalVisible(false);
+          if (user) {
+            setUserProfile({
+              name: user.name || DEFAULT_PROFILE.name,
+              email: user.email || DEFAULT_PROFILE.email,
+              phone: user.phoneNumber || DEFAULT_PROFILE.phone,
+              about: user.bio || DEFAULT_PROFILE.about,
+              profileImage: user.profilePicture || DEFAULT_PROFILE.profileImage,
+            });
+          }
+        }}
+      />
 
-            <View style={styles.modalBody}>
-              <TextInput
-                style={[
-                  styles.editInput,
-                  editField === 'about' && styles.multilineInput
-                ]}
-                value={editValue}
-                onChangeText={setEditValue}
-                placeholder={`Enter ${editField}`}
-                placeholderTextColor={PROFILE_COLORS.onSurfaceVariant}
-                multiline={editField === 'about'}
-                numberOfLines={editField === 'about' ? 3 : 1}
-                autoFocus={true}
-                maxLength={editField === 'about' ? 139 : undefined}
-              />
-              {editField === 'about' && (
-                <Text style={styles.characterCount}>{editValue.length}/139</Text>
-              )}
-              {editField === 'name' && (
-                <Text style={styles.helperText}>
-                  This name will be visible to your contacts.
-                </Text>
-              )}
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Profile Picture Editor Modal */}
       <ProfilePictureEditor
         isVisible={isProfilePictureEditorVisible}
         onClose={() => setIsProfilePictureEditorVisible(false)}
         currentImage={userProfile.profileImage}
-        onImageSelected={handleProfilePictureSelect}
+        onImageUpdated={(url) => {
+          setUserProfile(prev => ({ ...prev, profileImage: url || DEFAULT_PROFILE.profileImage }));
+        }}
         userName={userProfile.name}
       />
     </View>
