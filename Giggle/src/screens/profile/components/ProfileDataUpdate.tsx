@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, Alert, Dimensions } from 'react-native';
 import Modal from 'react-native-modal';
-import { PROFILE_COLORS } from '../../../utils/themeHelper';
+import { useTheme } from '../../../utils/themeHelper';
 import { updateUserProfile } from '../../../api/userDataUpdate';
 import { useProfileStyles } from '../ProffileScreen.style';
 
@@ -16,6 +16,7 @@ interface ProfileDataUpdateProps {
 
 const ProfileDataUpdate: React.FC<ProfileDataUpdateProps> = ({ isVisible, field, value, onClose }) => {
   const styles = useProfileStyles();
+  const theme = useTheme();
   const [editValue, setEditValue] = useState(value);
   const [loading, setLoading] = useState(false);
 
@@ -43,7 +44,6 @@ const ProfileDataUpdate: React.FC<ProfileDataUpdateProps> = ({ isVisible, field,
   };
 
   return (
-    
     <Modal
       isVisible={isVisible}
       onBackdropPress={handleClose}
@@ -62,11 +62,12 @@ const ProfileDataUpdate: React.FC<ProfileDataUpdateProps> = ({ isVisible, field,
             styles.editInput,
             field === 'about' && styles.multilineInput,
             styles.modalInput,
+            { color: theme.onSurface, backgroundColor: theme.inputBackground },
           ]}
           value={editValue}
           onChangeText={setEditValue}
           placeholder={`Enter ${field}`}
-          placeholderTextColor={PROFILE_COLORS.onSurfaceVariant}
+          placeholderTextColor={theme.placeholder}
           multiline={field === 'about'}
           numberOfLines={field === 'about' ? 3 : 1}
           autoFocus={true}
