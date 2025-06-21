@@ -67,7 +67,7 @@ const AppNavigator = () => {
   return (
     <NavigationContainer>
       <Stack.Navigator
-        initialRouteName={!isAuthenticated ? 'Dashboard' : 'Auth'}
+        initialRouteName={isAuthenticated ? 'Dashboard' : 'Auth'}
         screenOptions={{ headerShown: false }}
       >
         <Stack.Screen name="Welcome" component={WelcomeScreen} />

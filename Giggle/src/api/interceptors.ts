@@ -9,10 +9,13 @@ export interface ErrorResponse {
   message: string;
 }
 
-// Attach token to each request
+
+// Attach ONLY the access token to each request
 export const requestInterceptor = async (config: InternalAxiosRequestConfig) => {
   try {
-    const token = await AsyncStorage.getItem('accessToken');
+    // Only use the access token for normal requests
+    const token = await AsyncStorage.getItem('@auth_token');
+    console.log(token, "access token");
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -32,26 +35,41 @@ export const responseInterceptor = async (error: AxiosError): Promise<never> => 
     } as ErrorResponse);
   }
 
+  // If access token expired (401), try to refresh ONCE
   if (error.response.status === 401 && !originalRequest._retry) {
     originalRequest._retry = true;
 
     try {
-      const refreshToken = await AsyncStorage.getItem('refreshToken');
+      // Use the refresh token to get a new access token
+      const refreshToken = await AsyncStorage.getItem('@refresh_token');
       if (!refreshToken) throw new Error('No refresh token available');
 
       const refreshResponse = await axios.post(`${originalRequest.baseURL}/auth/refresh`, {
         refreshToken,
       });
 
-      const { accessToken, refreshToken: newRefreshToken } = refreshResponse.data;
+      // Handle both possible response formats
+      let accessToken, newRefreshToken;
+      if (refreshResponse.data && refreshResponse.data.accessToken && refreshResponse.data.refreshToken) {
+        accessToken = refreshResponse.data.accessToken;
+        newRefreshToken = refreshResponse.data.refreshToken;
+      } else if (refreshResponse.data && refreshResponse.data.data && refreshResponse.data.data.accessToken && refreshResponse.data.data.refreshToken) {
+        accessToken = refreshResponse.data.data.accessToken;
+        newRefreshToken = refreshResponse.data.data.refreshToken;
+      } else {
+        throw new Error('Invalid refresh response format');
+      }
 
-      await AsyncStorage.setItem('accessToken', accessToken);
-      await AsyncStorage.setItem('refreshToken', newRefreshToken);
+      // Store new tokens
+      await AsyncStorage.setItem('@auth_token', accessToken);
+      await AsyncStorage.setItem('@refresh_token', newRefreshToken);
 
+      // Retry the original request with the new access token
       originalRequest.headers.Authorization = `Bearer ${accessToken}`;
-      return axios(originalRequest); // Retry request
+      return axios(originalRequest);
     } catch (refreshError) {
-      await AsyncStorage.multiRemove(['accessToken', 'refreshToken']);
+      // If refresh fails, clear tokens and force re-login
+      await AsyncStorage.multiRemove(['@auth_token', '@refresh_token']);
       return Promise.reject({
         message: 'Session expired. Please login again.',
       } as ErrorResponse);

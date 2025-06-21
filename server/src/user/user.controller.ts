@@ -1,6 +1,6 @@
-import { Controller, Get, Param, UseGuards, Put, Body } from '@nestjs/common';
+import { Controller, Get, Param, UseGuards, Put, Body, Patch, Request } from '@nestjs/common';
 import { UserService } from './user.service';
-import { JwtAuthGuard } from '../auth/guards//jwt-auth.guard';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { UpdateUserDto } from './dto/update-user.dto';
 
 @Controller('users')
@@ -14,11 +14,15 @@ export class UserController {
   }
 
   @UseGuards(JwtAuthGuard)
-  @Put(':id')
-  async updateUser(
-    @Param('id') id: string,
-    @Body() updateUserDto: UpdateUserDto,
-  ) {
-    return this.userService.updateUser(Number(id), updateUserDto);
+  @Patch('me')
+  async updateMe(@Request() req, @Body() updateUserDto: UpdateUserDto) {
+    // Prevent email update
+    console.log("objects in updateUserDto:", updateUserDto);
+    if ('email' in updateUserDto) delete updateUserDto.email;
+    if ('fcmToken' in updateUserDto) delete updateUserDto.fcmToken;
+    console.log('Received updateUserDto:', updateUserDto);
+    const result = await this.userService.updateUser(req.user.id, updateUserDto);
+    console.log('Update result:', result);
+    return result;
   }
 }

@@ -224,15 +224,28 @@ export class UserService {
   }
 
   async updateUser(id: number, updateUserDto: UpdateUserDto) {
+    console.log('UserService.updateUser - incoming updateUserDto:', updateUserDto);
     const user = await this.prisma.user.findUnique({ where: { id } });
     if (!user) {
       throw new NotFoundException('User not found');
     }
 
-    return this.prisma.user.update({
+    // Only allow updating name, bio, and profilePicture
+    const allowedFields: (keyof UpdateUserDto)[] = ['name', 'bio', 'profilePicture'];
+    const safeUpdate: Partial<UpdateUserDto> = {};
+    for (const key of allowedFields) {
+      if (updateUserDto[key] !== undefined) {
+        safeUpdate[key] = updateUserDto[key];
+      }
+    }
+    console.log('UserService.updateUser - safeUpdate:', safeUpdate);
+
+    const updateResult = await this.prisma.user.update({
       where: { id },
-      data: updateUserDto,
+      data: safeUpdate,
     });
+    console.log('UserService.updateUser - updateResult:', updateResult);
+    return updateResult;
   }
   async updateUserOTP(email: string) {
     const user = await this.prisma.user.findUnique({ where: { email } });

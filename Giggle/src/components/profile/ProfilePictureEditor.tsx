@@ -111,7 +111,6 @@ const ProfilePictureEditor: React.FC<ProfilePictureEditorProps> = ({
             {
               text: 'Open Settings',
               onPress: () => {
-                // You can add code here to open app settings
                 Alert.alert('Open Settings', 'Please enable the required permissions in your device settings.');
               },
             },
@@ -131,13 +130,25 @@ const ProfilePictureEditor: React.FC<ProfilePictureEditorProps> = ({
       if (type === 'camera') {
         const result = await launchCamera(options as CameraOptions);
         if (result.assets && result.assets[0]?.uri) {
-          onImageSelected(result.assets[0].uri);
+          const asset = result.assets[0];
+          const file = {
+            uri: asset.uri,
+            type: asset.type || 'image/jpeg',
+            name: asset.fileName || 'profile.jpg',
+          };
+          onImageSelected(file);
           onClose();
         }
       } else {
         const result = await launchImageLibrary(options as ImageLibraryOptions);
         if (result.assets && result.assets[0]?.uri) {
-          onImageSelected(result.assets[0].uri);
+          const asset = result.assets[0];
+          const file = {
+            uri: asset.uri,
+            type: asset.type || 'image/jpeg',
+            name: asset.fileName || 'profile.jpg',
+          };
+          onImageSelected(file);
           onClose();
         }
       }

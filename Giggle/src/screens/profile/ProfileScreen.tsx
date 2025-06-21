@@ -24,6 +24,7 @@ import { clearAuthData } from '../../redux/slices/authSlice';
 import ProfilePictureEditor from '../../components/profile/ProfilePictureEditor';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { useTheme } from '../../utils/themeHelper';
+import { updateUserProfile, uploadProfilePicture } from '../../api/userDataUpdate';
 
 type ProfileScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Dashboard'>;
 
@@ -52,7 +53,7 @@ const ProfileScreen = () => {
   
   // Get user data from Redux store
   const user = useSelector((state: any) => state.auth.user);
-  console.log(user?.phoneNumber,"user====")
+  console.log(user,"user====")
   const [userProfile, setUserProfile] = useState<UserProfile>({
     name: user?.name || DEFAULT_PROFILE.name,
     email: user?.email || DEFAULT_PROFILE.email,
@@ -86,13 +87,17 @@ const ProfileScreen = () => {
 
   const handleSaveEdit = async () => {
     try {
-      const updatedProfile = { ...userProfile, [editField]: editValue };
-      // Here you would typically make an API call to update the user profile
-      // For now, we'll just update the local state
-      setUserProfile(updatedProfile);
-      setEditModalVisible(false);
+      if (editField === 'name' || editField === 'about') {
+        const payload: any = {};
+        if (editField === 'name') payload.name = editValue;
+        if (editField === 'about') payload.bio = editValue;
+        await updateUserProfile(payload);
+        setUserProfile(prev => ({ ...prev, [editField]: editValue }));
+        setEditModalVisible(false);
+        Alert.alert('Success', 'Profile updated successfully.');
+      }
     } catch (error) {
-      console.error('Error updating profile:', error);
+      console.log('Error updating profile:', error);
       Alert.alert('Error', 'Failed to update profile. Please try again.');
     }
   };
@@ -130,12 +135,31 @@ const ProfileScreen = () => {
     );
   };
 
-  const handleProfilePictureSelect = (imageUri: string) => {
-    setUserProfile(prev => ({
-      ...prev,
-      profileImage: imageUri || DEFAULT_PROFILE.profileImage
-    }));
-    // Here you would typically make an API call to update the profile picture
+  const handleProfilePictureSelect = async (imageUri: string) => {
+    try {
+      if (!imageUri) {
+        // Handle remove photo
+        await updateUserProfile({ profilePicture: '' });
+        setUserProfile(prev => ({ ...prev, profileImage: DEFAULT_PROFILE.profileImage }));
+        Alert.alert('Success', 'Profile picture removed.');
+        return;
+      }
+      // Prepare file object for upload
+      const file = {
+        uri: imageUri,
+        type: 'image/jpeg', // You may want to detect type dynamically
+        name: 'profile.jpg', // You may want to use a better name
+      };
+      console.log(file,"file")
+      const response = await uploadProfilePicture(file);
+      const url = response.data.url;
+      await updateUserProfile({ profilePicture: url });
+      setUserProfile(prev => ({ ...prev, profileImage: url }));
+      Alert.alert('Success', 'Profile picture updated.');
+    } catch (error) {
+      console.error('Error updating profile picture:', error);
+      Alert.alert('Error', 'Failed to update profile picture. Please try again.');
+    }
   };
 
   const ProfileItem = ({

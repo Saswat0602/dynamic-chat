@@ -1,8 +1,8 @@
 import axios from 'axios';
 import { requestInterceptor, responseInterceptor } from './interceptors';
 
-// const API_URL = 'http://192.168.16.79:5050'; 
-const API_URL = 'http://192.168.16.79:5050'; 
+// const API_URL = 'http://192.168.16.79:5050'; //!-----GT MASTER
+const API_URL = 'http://192.168.43.134:5050'; // !------SM-J6
 
 const api = axios.create({
   baseURL: API_URL,
