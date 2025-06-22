@@ -11,7 +11,7 @@ export class CloudinaryController {
   async uploadImage(@UploadedFile() file: Express.Multer.File) {
     // file.path is available if using disk storage, otherwise use buffer
     console.log(file, "file in uploadImage");
-    const result = await this.cloudinaryService.uploadImage(file.path);
+    const result = await this.cloudinaryService.uploadImage(file);
     return result;
   }
 

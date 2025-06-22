@@ -10,9 +10,9 @@ export class ImageKitService {
     urlEndpoint: process.env.IMAGEKIT_URL_ENDPOINT,
   });
 
-  async uploadImage(filePath: string, fileName: string, options: any = {}): Promise<any> {
+  async uploadImage(file: Express.Multer.File, fileName: string, options: any = {}): Promise<any> {
     // Resize/compress image before upload
-    const buffer = await sharp(filePath).resize({ width: 1024 }).jpeg({ quality: 80 }).toBuffer();
+    const buffer = await sharp(file.buffer).resize({ width: 1024 }).jpeg({ quality: 80 }).toBuffer();
     // Upload to ImageKit
     return this.imagekit.upload({
       file: buffer,

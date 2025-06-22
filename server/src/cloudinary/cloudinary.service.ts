@@ -11,9 +11,9 @@ cloudinary.config({
 
 @Injectable()
 export class CloudinaryService {
-  async uploadImage(filePath: string, options: any = {}): Promise<UploadApiResponse> {
+  async uploadImage(file: Express.Multer.File, options: any = {}): Promise<UploadApiResponse> {
     // Resize/compress image before upload
-    const buffer = await sharp(filePath).resize({ width: 1024 }).jpeg({ quality: 80 }).toBuffer();
+    const buffer = await sharp(file.buffer).resize({ width: 1024 }).jpeg({ quality: 80 }).toBuffer();
     return new Promise((resolve, reject) => {
       cloudinary.uploader.upload_stream(options, (error: UploadApiErrorResponse, result: UploadApiResponse) => {
         if (error) return reject(error);

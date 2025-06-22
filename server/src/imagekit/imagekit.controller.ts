@@ -13,7 +13,7 @@ export class ImageKitController {
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(FileInterceptor('file'))
   async uploadImage(@UploadedFile() file: Express.Multer.File) {
-    const result = await this.imageKitService.uploadImage(file.path, file.originalname);
+    const result = await this.imageKitService.uploadImage(file, file.originalname);
     return result;
   }
 

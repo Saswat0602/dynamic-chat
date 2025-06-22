@@ -16,6 +16,7 @@ export const authApi = {
         ...data,
         phoneNumber: data.phoneNumber || null,
       });
+      console.log('Registration response:', response.data);
       return response.data;
     } catch (error) {
       console.error('Registration error:', error);
