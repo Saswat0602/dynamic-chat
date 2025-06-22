@@ -1,7 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, BadRequestException } from '@nestjs/common';
 import { v2 as cloudinary, UploadApiResponse, UploadApiErrorResponse } from 'cloudinary';
 import sharp from 'sharp';
-import fs from 'fs';
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_NAME,
@@ -11,19 +10,42 @@ cloudinary.config({
 
 @Injectable()
 export class CloudinaryService {
-  async uploadImage(file: Express.Multer.File, options: any = {}): Promise<UploadApiResponse> {
-    // Resize/compress image before upload
-    const buffer = await sharp(file.buffer).resize({ width: 1024 }).jpeg({ quality: 80 }).toBuffer();
+  private allowedFormats = ['jpg', 'jpeg', 'png', 'webp'];
+  private defaultFolder = 'giigle';
+
+  async uploadImage(
+    file: Express.Multer.File
+  ): Promise<UploadApiResponse> {
+    const extension = file.mimetype.split('/').pop();
+    if (!this.allowedFormats.includes(extension)) {
+      throw new BadRequestException(`Invalid file format: ${extension}. Allowed formats: ${this.allowedFormats.join(', ')}`);
+    }
+
+    const buffer = await sharp(file.buffer)
+      .resize({ width: 1024 })
+      .jpeg({ quality: 80 })
+      .toBuffer();
+
     return new Promise((resolve, reject) => {
-      cloudinary.uploader.upload_stream(options, (error: UploadApiErrorResponse, result: UploadApiResponse) => {
-        if (error) return reject(error);
-        resolve(result);
-      }).end(buffer);
+      cloudinary.uploader.upload_stream(
+        {
+          resource_type: 'image',
+          folder: this.defaultFolder,
+          allowed_formats: this.allowedFormats,
+        },
+        (error: UploadApiErrorResponse, result: UploadApiResponse) => {
+          if (error) return reject(error);
+          resolve(result);
+        }
+      ).end(buffer);
     });
   }
 
   getImageUrl(publicId: string, options: any = {}): string {
-    return cloudinary.url(publicId, options);
+    return cloudinary.url(publicId, {
+      secure: true,
+      ...options,
+    });
   }
 
   async deleteImage(publicId: string): Promise<any> {
@@ -34,4 +56,4 @@ export class CloudinaryService {
       });
     });
   }
-} 
+}
