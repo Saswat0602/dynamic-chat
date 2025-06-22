@@ -1,6 +1,9 @@
+version: '3.8'
+
 services:
   backend:
     build: .
+    container_name: giggle-backend
     ports:
       - "5050:3000"
     depends_on:
@@ -12,10 +15,11 @@ services:
       - .:/app
       - /app/node_modules
       - /app/dist
-    command: npm run start:dev 
-    
+    command: npm run start:dev
+
   db:
     image: postgres:15
+    container_name: giggle-postgres
     restart: always
     environment:
       POSTGRES_USER: postgres
@@ -25,15 +29,17 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      
+
   redis:
     image: redis:7
+    container_name: giggle-redis
     restart: always
     ports:
       - "6379:6379"
-      
+
   adminer:
     image: adminer
+    container_name: giggle-adminer
     restart: always
     ports:
       - "8080:8080"

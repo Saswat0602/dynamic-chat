@@ -43,3 +43,12 @@ docker-compose.yml
 
 # Tests coverage
 coverage
+node_modules
+dist
+.env
+.git
+.vscode
+Dockerfile
+docker-compose.yml
+logs
+tests
