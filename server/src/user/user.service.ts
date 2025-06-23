@@ -276,4 +276,30 @@ export class UserService {
       data: { fcmToken },
     });
   }
+
+  async searchUsers(query: string, currentUserId: number, skip: number, take: number) {
+    return this.prisma.user.findMany({
+      where: {
+        AND: [
+          { id: { not: currentUserId } },
+          {
+            OR: [
+              { username: { contains: query, mode: 'insensitive' } },
+              { name: { contains: query, mode: 'insensitive' } },
+              { phoneNumber: { contains: query, mode: 'insensitive' } },
+            ],
+          },
+        ],
+      },
+      select: {
+        id: true,
+        username: true,
+        name: true,
+        phoneNumber: true,
+        profilePicture: true,
+      },
+      skip,
+      take: 20, 
+    });
+  }
 }

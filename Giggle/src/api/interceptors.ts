@@ -13,9 +13,7 @@ export interface ErrorResponse {
 // Attach ONLY the access token to each request
 export const requestInterceptor = async (config: InternalAxiosRequestConfig) => {
   try {
-    // Only use the access token for normal requests
     const token = await AsyncStorage.getItem('@auth_token');
-    console.log(token, "access token");
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import {
   View,
   Text,
@@ -17,6 +17,7 @@ import { createStyles } from './ChatDashboard.style';
 import { ContactAvatar } from '../../components/common/ContactAvatar';
 import CustomHeader from '../../components/common/CustomHeader';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import { searchUsers } from '../../api/userSearchApi';
 
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'chatScreen', 'contactScreen'>;
@@ -103,6 +104,8 @@ const ChatDashboardScreen: React.FC = () => {
   const navigation = useNavigation<NavigationProp>();
   const [activeTab, setActiveTab] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [searchResults, setSearchResults] = useState<Chat[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
 
   const tabs: TabType[] = [
     { key: 'all', label: 'All' },
@@ -116,68 +119,54 @@ const ChatDashboardScreen: React.FC = () => {
       name: 'Sarah Wilson',
       lastMessage: 'Hey! How are you doing today?',
       time: '2:30 PM',
-      unread: 2,
-      avatar: 'https://images.unsplash.com/photo-1494790108755-2616b612b1ff?w=100&h=100&fit=crop&crop=face',
-      status: 'online',
-      type: 'personal'
-    },
-    {
-      id: 2,
-      name: 'Design Team',
-      lastMessage: 'New mockups are ready for review',
-      time: '1:45 PM',
       unread: 0,
+      avatar: 'https://ik.imagekit.io/SR06022/Screenshot_20190603-065413_One_20UI_20Home_dAB-q3lQ49.jpg',
       status: 'online',
-      type: 'group',
-      isGroup: true
-    },
-    {
-      id: 3,
-      name: 'Michael Chen',
-      lastMessage: 'Thanks for the quick response!',
-      time: '12:15 PM',
-      unread: 1,
-      avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=face',
-      status: 'away',
       type: 'personal'
     },
-    {
-      id: 4,
-      name: 'Development Team',
-      lastMessage: 'Sprint planning meeting at 3 PM',
-      time: '11:30 AM',
-      unread: 5,
-      status: 'online',
-      type: 'group',
-      isGroup: true
-    },
-    {
-      id: 5,
-      name: 'Emma Johnson',
-      lastMessage: 'Let me know when you are free',
-      time: '10:20 AM',
-      unread: 0,
-      avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop&crop=face',
-      status: 'offline',
-      type: 'personal'
-    },
-    {
-      id: 6,
-      name: 'Marketing Team',
-      lastMessage: 'Campaign launch is scheduled for tomorrow',
-      time: '9:15 AM',
-      unread: 3,
-      status: 'online',
-      type: 'group',
-      isGroup: true
-    }
   ];
 
-  const filteredChats = chatData.filter((chat: Chat) => {
-    const matchesSearch = chat.name.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesTab = activeTab === 'all' || chat.type === activeTab;
-    return matchesSearch && matchesTab;
-  });
+  // Memoized search function
+  const handleUserSearch = useCallback((query: string) => {
+    setSearchQuery(query);
+    if (query.trim().length > 0) {
+      setIsSearching(true);
+      searchUsers(query.trim())
+        .then(data => {
+          // Map API data to Chat type
+          const mapped = data.map((user: any) => ({
+            id: user.id,
+            name: user.name || user.username || '',
+            lastMessage: '',
+            time: '',
+            unread: 0,
+            avatar: user.profilePicture,
+            status: 'offline',
+            type: 'personal',
+          }));
+          setSearchResults(mapped);
+        })
+        .catch(err => {
+          setSearchResults([]);
+          console.error('User search error:', err);
+        })
+        .finally(() => setIsSearching(false));
+    } else {
+      setSearchResults([]);
+      setIsSearching(false);
+    }
+  }, []);
+
+  // Memoized displayed chats
+  const displayedChats = React.useMemo(() => {
+    if (searchQuery.trim().length > 0) {
+      return searchResults;
+    }
+    return chatData.filter((chat: Chat) => {
+      const matchesTab = activeTab === 'all' || chat.type === activeTab;
+      return matchesTab;
+    });
+  }, [searchQuery, searchResults, chatData, activeTab]);
 
   const handleChatPress = (chat: Chat) => {
     navigation.navigate('chatScreen');
@@ -187,15 +176,15 @@ const ChatDashboardScreen: React.FC = () => {
     <ChatItem
       chat={item}
       onPress={handleChatPress}
-      isLastItem={index === filteredChats.length - 1}
+      isLastItem={index === displayedChats.length - 1}
     />
-  ), [filteredChats.length, handleChatPress]);
+  ), [displayedChats.length, handleChatPress]);
 
   return (
     <View style={styles.container}>
       <CustomHeader
         screenName="Messages"
-        subtitle={`${filteredChats.length} conversation${filteredChats.length !== 1 ? 's' : ''}`}
+        subtitle={`${displayedChats.length} conversation${displayedChats.length !== 1 ? 's' : ''}`}
         rightActions="chat"
         onSearchPress={() => setSearchQuery('')}
         onMorePress={() => Alert.alert('More', 'More options')}
@@ -212,12 +201,12 @@ const ChatDashboardScreen: React.FC = () => {
             placeholder="Search ..."
             placeholderTextColor={theme.placeholder}
             value={searchQuery}
-            onChangeText={setSearchQuery}
+            onChangeText={handleUserSearch}
           />
           {searchQuery.length > 0 && (
             <TouchableOpacity
               style={styles.clearButton}
-              onPress={() => setSearchQuery('')}
+              onPress={() => handleUserSearch('')}
             >
               <Text style={styles.clearButtonText}>×</Text>
             </TouchableOpacity>
@@ -257,14 +246,24 @@ const ChatDashboardScreen: React.FC = () => {
 
       {/* Chat List */}
       <View style={styles.chatListContainer}>
-        <FlashList
-          data={filteredChats}
-          renderItem={renderChatItem}
-          keyExtractor={(item) => item.id.toString()}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.chatListContent}
-          estimatedItemSize={80}
-        />
+        {isSearching ? (
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 40 }}>
+            <Text style={{ color: theme.onSurfaceVariant, fontSize: 16 }}>Searching...</Text>
+          </View>
+        ) : displayedChats.length === 0 ? (
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 40 }}>
+            <Text style={{ color: theme.onSurfaceVariant, fontSize: 16 }}>No results found</Text>
+          </View>
+        ) : (
+          <FlashList
+            data={displayedChats}
+            renderItem={renderChatItem}
+            keyExtractor={(item) => item.id.toString()}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.chatListContent}
+            estimatedItemSize={80}
+          />
+        )}
       </View>
 
       <View style={styles.fabContainer}>
