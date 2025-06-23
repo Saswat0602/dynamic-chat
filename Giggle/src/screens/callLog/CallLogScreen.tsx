@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -15,7 +15,6 @@ import CustomHeader from '../../components/common/CustomHeader';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { callLogStyles } from './CallLogScreen.style';
 
-const { width } = Dimensions.get('window');
 
 interface CallLogItem {
   id: string;
@@ -33,8 +32,6 @@ const CallLogScreen = () => {
   const theme = useTheme();
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [activeTab, setActiveTab] = useState<'all' | 'missed'>('all');
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(50)).current;
 
   const [callLogs] = useState<CallLogItem[]>([
     {
@@ -69,66 +66,8 @@ const CallLogScreen = () => {
       isVideo: true,
       isGroup: true,
     },
-    {
-      id: '4',
-      name: 'Alex Johnson',
-      time: '11:30 AM',
-      date: 'Today',
-      avatar: 'AJ',
-      callType: 'outgoing',
-      callDuration: '3:15',
-      isVideo: false,
-      isGroup: false,
-    },
-    {
-      id: '5',
-      name: 'Work Team',
-      time: 'Yesterday',
-      date: 'Yesterday',
-      avatar: 'WT',
-      callType: 'incoming',
-      callDuration: '8:30',
-      isVideo: true,
-      isGroup: true,
-    },
-        {
-      id: '6',
-      name: 'babu soumya',
-      time: 'Yesterday',
-      date: 'Yesterday',
-      avatar: 'WT',
-      callType: 'incoming',
-      callDuration: '8:30',
-      isVideo: true,
-      isGroup: true,
-    },
-        {
-      id: '7',
-      name: 'Work frnd',
-      time: 'Yesterday',
-      date: 'Yesterday',
-      avatar: 'WT',
-      callType: 'incoming',
-      callDuration: '4:30',
-      isVideo: true,
-      isGroup: false,
-    },
   ]);
 
-  useEffect(() => {
-    Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 800,
-        useNativeDriver: true,
-      }),
-      Animated.timing(slideAnim, {
-        toValue: 0,
-        duration: 600,
-        useNativeDriver: true,
-      }),
-    ]).start();
-  }, []);
 
   const getCallTypeIcon = (type: CallLogItem['callType'], isVideo: boolean) => {
     if (isVideo) {
@@ -155,22 +94,10 @@ const CallLogScreen = () => {
   );
 
   const CallLogItem = ({ item, index }: { item: CallLogItem; index: number }) => {
-    const itemAnim = useRef(new Animated.Value(0)).current;
-
-    useEffect(() => {
-      Animated.timing(itemAnim, {
-        toValue: 1,
-        duration: 300,
-        delay: index * 100,
-        useNativeDriver: true,
-      }).start();
-    }, []);
-
     return (
       <Animated.View
         style={[
           callLogStyles.callItem,
-          { opacity: itemAnim },
           { backgroundColor: theme.surface }
         ]}
       >
