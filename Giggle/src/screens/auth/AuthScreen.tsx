@@ -32,6 +32,7 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
     email: '',
     password: '',
     phoneNumber: '',
+    identifier: '',
   });
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const [errors, setErrors] = useState<FormErrors>({});
@@ -109,7 +110,7 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
       } else {
         // Handle login
         await authApi.login({
-          email: formData.email,
+          identifier: formData.identifier,
           password: formData.password,
         });
         // Navigate directly to Dashboard after successful login
@@ -126,10 +127,8 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
       const errorMessage = error.response?.data?.message || error.message;
       
       if (errorMessage) {
-        // Set the error message directly from the backend
         setErrors(prev => ({ ...prev, email: errorMessage }));
       } else {
-        // Fallback error message
         setErrors(prev => ({ 
           ...prev, 
           email: 'An unexpected error occurred. Please try again.' 
@@ -151,6 +150,7 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
       email: '',
       password: '',
       phoneNumber: '',
+      identifier: '',
     });
     setErrors({});
   };
@@ -245,7 +245,9 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
 
             <View style={styles.form}>
               {isSignUp && renderInput('fullName', 'John Doe', 'Full Name')}
-              {renderInput('email', 'your@email.com', 'Email Address', 'email-address')}
+              {isSignUp
+                ? renderInput('email', 'your@email.com', 'Email Address ', 'email-address')
+                : renderInput('identifier', 'Email or Phone Number', 'Email or Phone Number', 'default')}
               {isSignUp && renderInput('phoneNumber', '1234567890', 'Phone Number', 'phone-pad')}
               {renderInput('password', '••••••••', 'Password', 'default', true)}
 

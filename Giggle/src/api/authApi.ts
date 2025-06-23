@@ -66,7 +66,8 @@ export const authApi = {
       const fcmToken = await getFCMToken();
       console.log(fcmToken,"fcmToken=====")
       const response = await api.post<AuthResponse>('/auth/login', {
-        ...data,
+        identifier: data.identifier,
+        password: data.password,
         fcmToken
       });
       const { data: responseData } = response.data;

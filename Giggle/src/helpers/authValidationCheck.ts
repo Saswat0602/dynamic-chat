@@ -79,21 +79,34 @@ export const validateForgotPasswordEmail = (email: string): string | null => {
   return null;
 };
 
+export const validateIdentifier = (identifier: string): string | null => {
+  if (!identifier.trim()) {
+    return 'Email or phone number is required';
+  }
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const phoneRegex = /^\d{10}$/;
+  if (!emailRegex.test(identifier) && !phoneRegex.test(identifier)) {
+    return 'Enter a valid email or 10-digit phone number';
+  }
+  return null;
+};
+
 export const validateForm = (formData: {
   fullName: string;
   email: string;
   password: string;
   phoneNumber: string;
+  identifier?: string;
 }, isSignUp: boolean): FormErrors => {
   const newErrors: FormErrors = {};
 
-  const emailError = validateEmail(formData.email);
-  if (emailError) newErrors.email = emailError;
-
-  const passwordError = validatePassword(formData.password);
-  if (passwordError) newErrors.password = passwordError;
-
   if (isSignUp) {
+    const emailError = validateEmail(formData.email);
+    if (emailError) newErrors.email = emailError;
+
+    const passwordError = validatePassword(formData.password);
+    if (passwordError) newErrors.password = passwordError;
+
     const fullNameError = validateFullName(formData.fullName);
     if (fullNameError) newErrors.fullName = fullNameError;
 
@@ -101,6 +114,12 @@ export const validateForm = (formData: {
       const phoneError = validatePhoneNumber(formData.phoneNumber);
       if (phoneError) newErrors.phoneNumber = phoneError;
     }
+  } else {
+    const identifierError = validateIdentifier(formData.identifier || '');
+    if (identifierError) newErrors.email = identifierError; // keep error on 'email' for UI compatibility
+
+    const passwordError = validatePassword(formData.password);
+    if (passwordError) newErrors.password = passwordError;
   }
 
   return newErrors;

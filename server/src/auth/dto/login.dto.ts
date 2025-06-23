@@ -1,12 +1,9 @@
 import { IsEmail, IsString, IsNotEmpty, Matches, IsOptional } from 'class-validator';
 
 export class LoginDto {
-  @IsEmail({}, { message: 'Please provide a valid email address' })
-  @IsNotEmpty({ message: 'Email is required' })
-  @Matches(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/, {
-    message: 'Invalid email format'
-  })
-  email: string;
+  @IsNotEmpty({ message: 'Email or phone number is required' })
+  @IsString()
+  identifier: string; // Can be either email or phone number
 
   @IsString()
   @IsNotEmpty({ message: 'Password is required' })
@@ -18,4 +15,4 @@ export class LoginDto {
   @IsString()
   @IsOptional()
   fcmToken?: string;
-} 
+}

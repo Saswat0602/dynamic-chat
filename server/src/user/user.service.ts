@@ -46,7 +46,7 @@ export class UserService {
     phoneNumber?: string;
   }) {
     const { email, password, name, phoneNumber } = data;
-    console.log(data,"data in teh create user")
+    console.log(data, "data in teh create user")
 
     if (!password) {
       throw new BadRequestException('Password is required');
@@ -85,9 +85,10 @@ export class UserService {
   }
 
 
-  async validateUser({ email, password }: { email: string; password: string }) {
-    const user = await this.prisma.user.findUnique({ 
-      where: { email },
+  async validateUser({ identifier, password }: { identifier: string; password: string }) {
+    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
+    const user = await this.prisma.user.findFirst({
+      where: isEmail ? { email: identifier } : { phoneNumber: identifier },
       select: {
         id: true,
         email: true,
@@ -105,6 +106,7 @@ export class UserService {
         createdAt: true
       }
     });
+
     if (!user) throw new UnauthorizedException('Invalid credentials');
 
     const isMatch = await bcrypt.compare(password, user.password);
@@ -115,22 +117,22 @@ export class UserService {
       const newExpiry = new Date(Date.now() + 15 * 60 * 1000);
 
       await this.prisma.user.update({
-        where: { email },
+        where: isEmail ? { email: identifier } : { phoneNumber: identifier },
         data: {
           otpCode: newOtp,
           otpExpiresAt: newExpiry,
         },
       });
 
-      await this.mailService.sendOTPEmail(email, newOtp);
+      if (isEmail) await this.mailService.sendOTPEmail(identifier, newOtp);
 
-      throw new UnauthorizedException('Email not verified. A new OTP has been sent.');
+      throw new UnauthorizedException('Account not verified. A new OTP has been sent.');
     }
 
-    // Remove password from the returned user object
     const { password: _, ...userWithoutPassword } = user;
     return userWithoutPassword;
   }
+
 
 
   async findById(id: number) {
@@ -139,8 +141,8 @@ export class UserService {
 
   async verifyOTP(email: string, otp: string) {
     const user = await this.prisma.user.findUnique({ where: { email } });
-    console.log(user.otpCode,"otp", user.otpExpiresAt < new Date(), "check the expiry");
-    console.log(otp, "user in verify otp",user.otpCode=== String(otp));
+    console.log(user.otpCode, "otp", user.otpExpiresAt < new Date(), "check the expiry");
+    console.log(otp, "user in verify otp", user.otpCode === String(otp));
 
     if (
       !user ||

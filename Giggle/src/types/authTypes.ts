@@ -31,7 +31,7 @@ export interface RegisterData {
 }
 
 export interface LoginData {
-  email: string;
+  identifier: string; // Can be either email or phone number
   password: string;
 }
 
