@@ -253,4 +253,44 @@ export class ConversationService {
     });
     return { success: true };
   }
+
+  // Update group details (name, icon, description)
+  async updateGroup(conversationId: number, userId: number, dto: { name?: string; icon?: string; description?: string }) {
+    const conversation = await this.prisma.conversation.findUnique({
+      where: { id: conversationId },
+      include: { participants: true },
+    });
+    if (!conversation || !conversation.isGroup) throw new NotFoundException('Group not found');
+    const actor = conversation.participants.find(p => p.userId === userId);
+    if (!actor || (actor.role !== 'OWNER' && actor.role !== 'ADMIN')) {
+      throw new BadRequestException('Not authorized to update group');
+    }
+    const updated = await this.prisma.conversation.update({
+      where: { id: conversationId },
+      data: {
+        name: dto.name,
+        icon: dto.icon,
+        description: dto.description,
+      },
+    });
+    return updated;
+  }
+
+  // Delete a group (only OWNER)
+  async deleteGroup(conversationId: number, userId: number) {
+    const conversation = await this.prisma.conversation.findUnique({
+      where: { id: conversationId },
+      include: { participants: true },
+    });
+    if (!conversation || !conversation.isGroup) throw new NotFoundException('Group not found');
+    const actor = conversation.participants.find(p => p.userId === userId);
+    if (!actor || actor.role !== 'OWNER') {
+      throw new BadRequestException('Only owner can delete group');
+    }
+    // Delete all participants first (to avoid FK issues)
+    await this.prisma.conversationParticipant.deleteMany({ where: { conversationId } });
+    // Delete the conversation
+    await this.prisma.conversation.delete({ where: { id: conversationId } });
+    return { success: true };
+  }
 } 

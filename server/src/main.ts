@@ -24,6 +24,7 @@ async function bootstrap() {
     .setTitle('Dynamic Chat API')
     .setDescription('API documentation for the Dynamic Chat backend')
     .setVersion('1.0')
+    .addBearerAuth()
     .build();
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api-docs', app, document);

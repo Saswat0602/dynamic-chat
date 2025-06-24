@@ -1,13 +1,20 @@
-import { Controller, Get, Post, Body, Param, Request } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Request, Patch, Delete } from '@nestjs/common';
 import { ConversationService } from './services/conversation.service';
+import { GroupService } from './services/group.service';
 import { CreatePersonalConversationDto } from './dto/create-personal-conversation.dto';
 import { CreateGroupConversationDto } from './dto/create-group-conversation.dto';
 import { AddGroupMemberDto } from './dto/add-group-member.dto';
 import { RemoveGroupMemberDto } from './dto/remove-group-member.dto';
+import { UpdateGroupDto } from './dto/update-group.dto';
+import { ApiBearerAuth } from '@nestjs/swagger';
 
+@ApiBearerAuth()
 @Controller('conversations')
 export class ConversationController {
-  constructor(private readonly conversationService: ConversationService) {}
+  constructor(
+    private readonly conversationService: ConversationService,
+    private readonly groupService: GroupService,
+  ) {}
 
   // Get all conversations for current user
   @Get()
@@ -40,20 +47,34 @@ export class ConversationController {
   @Post(':id/add-member')
   async addGroupMember(@Request() req, @Param('id') id: string, @Body() dto: AddGroupMemberDto) {
     const userId = req.user.id;
-    return this.conversationService.addGroupMember(Number(id), userId, dto.memberId);
+    return this.groupService.addGroupMember(Number(id), userId, dto.memberId);
   }
 
   // Remove a member from a group conversation
   @Post(':id/remove-member')
   async removeGroupMember(@Request() req, @Param('id') id: string, @Body() dto: RemoveGroupMemberDto) {
     const userId = req.user.id;
-    return this.conversationService.removeGroupMember(Number(id), userId, dto.memberId);
+    return this.groupService.removeGroupMember(Number(id), userId, dto.memberId);
   }
 
   // Leave a group conversation
   @Post(':id/leave')
   async leaveGroup(@Request() req, @Param('id') id: string) {
     const userId = req.user.id;
-    return this.conversationService.leaveGroup(Number(id), userId);
+    return this.groupService.leaveGroup(Number(id), userId);
+  }
+
+  // Update group details (name, icon, description)
+  @Patch(':id/group')
+  async updateGroup(@Request() req, @Param('id') id: string, @Body() dto: UpdateGroupDto) {
+    const userId = req.user.id;
+    return this.groupService.updateGroup(Number(id), userId, dto);
+  }
+
+  // Delete a group
+  @Delete(':id/group')
+  async deleteGroup(@Request() req, @Param('id') id: string) {
+    const userId = req.user.id;
+    return this.groupService.deleteGroup(Number(id), userId);
   }
 } 

@@ -6,11 +6,12 @@ import { ConversationService } from './services/conversation.service';
 import { MessageService } from './services/message.service';
 import { ConversationController } from './conversation.controller';
 import { PrismaModule } from '../utils/prisma.module';
+import { GroupService } from './services/group.service';
 
 @Module({
   imports: [JwtModule.register({}), PrismaModule],
   controllers: [ConversationController],
-  providers: [ChatGateway, UserService, ConversationService, MessageService],
+  providers: [ChatGateway, UserService, ConversationService, MessageService, GroupService],
   exports: [ConversationService],
 })
 export class ChatModule {}
