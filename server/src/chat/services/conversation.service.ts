@@ -177,4 +177,80 @@ export class ConversationService {
     if (!conversation) throw new NotFoundException('Conversation not found');
     return conversation;
   }
+
+  // Add a member to a group conversation
+  async addGroupMember(conversationId: number, userId: number, memberId: number) {
+    // Check if conversation exists and is a group
+    const conversation = await this.prisma.conversation.findUnique({
+      where: { id: conversationId },
+      include: { participants: true },
+    });
+    if (!conversation || !conversation.isGroup) throw new NotFoundException('Group not found');
+
+    // Only OWNER or ADMIN can add
+    const actor = conversation.participants.find(p => p.userId === userId);
+    if (!actor || (actor.role !== 'OWNER' && actor.role !== 'ADMIN')) {
+      throw new BadRequestException('Not authorized to add members');
+    }
+    // Check if already a member
+    if (conversation.participants.some(p => p.userId === memberId)) {
+      throw new BadRequestException('User already a member');
+    }
+    // Add member
+    await this.prisma.conversationParticipant.create({
+      data: {
+        userId: memberId,
+        conversationId,
+        role: 'MEMBER',
+      },
+    });
+    return { success: true };
+  }
+
+  // Remove a member from a group conversation
+  async removeGroupMember(conversationId: number, userId: number, memberId: number) {
+    const conversation = await this.prisma.conversation.findUnique({
+      where: { id: conversationId },
+      include: { participants: true },
+    });
+    if (!conversation || !conversation.isGroup) throw new NotFoundException('Group not found');
+    const actor = conversation.participants.find(p => p.userId === userId);
+    if (!actor || (actor.role !== 'OWNER' && actor.role !== 'ADMIN')) {
+      throw new BadRequestException('Not authorized to remove members');
+    }
+    // Cannot remove OWNER
+    const target = conversation.participants.find(p => p.userId === memberId);
+    if (!target) throw new NotFoundException('User not a member');
+    if (target.role === 'OWNER') throw new BadRequestException('Cannot remove group owner');
+    await this.prisma.conversationParticipant.delete({
+      where: {
+        userId_conversationId: {
+          userId: memberId,
+          conversationId,
+        },
+      },
+    });
+    return { success: true };
+  }
+
+  // User leaves a group conversation
+  async leaveGroup(conversationId: number, userId: number) {
+    const conversation = await this.prisma.conversation.findUnique({
+      where: { id: conversationId },
+      include: { participants: true },
+    });
+    if (!conversation || !conversation.isGroup) throw new NotFoundException('Group not found');
+    const participant = conversation.participants.find(p => p.userId === userId);
+    if (!participant) throw new NotFoundException('Not a group member');
+    if (participant.role === 'OWNER') throw new BadRequestException('Owner cannot leave group. Transfer ownership or delete group.');
+    await this.prisma.conversationParticipant.delete({
+      where: {
+        userId_conversationId: {
+          userId,
+          conversationId,
+        },
+      },
+    });
+    return { success: true };
+  }
 } 
