@@ -19,6 +19,7 @@ import CustomHeader from '../../components/common/CustomHeader';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { searchUsers } from '../../api/userSearchApi';
 import SearchBar from '../../components/common/SearchBar';
+import { fetchUserConversations } from '../../api/conversationApi';
 
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'chatScreen', 'contactScreen'>;
@@ -107,6 +108,8 @@ const ChatDashboardScreen: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [searchResults, setSearchResults] = useState<Chat[]>([]);
   const [isSearching, setIsSearching] = useState(false);
+  const [chatData, setChatData] = useState<Chat[]>([]);
+  const [loadingChats, setLoadingChats] = useState(true);
 
   const tabs: TabType[] = [
     { key: 'all', label: 'All' },
@@ -114,18 +117,33 @@ const ChatDashboardScreen: React.FC = () => {
     { key: 'group', label: 'Groups' },
   ];
 
-  const chatData: Chat[] = [
-    {
-      id: 1,
-      name: 'Sarah Wilson',
-      lastMessage: 'Hey! How are you doing today?',
-      time: '2:30 PM',
-      unread: 0,
-      avatar: 'https://ik.imagekit.io/SR06022/Screenshot_20190603-065413_One_20UI_20Home_dAB-q3lQ49.jpg',
-      status: 'online',
-      type: 'personal'
-    },
-  ];
+  useEffect(() => {
+    const loadChats = async () => {
+      setLoadingChats(true);
+      try {
+        const data = await fetchUserConversations();
+        // Map API data to Chat type
+        const mapped = (data || []).map((conv: any) => ({
+          id: conv.id,
+          name: conv.isGroup ? conv.name : (conv.participants?.find((p: any) => !p.isSelf)?.name || 'Unknown'),
+          lastMessage: conv.lastMessage?.content || '',
+          time: conv.lastMessage?.createdAt ? new Date(conv.lastMessage.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
+          unread: 0, // You can update this if you have unread count in API
+          avatar: conv.isGroup ? conv.icon : (conv.participants?.find((p: any) => !p.isSelf)?.profilePicture),
+          status: 'offline', // You can update this if you have status in API
+          type: conv.isGroup ? 'group' : 'personal',
+          isGroup: conv.isGroup,
+        }));
+        setChatData(mapped);
+      } catch (err) {
+        setChatData([]);
+        console.error('Failed to load conversations:', err);
+      } finally {
+        setLoadingChats(false);
+      }
+    };
+    loadChats();
+  }, []);
 
   // Memoized search function
   const handleUserSearch = useCallback((query: string) => {
@@ -233,13 +251,17 @@ const ChatDashboardScreen: React.FC = () => {
 
       {/* Chat List */}
       <View style={styles.chatListContainer}>
-        {isSearching ? (
+        {loadingChats ? (
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 40 }}>
+            <Text style={{ color: theme.onSurfaceVariant, fontSize: 16 }}>Loading conversations...</Text>
+          </View>
+        ) : isSearching ? (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 40 }}>
             <Text style={{ color: theme.onSurfaceVariant, fontSize: 16 }}>Searching...</Text>
           </View>
         ) : displayedChats.length === 0 ? (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 40 }}>
-            <Text style={{ color: theme.onSurfaceVariant, fontSize: 16 }}>No results found</Text>
+            <Text style={{ color: theme.onSurfaceVariant, fontSize: 16 }}>No conversations yet. Start a new chat!</Text>
           </View>
         ) : (
           <FlashList
