@@ -6,6 +6,7 @@ import { NotificationModule } from './notification/notification.module';
 import { ChatModule } from './chat/chat.module';
 import { CloudinaryModule } from './cloudinary/cloudinary.module';
 import { ImageKitModule } from './imagekit/imagekit.module';
+import { ContactsModule } from './contacts/contacts.module';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { ImageKitModule } from './imagekit/imagekit.module';
     ChatModule,
     CloudinaryModule,
     ImageKitModule,
+    ContactsModule,
   ],
   controllers: [AppController],
   providers: [

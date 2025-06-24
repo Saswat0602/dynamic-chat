@@ -1,10 +1,14 @@
 import { configureStore } from '@reduxjs/toolkit';
 import authReducer from './slices/authSlice';
+import { contactsApi } from './slices/contactsApi';
 
 export const store = configureStore({
   reducer: {
     auth: authReducer,
+    [contactsApi.reducerPath]: contactsApi.reducer,
   },
+  middleware: (getDefaultMiddleware) =>
+    getDefaultMiddleware().concat(contactsApi.middleware),
 });
 
 export type RootState = ReturnType<typeof store.getState>;

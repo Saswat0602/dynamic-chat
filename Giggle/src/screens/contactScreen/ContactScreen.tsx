@@ -6,6 +6,7 @@ import {
   PermissionsAndroid,
   Platform,
   NativeModules,
+  ActivityIndicator,
 } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { createStyles } from './ContactScree.style';
@@ -16,6 +17,8 @@ import { MenuItem } from './components/MenuItem';
 import { useTheme } from '../../utils/themeHelper';
 import CustomHeader from '../../components/common/CustomHeader';
 import { useNavigation } from '@react-navigation/native';
+import { useFetchMatchedContactsMutation } from '../../redux/slices/contactsApi';
+import { useAppSelector } from '../../redux/hooks';
 
 const { ContactsModule } = NativeModules;
 
@@ -31,6 +34,10 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchMode, setIsSearchMode] = useState(false);
   const navigation = useNavigation();
+  const [matchedContacts, setMatchedContacts] = useState<Contact[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [fetchMatchedContacts] = useFetchMatchedContactsMutation();
+  const user = useAppSelector(state => state.auth.user);
 
   useEffect(() => {
     const loadContacts = async () => {
@@ -46,7 +53,22 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({
           );
           if (granted === PermissionsAndroid.RESULTS.GRANTED) {
             const deviceContacts = await ContactsModule.getContacts();
-            console.log('Device Contacts:', deviceContacts);
+            const phoneNumbers = deviceContacts.map((c: any) => c.phoneNumber).filter(Boolean);
+            setLoading(true);
+            try {
+              const users = await fetchMatchedContacts(phoneNumbers).unwrap();
+              setMatchedContacts(users.map((u: any) => ({
+                id: String(u.id),
+                name: u.name,
+                phoneNumber: u.phoneNumber,
+                avatar: u.profilePicture,
+              })));
+            } catch (err) {
+              console.error('Error fetching matched contacts:', err);
+              setMatchedContacts([]);
+            } finally {
+              setLoading(false);
+            }
           }
         } catch (error) {
           console.error('Error loading contacts:', error);
@@ -55,15 +77,15 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({
     };
 
     loadContacts();
-  }, []);
+  }, [fetchMatchedContacts]);
 
   const filteredContacts = useMemo(() => {
-    if (!searchQuery.trim()) return SAMPLE_CONTACTS;
-    return SAMPLE_CONTACTS.filter(contact =>
+    if (!searchQuery.trim()) return matchedContacts;
+    return matchedContacts.filter(contact =>
       contact.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       contact.phoneNumber.includes(searchQuery)
     );
-  }, [searchQuery]);
+  }, [searchQuery, matchedContacts]);
 
   const handleContactPress = useCallback((contact: Contact) => {
     onContactPress(contact);
@@ -179,17 +201,24 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({
         onSearchClear={handleSearchClear}
       />
 
-      <FlashList
-        data={filteredContacts}
-        renderItem={renderContact}
-        keyExtractor={keyExtractor}
-        ListHeaderComponent={ListHeaderComponent}
-        ListFooterComponent={ListFooterComponent}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.listContainer}
-        estimatedItemSize={72}
-      />
-
+      {loading ? (
+        <ActivityIndicator size="large" color={theme.primary} style={{ marginTop: 40 }} />
+      ) : filteredContacts.length === 0 ? (
+        <View style={{ alignItems: 'center', marginTop: 40 }}>
+          <Text>No contacts found on Giggle.</Text>
+        </View>
+      ) : (
+        <FlashList
+          data={filteredContacts}
+          renderItem={renderContact}
+          keyExtractor={keyExtractor}
+          ListHeaderComponent={ListHeaderComponent}
+          ListFooterComponent={ListFooterComponent}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.listContainer}
+          estimatedItemSize={72}
+        />
+      )}
     </View>
   );
 };

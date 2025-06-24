@@ -12,4 +12,12 @@ export interface CachedUser {
   email: string;
   isActive: boolean;
   password: string;
+}
+
+export interface UserContact {
+  id: number;
+  name: string;
+  phoneNumber: string;
+  profilePicture?: string;
+  username?: string;
 } 
