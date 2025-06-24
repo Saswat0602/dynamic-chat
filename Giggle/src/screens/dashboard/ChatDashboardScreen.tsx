@@ -17,9 +17,9 @@ import { createStyles } from './ChatDashboard.style';
 import { ContactAvatar } from '../../components/common/ContactAvatar';
 import CustomHeader from '../../components/common/CustomHeader';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
-import { useUserConversations, Chat } from '../hooks/useUserConversations';
-import { useSearchUsers } from '../hooks/useSearchUsers';
 import SearchBar from '../../components/common/SearchBar';
+import { Chat, useUserConversations } from '../../hooks/useUserConversations';
+import { useSearchUsers } from '../../hooks/useSearchUsers';
 
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'chatScreen', 'contactScreen'>;
