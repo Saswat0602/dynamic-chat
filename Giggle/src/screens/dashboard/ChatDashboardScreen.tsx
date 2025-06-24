@@ -18,6 +18,7 @@ import { ContactAvatar } from '../../components/common/ContactAvatar';
 import CustomHeader from '../../components/common/CustomHeader';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { searchUsers } from '../../api/userSearchApi';
+import SearchBar from '../../components/common/SearchBar';
 
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'chatScreen', 'contactScreen'>;
@@ -192,26 +193,12 @@ const ChatDashboardScreen: React.FC = () => {
 
       {/* Search Bar */}
       <View style={styles.searchContainer}>
-        <View style={styles.searchInputContainer}>
-          <View style={styles.searchIcon}>
-            <MaterialIcons name="search" size={24} color={theme.onSurface} />
-          </View>
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Search ..."
-            placeholderTextColor={theme.placeholder}
-            value={searchQuery}
-            onChangeText={handleUserSearch}
-          />
-          {searchQuery.length > 0 && (
-            <TouchableOpacity
-              style={styles.clearButton}
-              onPress={() => handleUserSearch('')}
-            >
-              <Text style={styles.clearButtonText}>×</Text>
-            </TouchableOpacity>
-          )}
-        </View>
+        <SearchBar
+          value={searchQuery}
+          onChangeText={handleUserSearch}
+          onClear={() => handleUserSearch('')}
+          placeholder="Search ..."
+        />
       </View>
 
       {/* Tab Navigation */}

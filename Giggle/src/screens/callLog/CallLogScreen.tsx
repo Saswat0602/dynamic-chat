@@ -13,7 +13,8 @@ import { FlashList } from '@shopify/flash-list';
 import { useTheme } from '../../utils/themeHelper';
 import CustomHeader from '../../components/common/CustomHeader';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
-import { callLogStyles } from './CallLogScreen.style';
+import { createCallLogStyles } from './CallLogScreen.style';
+import SearchBar from '../../components/common/SearchBar';
 
 
 interface CallLogItem {
@@ -30,6 +31,7 @@ interface CallLogItem {
 
 const CallLogScreen = () => {
   const theme = useTheme();
+  const styles = createCallLogStyles(theme);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [activeTab, setActiveTab] = useState<'all' | 'missed'>('all');
 
@@ -95,75 +97,44 @@ const CallLogScreen = () => {
 
   const CallLogItem = ({ item, index }: { item: CallLogItem; index: number }) => {
     return (
-      <Animated.View
-        style={[
-          callLogStyles.callItem,
-          { backgroundColor: theme.surface }
-        ]}
-      >
+      <View style={styles.callItemContainer}>
         <TouchableOpacity
-          style={callLogStyles.callContent}
+          style={styles.callItem}
           activeOpacity={0.7}
         >
-          <View style={callLogStyles.avatarContainer}>
-            <View
-              style={[
-                callLogStyles.avatar,
-                { backgroundColor: theme.primary }
-              ]}
-            >
-              <Text style={callLogStyles.avatarText}>{item.avatar}</Text>
+          <View style={styles.avatarContainer}>
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>{item.avatar}</Text>
             </View>
           </View>
 
-          <View style={callLogStyles.callInfo}>
-            <View style={callLogStyles.callHeader}>
-              <Text
-                style={[
-                  callLogStyles.callName,
-                  { color: theme.onSurface }
-                ]}
-                numberOfLines={1}
-              >
+          <View style={styles.callInfo}>
+            <View style={styles.callHeader}>
+              <Text style={styles.callName} numberOfLines={1}>
                 {item.name}
               </Text>
-              <View style={callLogStyles.timeContainer}>
-                <Text
-                  style={[
-                    callLogStyles.timeText,
-                    { color: theme.onSurfaceVariant }
-                  ]}
-                >
-                  {item.time}
-                </Text>
-              </View>
+              <Text style={styles.timeText}>{item.time}</Text>
             </View>
-
-            <View style={callLogStyles.callDetails}>
+            <View style={styles.callDetails}>
               <MaterialIcons
                 name={getCallTypeIcon(item.callType, item.isVideo)}
                 size={16}
                 color={getCallTypeColor(item.callType)}
-                style={callLogStyles.callTypeIcon}
+                style={styles.callTypeIcon}
               />
-              <Text
-                style={[
-                  callLogStyles.callType,
-                  { color: getCallTypeColor(item.callType) }
-                ]}
-              >
+              <Text style={styles.callType}>
                 {item.callType.charAt(0).toUpperCase() + item.callType.slice(1)}
                 {item.callDuration && ` • ${item.callDuration}`}
               </Text>
               {item.isGroup && (
-                <Text style={[callLogStyles.groupTag, { color: theme.primary }]}>
+                <Text style={styles.groupTag}>
                   Group Call
                 </Text>
               )}
             </View>
           </View>
 
-          <TouchableOpacity style={callLogStyles.callButton}>
+          <TouchableOpacity style={styles.callButton}>
             <MaterialIcons
               name={item.isVideo ? 'videocam' : 'call'}
               size={24}
@@ -171,12 +142,13 @@ const CallLogScreen = () => {
             />
           </TouchableOpacity>
         </TouchableOpacity>
-      </Animated.View>
+        {index !== filteredCallLogs.length - 1 && <View style={styles.divider} />}
+      </View>
     );
   };
 
   return (
-    <SafeAreaView style={[callLogStyles.container, { backgroundColor: theme.background }]}>
+    <SafeAreaView style={styles.container}>
       <CustomHeader 
         screenName="Call Log"
         rightActions="default"
@@ -185,40 +157,31 @@ const CallLogScreen = () => {
         onMorePress={() => Alert.alert('More', 'More options')}
       />
 
-      <View style={callLogStyles.contentContainer}>
-        <View style={[callLogStyles.searchContainer, { backgroundColor: theme.inputBackground }]}>
-          <MaterialIcons name="search" size={24} color={theme.onSurfaceVariant} style={callLogStyles.searchIcon} />
-          <TextInput
-            style={[callLogStyles.searchInput, { color: theme.onSurface }]}
-            placeholder="Search call logs..."
-            placeholderTextColor={theme.placeholder}
+      <View style={styles.contentContainer}>
+        <View style={styles.searchContainer}>
+          <SearchBar
             value={searchQuery}
             onChangeText={setSearchQuery}
+            onClear={() => setSearchQuery('')}
+            placeholder="Search call logs..."
+            containerStyle={styles.searchInputContainer}
+            inputStyle={{ color: theme.onSurface }}
           />
-          {searchQuery.length > 0 && (
-            <TouchableOpacity 
-              style={callLogStyles.clearButton}
-              onPress={() => setSearchQuery('')}
-            >
-              <MaterialIcons name="close" size={20} color={theme.onSurfaceVariant} />
-            </TouchableOpacity>
-          )}
         </View>
 
-        <View style={callLogStyles.tabContainer}>
+        <View style={styles.tabContainer}>
           {['all', 'missed'].map((tab) => (
             <TouchableOpacity
               key={tab}
               style={[
-                callLogStyles.tabButton,
-                activeTab === tab && { backgroundColor: theme.surfaceVariant }
+                styles.tabButton,
+                activeTab === tab && styles.activeTabButton
               ]}
               onPress={() => setActiveTab(tab as any)}
             >
               <Text style={[
-                callLogStyles.tabText,
-                { color: theme.onSurfaceVariant },
-                activeTab === tab && { color: theme.primary, fontWeight: '600' }
+                styles.tabText,
+                activeTab === tab && styles.activeTabText
               ]}>
                 {tab.charAt(0).toUpperCase() + tab.slice(1)}
               </Text>
@@ -233,7 +196,7 @@ const CallLogScreen = () => {
           )}
           keyExtractor={(item) => item.id}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={callLogStyles.callListContent}
+          contentContainerStyle={styles.callListContent}
           estimatedItemSize={80}
         />
       </View>
