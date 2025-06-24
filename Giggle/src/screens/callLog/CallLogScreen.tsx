@@ -15,6 +15,7 @@ import CustomHeader from '../../components/common/CustomHeader';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { createCallLogStyles } from './CallLogScreen.style';
 import SearchBar from '../../components/common/SearchBar';
+import CallLogSkeleton from '../../components/loaders/CallLogSkeleton';
 
 
 interface CallLogItem {
@@ -34,6 +35,7 @@ const CallLogScreen = () => {
   const styles = createCallLogStyles(theme);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [activeTab, setActiveTab] = useState<'all' | 'missed'>('all');
+  const [loading, setLoading] = useState(false);
 
   const [callLogs] = useState<CallLogItem[]>([
     {
@@ -189,16 +191,20 @@ const CallLogScreen = () => {
           ))}
         </View>
 
-        <FlashList
-          data={filteredCallLogs}
-          renderItem={({ item, index }) => (
-            <CallLogItem item={item} index={index} />
-          )}
-          keyExtractor={(item) => item.id}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.callListContent}
-          estimatedItemSize={80}
-        />
+        {loading ? (
+          <CallLogSkeleton />
+        ) : (
+          <FlashList
+            data={filteredCallLogs}
+            renderItem={({ item, index }) => (
+              <CallLogItem item={item} index={index} />
+            )}
+            keyExtractor={(item) => item.id}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.callListContent}
+            estimatedItemSize={80}
+          />
+        )}
       </View>
     </SafeAreaView>
   );

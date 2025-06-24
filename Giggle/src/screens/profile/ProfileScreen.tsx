@@ -21,6 +21,7 @@ import { useTheme } from '../../utils/themeHelper';
 import { updateUserProfile, uploadProfilePicture } from '../../api/userDataUpdate';
 import ProfileDataUpdate from './components/ProfileDataUpdate';
 import ProfilePictureEditor from './components/ProfilePictureEditor';
+import ProfileSkeleton from '../../components/loaders/ProfileSkeleton';
 
 type ProfileScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Dashboard'>;
 
@@ -158,6 +159,10 @@ const ProfileScreen = () => {
       <MaterialIcons name="chevron-right" size={24} color={theme.onSurfaceVariant} />
     </TouchableOpacity>
   );
+
+  if (!user) {
+    return <ProfileSkeleton />;
+  }
 
   return (
     <View style={styles.container}>

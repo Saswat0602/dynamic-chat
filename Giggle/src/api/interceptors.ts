@@ -1,5 +1,7 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { store } from '../redux/store';
+import { setAuthData } from '../redux/slices/authSlice';
 
 export interface CustomAxiosRequestConfig extends InternalAxiosRequestConfig {
   _retry?: boolean;
@@ -9,11 +11,11 @@ export interface ErrorResponse {
   message: string;
 }
 
-
 // Attach ONLY the access token to each request
 export const requestInterceptor = async (config: InternalAxiosRequestConfig) => {
   try {
-    const token = await AsyncStorage.getItem('@auth_token');
+    const state = store.getState();
+    const token = state.auth.accessToken;
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -61,6 +63,15 @@ export const responseInterceptor = async (error: AxiosError): Promise<never> => 
       // Store new tokens
       await AsyncStorage.setItem('@auth_token', accessToken);
       await AsyncStorage.setItem('@refresh_token', newRefreshToken);
+
+      // Update Redux store with new tokens and current user
+      const state = store.getState();
+      const user = state.auth.user;
+      store.dispatch(setAuthData({
+        user,
+        accessToken,
+        refreshToken: newRefreshToken,
+      }));
 
       // Retry the original request with the new access token
       originalRequest.headers.Authorization = `Bearer ${accessToken}`;

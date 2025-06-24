@@ -1,5 +1,4 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import { authApi } from '../../api/authApi';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const TOKEN_KEY = '@auth_token';
@@ -48,7 +47,6 @@ export const initializeAuth = createAsyncThunk('auth/initialize', async () => {
   }
 });
 
-// Helper function to store auth data
 const storeAuthData = async (user: any, accessToken: string, refreshToken: string) => {
   try {
     await AsyncStorage.multiSet([
@@ -61,10 +59,8 @@ const storeAuthData = async (user: any, accessToken: string, refreshToken: strin
   }
 };
 
-// Helper function to clear auth data
 const clearStoredAuthData = async () => {
   try {
-    // Remove items individually instead of using multiRemove
     await AsyncStorage.removeItem(TOKEN_KEY);
     await AsyncStorage.removeItem(REFRESH_TOKEN_KEY);
     await AsyncStorage.removeItem(USER_KEY);
@@ -83,8 +79,6 @@ export const authSlice = createSlice({
       state.accessToken = accessToken;
       state.refreshToken = refreshToken;
       state.isAuthenticated = !!accessToken;
-      
-      // Only store in AsyncStorage if values are not null
       if (accessToken && refreshToken && user) {
         storeAuthData(user, accessToken, refreshToken);
       }
@@ -94,12 +88,10 @@ export const authSlice = createSlice({
       state.accessToken = null;
       state.refreshToken = null;
       state.isAuthenticated = false;
-      // Clear from AsyncStorage
       clearStoredAuthData();
     },
     updateUserData: (state, action) => {
       state.user = action.payload;
-      // Update user data in AsyncStorage
       if (state.accessToken && state.refreshToken) {
         storeAuthData(action.payload, state.accessToken, state.refreshToken);
       }
@@ -116,7 +108,6 @@ export const authSlice = createSlice({
       })
       .addCase(initializeAuth.rejected, (state) => {
         state.isLoaded = true;
-        // Clear state if initialization fails
         state.user = null;
         state.accessToken = null;
         state.refreshToken = null;

@@ -20,6 +20,7 @@ import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import SearchBar from '../../components/common/SearchBar';
 import { Chat, useUserConversations } from '../../hooks/useUserConversations';
 import { useSearchUsers } from '../../hooks/useSearchUsers';
+import ChatListSkeleton from '../../components/loaders/ChatListSkeleton';
 
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'chatScreen', 'contactScreen'>;
@@ -191,9 +192,7 @@ const ChatDashboardScreen: React.FC = () => {
       {/* Chat List */}
       <View style={styles.chatListContainer}>
         {loadingChats ? (
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 40 }}>
-            <Text style={{ color: theme.onSurfaceVariant, fontSize: 16 }}>Loading conversations...</Text>
-          </View>
+          <ChatListSkeleton />
         ) : isSearching ? (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 40 }}>
             <Text style={{ color: theme.onSurfaceVariant, fontSize: 16 }}>Searching...</Text>

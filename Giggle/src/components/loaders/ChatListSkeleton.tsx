@@ -1,0 +1,21 @@
+import React from 'react';
+import { View } from 'react-native';
+import SkeletonLoader from './SkeletonLoader';
+
+const ChatListSkeleton: React.FC = () => {
+  return (
+    <View style={{ padding: 16 }}>
+      {[...Array(8)].map((_, i) => (
+        <View key={i} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 24 }}>
+          <SkeletonLoader width={48} height={48} borderRadius={24} style={{ marginRight: 16 }} />
+          <View style={{ flex: 1 }}>
+            <SkeletonLoader width={140} height={16} borderRadius={8} style={{ marginBottom: 8 }} />
+            <SkeletonLoader width={100} height={12} borderRadius={6} />
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+};
+
+export default ChatListSkeleton; 

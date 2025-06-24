@@ -6,12 +6,10 @@ import {
   PermissionsAndroid,
   Platform,
   NativeModules,
-  ActivityIndicator,
 } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { createStyles } from './ContactScree.style';
 import { ContactsScreenProps, Contact } from '../../types/contactScreenTypes';
-import { SAMPLE_CONTACTS } from './constants';
 import { ContactItem } from './components/ContactItem';
 import { MenuItem } from './components/MenuItem';
 import { useTheme } from '../../utils/themeHelper';
@@ -19,6 +17,7 @@ import CustomHeader from '../../components/common/CustomHeader';
 import { useNavigation } from '@react-navigation/native';
 import { useFetchMatchedContactsMutation } from '../../redux/slices/contactsApi';
 import { useAppSelector } from '../../redux/hooks';
+import ContactListSkeleton from '../../components/loaders/ContactListSkeleton';
 
 const { ContactsModule } = NativeModules;
 
@@ -35,7 +34,7 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({
   const [isSearchMode, setIsSearchMode] = useState(false);
   const navigation = useNavigation();
   const [matchedContacts, setMatchedContacts] = useState<Contact[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [fetchMatchedContacts] = useFetchMatchedContactsMutation();
   const user = useAppSelector(state => state.auth.user);
 
@@ -202,22 +201,29 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({
       />
 
       {loading ? (
-        <ActivityIndicator size="large" color={theme.primary} style={{ marginTop: 40 }} />
-      ) : filteredContacts.length === 0 ? (
-        <View style={{ alignItems: 'center', marginTop: 40 }}>
-          <Text>No contacts found on Giggle.</Text>
-        </View>
+        <ContactListSkeleton />
       ) : (
-        <FlashList
-          data={filteredContacts}
-          renderItem={renderContact}
-          keyExtractor={keyExtractor}
-          ListHeaderComponent={ListHeaderComponent}
-          ListFooterComponent={ListFooterComponent}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.listContainer}
-          estimatedItemSize={72}
-        />
+        <>
+          {ListHeaderComponent}
+          {filteredContacts.length === 0 ? (
+            <>
+              <View style={{ alignItems: 'center', marginTop: 40 }}>
+                <Text>No contacts found on Giggle.</Text>
+              </View>
+              {ListFooterComponent}
+            </>
+          ) : (
+            <FlashList
+              data={filteredContacts}
+              renderItem={renderContact}
+              keyExtractor={keyExtractor}
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.listContainer}
+              estimatedItemSize={72}
+              ListFooterComponent={ListFooterComponent}
+            />
+          )}
+        </>
       )}
     </View>
   );
