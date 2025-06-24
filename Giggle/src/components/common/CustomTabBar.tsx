@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, TouchableOpacity, Text, StyleSheet, Dimensions } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, TouchableOpacity, Text, StyleSheet, Dimensions, Keyboard } from 'react-native';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,13 +21,27 @@ const CustomTabBar: React.FC<BottomTabBarProps> = ({ state, descriptors, navigat
   const insets = useSafeAreaInsets();
   const indicatorPosition = useSharedValue(state.index * (width / TAB_COUNT));
 
-  React.useEffect(() => {
+  // Hide tab bar when keyboard is open
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
+  useEffect(() => {
+    const showSubscription = Keyboard.addListener('keyboardDidShow', () => setKeyboardVisible(true));
+    const hideSubscription = Keyboard.addListener('keyboardDidHide', () => setKeyboardVisible(false));
+    return () => {
+      showSubscription.remove();
+      hideSubscription.remove();
+    };
+  }, []);
+
+  useEffect(() => {
     indicatorPosition.value = withSpring(state.index * (width / TAB_COUNT), { damping: 15 });
   }, [state.index]);
 
   const animatedIndicatorStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: indicatorPosition.value }],
   }));
+
+  // Only conditionally render the UI, not the hooks
+  if (keyboardVisible) return <View style={{ height: 0 }} />;
 
   return (
     <View
@@ -86,7 +100,6 @@ const CustomTabBar: React.FC<BottomTabBarProps> = ({ state, descriptors, navigat
             />
             {isFocused && <Text
               style={[
-                // styles.label,
                 {
                   color: isFocused ? theme.tabBarActive : theme.tabBarInactive,
                   fontWeight: '700',
