@@ -18,6 +18,7 @@ export const contactsApi = createApi({
     prepareHeaders: (headers, { getState }) => {
       const state = getState() as RootState;
       const token = state.auth.accessToken;
+      console.log('RTK Query prepareHeaders token:', token); // DEBUG
       if (token) headers.set('Authorization', `Bearer ${token}`);
       return headers;
     },

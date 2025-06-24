@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Request, Patch, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Request, Patch, Delete, UseGuards } from '@nestjs/common';
 import { ConversationService } from './services/conversation.service';
 import { GroupService } from './services/group.service';
 import { CreatePersonalConversationDto } from './dto/create-personal-conversation.dto';
@@ -7,8 +7,10 @@ import { AddGroupMemberDto } from './dto/add-group-member.dto';
 import { RemoveGroupMemberDto } from './dto/remove-group-member.dto';
 import { UpdateGroupDto } from './dto/update-group.dto';
 import { ApiBearerAuth } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 
 @ApiBearerAuth()
+@UseGuards(JwtAuthGuard)
 @Controller('conversations')
 export class ConversationController {
   constructor(
