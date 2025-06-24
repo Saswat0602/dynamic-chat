@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback, useEffect } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import {
   View,
   Text,
@@ -17,24 +17,12 @@ import { createStyles } from './ChatDashboard.style';
 import { ContactAvatar } from '../../components/common/ContactAvatar';
 import CustomHeader from '../../components/common/CustomHeader';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
-import { searchUsers } from '../../api/userSearchApi';
+import { useUserConversations, Chat } from '../hooks/useUserConversations';
+import { useSearchUsers } from '../hooks/useSearchUsers';
 import SearchBar from '../../components/common/SearchBar';
-import { fetchUserConversations } from '../../api/conversationApi';
 
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'chatScreen', 'contactScreen'>;
-
-interface Chat {
-  id: number;
-  name: string;
-  lastMessage: string;
-  time: string;
-  unread: number;
-  avatar?: string;
-  status: 'online' | 'offline' | 'away';
-  type: 'personal' | 'group';
-  isGroup?: boolean;
-}
 
 interface TabType {
   key: string;
@@ -106,10 +94,8 @@ const ChatDashboardScreen: React.FC = () => {
   const navigation = useNavigation<NavigationProp>();
   const [activeTab, setActiveTab] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [searchResults, setSearchResults] = useState<Chat[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
-  const [chatData, setChatData] = useState<Chat[]>([]);
-  const [loadingChats, setLoadingChats] = useState(true);
+  const { data: conversations, loading: loadingChats, error: conversationsError } = useUserConversations();
+  const { results: searchResults, loading: isSearching, error: searchError, search: searchUsers, clear: clearSearch } = useSearchUsers();
 
   const tabs: TabType[] = [
     { key: 'all', label: 'All' },
@@ -117,64 +103,17 @@ const ChatDashboardScreen: React.FC = () => {
     { key: 'group', label: 'Groups' },
   ];
 
-  useEffect(() => {
-    const loadChats = async () => {
-      setLoadingChats(true);
-      try {
-        const data = await fetchUserConversations();
-        // Map API data to Chat type
-        const mapped = (data || []).map((conv: any) => ({
-          id: conv.id,
-          name: conv.isGroup ? conv.name : (conv.participants?.find((p: any) => !p.isSelf)?.name || 'Unknown'),
-          lastMessage: conv.lastMessage?.content || '',
-          time: conv.lastMessage?.createdAt ? new Date(conv.lastMessage.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
-          unread: 0, // You can update this if you have unread count in API
-          avatar: conv.isGroup ? conv.icon : (conv.participants?.find((p: any) => !p.isSelf)?.profilePicture),
-          status: 'offline', // You can update this if you have status in API
-          type: conv.isGroup ? 'group' : 'personal',
-          isGroup: conv.isGroup,
-        }));
-        setChatData(mapped);
-      } catch (err) {
-        setChatData([]);
-        console.error('Failed to load conversations:', err);
-      } finally {
-        setLoadingChats(false);
-      }
-    };
-    loadChats();
-  }, []);
+  // Data is already mapped to Chat type in the hook
+  const chatData: Chat[] = conversations || [];
 
-  // Memoized search function
   const handleUserSearch = useCallback((query: string) => {
     setSearchQuery(query);
     if (query.trim().length > 0) {
-      setIsSearching(true);
-      searchUsers(query.trim())
-        .then(data => {
-          // Map API data to Chat type
-          const mapped = data.map((user: any) => ({
-            id: user.id,
-            name: user.name || user.username || '',
-            lastMessage: '',
-            time: '',
-            unread: 0,
-            avatar: user.profilePicture,
-            status: 'offline',
-            type: 'personal',
-          }));
-          setSearchResults(mapped);
-        })
-        .catch(err => {
-          setSearchResults([]);
-          console.error('User search error:', err);
-        })
-        .finally(() => setIsSearching(false));
+      searchUsers(query.trim());
     } else {
-      setSearchResults([]);
-      setIsSearching(false);
+      clearSearch();
     }
-  }, []);
+  }, [searchUsers, clearSearch]);
 
   // Memoized displayed chats
   const displayedChats = React.useMemo(() => {
