@@ -55,6 +55,9 @@ const ChatScreen = () => {
   const [isUserDetailsVisible, setIsUserDetailsVisible] = useState(false);
   const [conversation, setConversation] = useState<any>(null);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [hasMore, setHasMore] = useState(true);
+  const [nextCursor, setNextCursor] = useState<number | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [socket, setSocket] = useState<any>(null);
   const [refreshing, setRefreshing] = useState(false);
   const flatListRef = useRef<any>(null);
@@ -74,20 +77,56 @@ const ChatScreen = () => {
     about: '',
   };
 
-  // Fetch messages when conversation is set
+  // Fetch messages when ChatScreen is opened or conversation/user changes
   useEffect(() => {
-    const fetchMessages = async () => {
+    const fetchOrCreateConversationAndMessages = async () => {
       if (conversation && conversation.id) {
         try {
-          const msgs = await conversationApi.getMessages(conversation.id);
+          const { messages: msgs, hasMore, nextCursor } = await conversationApi.getMessages(conversation.id);
           setMessages(msgs);
+          setHasMore(hasMore);
+          setNextCursor(nextCursor);
         } catch (err) {
+          setMessages([]);
+          setHasMore(false);
+          setNextCursor(null);
           console.error('Failed to fetch messages:', err);
+        }
+      } else if (userDetails && userDetails.id) {
+        try {
+          const conv = await conversationApi.createOrGetPersonalConversation(userDetails.id);
+          setConversation(conv);
+          const { messages: msgs, hasMore, nextCursor } = await conversationApi.getMessages(conv.id);
+          setMessages(msgs);
+          setHasMore(hasMore);
+          setNextCursor(nextCursor);
+        } catch (err) {
+          setMessages([]);
+          setHasMore(false);
+          setNextCursor(null);
+          console.error('Failed to get conversation or messages:', err);
         }
       }
     };
-    fetchMessages();
-  }, [conversation]);
+    fetchOrCreateConversationAndMessages();
+    // eslint-disable-next-line
+  }, [conversation?.id, userDetails?.id]);
+
+  // Load more messages (pagination)
+  const loadMoreMessages = useCallback(async () => {
+    if (!conversation?.id || !hasMore || loadingMore || !nextCursor) return;
+    setLoadingMore(true);
+    try {
+      const { messages: olderMsgs, hasMore: more, nextCursor: newCursor } = await conversationApi.getMessages(conversation.id, nextCursor);
+      setMessages(prev => [...olderMsgs, ...prev]);
+      setHasMore(more);
+      setNextCursor(newCursor);
+    } catch (err) {
+      console.error('Failed to load more messages:', err);
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [conversation?.id, hasMore, loadingMore, nextCursor]);
 
   const sendMessage = useCallback(async () => {
     if (!message.trim()) return;
@@ -201,7 +240,13 @@ const ChatScreen = () => {
               }
             }
           }}
-          estimatedItemSize={80}
+          onStartReached={loadMoreMessages}
+          onStartReachedThreshold={100}
+          ListHeaderComponent={loadingMore ? (
+            <View style={{ alignItems: 'center', padding: 8 }}>
+              <Text style={{ color: theme.onSurfaceVariant, fontSize: 12 }}>Loading more...</Text>
+            </View>
+          ) : null}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}

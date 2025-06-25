@@ -28,10 +28,15 @@ export class MessageService {
     return message;
   }
 
-  async getMessagesForConversation(conversationId: number) {
-    return this.prisma.message.findMany({
+  async getMessagesForConversation(conversationId: number, cursor?: number, limit: number = 100) {
+    const messages = await this.prisma.message.findMany({
       where: { conversationId },
-      orderBy: { createdAt: 'asc' },
+      orderBy: { createdAt: 'desc' },
+      take: limit,
+      ...(cursor && {
+        cursor: { id: cursor },
+        skip: 1,
+      }),
       include: {
         sender: {
           select: {
@@ -43,6 +48,11 @@ export class MessageService {
         },
       },
     });
+    // For UI, return messages in ascending order
+    const ordered = messages.slice().reverse();
+    const hasMore = messages.length === limit;
+    const nextCursor = hasMore ? messages[messages.length - 1]?.id : null;
+    return { messages: ordered, hasMore, nextCursor };
   }
 
   async markAsDelivered(messageId: number, userId: number) {

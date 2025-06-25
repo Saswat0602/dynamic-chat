@@ -11,13 +11,16 @@ export const conversationApi = {
       throw error;
     }
   },
-  getMessages: async (conversationId: number) => {
+  getMessages: async (conversationId: number, cursor?: number, limit: number = 100) => {
     try {
-      const response = await api.get(`/conversations/${conversationId}/messages`);
+      const params = new URLSearchParams();
+      if (cursor) params.append('cursor', cursor.toString());
+      if (limit) params.append('limit', limit.toString());
+      const response = await api.get(`/conversations/${conversationId}/messages?${params.toString()}`);
       return response.data;
     } catch (error) {
       console.error('Error fetching messages:', error);
-      throw error;
+      return { messages: [], hasMore: false, nextCursor: null };
     }
   },
   sendMessage: async (conversationId: number, content: string, messageType: string = 'TEXT', replyToId?: number) => {

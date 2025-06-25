@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Request, Patch, Delete, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Request, Patch, Delete, UseGuards, Query } from '@nestjs/common';
 import { ConversationService } from './services/conversation.service';
 import { GroupService } from './services/group.service';
 import { CreatePersonalConversationDto } from './dto/create-personal-conversation.dto';
@@ -103,9 +103,21 @@ export class ConversationController {
     return message;
   }
 
-  // Get all messages for a conversation
+  // Get all messages for a conversation (paginated)
   @Get(':id/messages')
-  async getMessages(@Param('id') id: string) {
-    return this.messageService.getMessagesForConversation(Number(id));
+  async getMessages(
+    @Param('id') id: string,
+    @Query('cursor') cursor?: string,
+    @Query('limit') limit?: string
+  ) {
+    try {
+      return await this.messageService.getMessagesForConversation(
+        Number(id),
+        cursor ? Number(cursor) : undefined,
+        limit ? Number(limit) : 100
+      );
+    } catch (err) {
+      return { error: 'Failed to fetch messages', details: err?.message || err };
+    }
   }
 } 
