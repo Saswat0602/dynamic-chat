@@ -12,7 +12,7 @@ import VerifyOTPScreen from '../screens/auth/VerifyOTPScreen';
 import WelcomeScreen from '../screens/WelcomeScreen';
 import AuthScreen from '../screens/auth/AuthScreen';
 import ForgotPasswordScreen from '../screens/auth/ForgotPasswordScreen';
-import ChatScreen from '../screens/chactScreen/ChactScreen';
+import ChatScreen from '../screens/chatScreen/ChatScreen';
 import ContactsScreen from '../screens/contactScreen/ContactScreen';
 
 export type RootStackParamList = {
@@ -22,7 +22,7 @@ export type RootStackParamList = {
   Welcome: undefined;
   Main: undefined;
   ForgotPassword: undefined;
-  chatScreen: undefined;
+  chatScreen: { user: any };
   contactScrreen: undefined;
 };
 

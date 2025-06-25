@@ -14,30 +14,38 @@ import {
 } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { useTheme } from '../../utils/themeHelper';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import EmojiPicker from './components/EmojiPicker';
 import OptionsModal from './components/OptionsModal';
 import OptionsMenuModal from './components/OptionsMenuModal';
 import UserDetailsModal from './components/UserDetailsModal';
 import { createStyles } from './ChactScree.style';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RouteProp } from '@react-navigation/native';
+import { RootStackParamList } from '../../navigation/Appnavigator';
 
+type ChatScreenNavigationProp = NativeStackNavigationProp<RootStackParamList, 'chatScreen'>;
+type ChatScreenRouteProp = RouteProp<RootStackParamList, 'chatScreen'>;
 
 const ChatScreen = () => {
   const theme = useTheme();
-  const navigation = useNavigation();
+  const navigation = useNavigation<ChatScreenNavigationProp>();
+  const route = useRoute<ChatScreenRouteProp>();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [message, setMessage] = useState('');
   const [isEmojiPickerVisible, setIsEmojiPickerVisible] = useState(false);
   const [isOptionsModalVisible, setIsOptionsModalVisible] = useState(false);
   const [isOptionsMenuVisible, setIsOptionsMenuVisible] = useState(false);
   const [isUserDetailsVisible, setIsUserDetailsVisible] = useState(false);
-  const [userDetails] = useState({
-    name: 'John Doe',
+  
+  // Get user data from navigation params
+  const userDetails = route.params?.user || {
+    name: 'Unknown User',
     avatar: 'https://via.placeholder.com/150',
-    phone: '+1 234 567 8900',
-    about: 'Hey there! I am using Giggle.'
-  });
+    phone: 'No phone',
+    about: 'No bio available'
+  };
   const [messages, setMessages] = useState([
     {
       id: '1',

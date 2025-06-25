@@ -127,8 +127,10 @@ const ChatDashboardScreen: React.FC = () => {
     });
   }, [searchQuery, searchResults, chatData, activeTab]);
 
+  console.log(displayedChats,"displayedChats=====")
+
   const handleChatPress = (chat: Chat) => {
-    navigation.navigate('chatScreen');
+    navigation.navigate('chatScreen', { user: chat });
   };
 
   const renderChatItem = useCallback(({ item, index }: { item: Chat; index: number }) => (
