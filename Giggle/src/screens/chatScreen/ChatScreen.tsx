@@ -64,6 +64,7 @@ const ChatScreen = () => {
   const fadeAnim = useRef(new Animated.Value(1)).current;
   const slideAnim = useRef(new Animated.Value(0)).current;
   const auth = useSelector((state: RootState) => state.auth);
+  const [noMoreMessages, setNoMoreMessages] = useState(false);
 
   // Get user data from navigation params
   const userDetails = route.params?.user || {
@@ -121,6 +122,7 @@ const ChatScreen = () => {
       setMessages(prev => [...olderMsgs, ...prev]);
       setHasMore(more);
       setNextCursor(newCursor);
+      if (!more) setNoMoreMessages(true);
     } catch (err) {
       console.error('Failed to load more messages:', err);
     } finally {
@@ -167,32 +169,44 @@ const ChatScreen = () => {
           { opacity: messageAnim }
         ]}
       >
-        <View style={[
-          styles.messageBubble,
-          isSent ? [styles.sentBubble, { backgroundColor: theme.primary }] : [styles.receivedBubble, { backgroundColor: theme.surface }]
-        ]}>
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap' }}>
+        <View
+          style={[
+            styles.messageBubble,
+            isSent ? [styles.sentBubble, { backgroundColor: theme.primary }] : [styles.receivedBubble, { backgroundColor: theme.surface }],
+            { maxWidth: '80%', padding: 10, position: 'relative' }
+          ]}
+        >
+          <Text
+            style={[
+              styles.messageText,
+              { color: isSent ? theme.onPrimary : theme.onSurface, paddingRight: 60 }
+            ]}
+          >
+            {item.content}
+          </Text>
+          <View style={{
+            position: 'absolute',
+            right: 8,
+            bottom: 6,
+            flexDirection: 'row',
+            alignItems: 'center',
+            backgroundColor: 'transparent'
+          }}>
             <Text
               style={[
-                styles.messageText,
-                { color: isSent ? theme.onPrimary : theme.onSurface, marginRight: 8, flexShrink: 1 }
-              ]}
-            >
-              {item.content}
-            </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Text style={[
                 styles.timeText,
-                { color: isSent ? theme.onPrimary : theme.onSurfaceVariant, fontSize: 11, marginLeft: 2 }
-              ]}>
-                {item.createdAt
-                  ? new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })
-                  : ''}
-              </Text>
-              {isSent && (
-                <Text style={[styles.statusIcon, { color: theme.onPrimary, fontSize: 12, marginLeft: 2 }]}>✓</Text>
-              )}
-            </View>
+                { color: isSent ? theme.onPrimary : theme.onSurfaceVariant, fontSize: 11 }
+              ]}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+            >
+              {item.createdAt
+                ? new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })
+                : ''}
+            </Text>
+            {isSent && (
+              <Text style={[styles.statusIcon, { color: theme.onPrimary, fontSize: 12, marginLeft: 4 }]}>✓</Text>
+            )}
           </View>
         </View>
       </Animated.View>
@@ -229,24 +243,23 @@ const ChatScreen = () => {
           data={messages}
           renderItem={renderMessage}
           keyExtractor={keyExtractor}
+          // inverted
+          onEndReached={loadMoreMessages}
+          onEndReachedThreshold={0.2}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: 20 }}
-          onContentSizeChange={() => {
-            if (flatListRef.current && messages.length > 0) {
-              try {
-                flatListRef.current.scrollToEnd({ animated: true });
-              } catch (e) {
-                // Optionally log or ignore
-              }
-            }
-          }}
-          onStartReached={loadMoreMessages}
-          onStartReachedThreshold={100}
-          ListHeaderComponent={loadingMore ? (
-            <View style={{ alignItems: 'center', padding: 8 }}>
-              <Text style={{ color: theme.onSurfaceVariant, fontSize: 12 }}>Loading more...</Text>
-            </View>
-          ) : null}
+          style={{ backgroundColor: theme.background, flex: 1 }}
+          ListFooterComponent={
+            loadingMore ? (
+              <View style={{ alignItems: 'center', padding: 8 }}>
+                <Text style={{ color: theme.onSurfaceVariant, fontSize: 12 }}>Loading more...</Text>
+              </View>
+            ) : noMoreMessages ? (
+              <View style={{ alignItems: 'center', padding: 8 }}>
+                <Text style={{ color: theme.onSurfaceVariant, fontSize: 12 }}>No more messages</Text>
+              </View>
+            ) : null
+          }
           refreshControl={
             <RefreshControl
               refreshing={refreshing}

@@ -155,7 +155,7 @@ export const createStyles = (theme: any) => StyleSheet.create({
         backgroundColor: theme.inputBackground,
         borderRadius: 24,
         paddingHorizontal: 16,
-        paddingVertical: 8,
+        paddingVertical: 4,
         marginRight: 8,
         elevation: 1,
         shadowColor: theme.shadow,
@@ -167,7 +167,7 @@ export const createStyles = (theme: any) => StyleSheet.create({
         flex: 1,
         fontSize: 16,
         color: theme.onSurface,
-        maxHeight: 100,
+        maxHeight: 80,
     },
     emojiButton: {
         padding: 4,
