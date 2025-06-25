@@ -28,6 +28,23 @@ export class MessageService {
     return message;
   }
 
+  async getMessagesForConversation(conversationId: number) {
+    return this.prisma.message.findMany({
+      where: { conversationId },
+      orderBy: { createdAt: 'asc' },
+      include: {
+        sender: {
+          select: {
+            id: true,
+            name: true,
+            profilePicture: true,
+            username: true,
+          },
+        },
+      },
+    });
+  }
+
   async markAsDelivered(messageId: number, userId: number) {
     // TODO: Update delivery status in database
   }

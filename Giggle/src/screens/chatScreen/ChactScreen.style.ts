@@ -106,6 +106,8 @@ export const createStyles = (theme: any) => StyleSheet.create({
     messageText: {
         fontSize: 16,
         lineHeight: 20,
+        flexShrink: 1,
+        flexWrap: 'wrap',
     },
     messageFooter: {
         flexDirection: 'row',
@@ -114,13 +116,15 @@ export const createStyles = (theme: any) => StyleSheet.create({
         marginTop: 4,
     },
     timeText: {
-        fontSize: 12,
+        fontSize: 11,
         opacity: 0.7,
+        marginLeft: 2,
     },
     statusIcon: {
         fontSize: 12,
         marginLeft: 4,
         opacity: 0.8,
+        alignSelf: 'flex-end',
     },
     inputContainer: {
         flexDirection: 'row',

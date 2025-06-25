@@ -74,19 +74,20 @@ const ChatScreen = () => {
     about: '',
   };
 
-  // Only connect socket and create conversation when sending first message
-  const startSocket = useCallback((conv: any) => {
-    const s = io(SOCKET_URL, {
-      auth: { token: auth.accessToken },
-      transports: ['websocket'],
-    });
-    setSocket(s);
-    s.emit('joinConversation', { conversationId: conv.id });
-    s.on('newMessage', (msg: Message) => {
-      setMessages(prev => [...prev, msg]);
-    });
-    return s;
-  }, [auth.accessToken]);
+  // Fetch messages when conversation is set
+  useEffect(() => {
+    const fetchMessages = async () => {
+      if (conversation && conversation.id) {
+        try {
+          const msgs = await conversationApi.getMessages(conversation.id);
+          setMessages(msgs);
+        } catch (err) {
+          console.error('Failed to fetch messages:', err);
+        }
+      }
+    };
+    fetchMessages();
+  }, [conversation]);
 
   const sendMessage = useCallback(async () => {
     if (!message.trim()) return;
@@ -95,28 +96,25 @@ const ChatScreen = () => {
       try {
         const conv = await conversationApi.createOrGetPersonalConversation(userDetails.id);
         setConversation(conv);
-        const socketInstance = startSocket(conv);
-        socketInstance.on('connect', () => {
-          socketInstance.emit('sendMessage', {
-            conversationId: conv.id,
-            senderId: auth.user.id,
-            content: message,
-            messageType: 'TEXT',
-          });
-        });
+        // Fetch messages for the new conversation
+        const msgs = await conversationApi.getMessages(conv.id);
+        setMessages(msgs);
+        // Send the message
+        const sentMsg = await conversationApi.sendMessage(conv.id, message, 'TEXT');
+        setMessages(prev => [...prev, sentMsg]);
       } catch (err) {
-        console.error('Failed to start conversation:', err);
+        console.error('Failed to start conversation or send message:', err);
       }
-    } else if (socket) {
-      socket.emit('sendMessage', {
-        conversationId: conversation.id,
-        senderId: auth.user.id,
-        content: message,
-        messageType: 'TEXT',
-      });
+    } else {
+      try {
+        const sentMsg = await conversationApi.sendMessage(conversation.id, message, 'TEXT');
+        setMessages(prev => [...prev, sentMsg]);
+      } catch (err) {
+        console.error('Failed to send message:', err);
+      }
     }
     setMessage('');
-  }, [message, conversation, socket, auth.user.id, userDetails.id, startSocket]);
+  }, [message, conversation, userDetails.id]);
 
   // Memoize the MessageItem component
   const MessageItem = useCallback(({ item }: { item: Message }) => {
@@ -134,22 +132,28 @@ const ChatScreen = () => {
           styles.messageBubble,
           isSent ? [styles.sentBubble, { backgroundColor: theme.primary }] : [styles.receivedBubble, { backgroundColor: theme.surface }]
         ]}>
-          <Text style={[
-            styles.messageText,
-            { color: isSent ? theme.onPrimary : theme.onSurface }
-          ]}>
-            {item.content}
-          </Text>
-          <View style={styles.messageFooter}>
-            <Text style={[
-              styles.timeText,
-              { color: isSent ? theme.onPrimary : theme.onSurfaceVariant }
-            ]}>
-              {item.createdAt ? new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap' }}>
+            <Text
+              style={[
+                styles.messageText,
+                { color: isSent ? theme.onPrimary : theme.onSurface, marginRight: 8, flexShrink: 1 }
+              ]}
+            >
+              {item.content}
             </Text>
-            {isSent && (
-              <Text style={[styles.statusIcon, { color: theme.onPrimary }]}>✓</Text>
-            )}
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Text style={[
+                styles.timeText,
+                { color: isSent ? theme.onPrimary : theme.onSurfaceVariant, fontSize: 11, marginLeft: 2 }
+              ]}>
+                {item.createdAt
+                  ? new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })
+                  : ''}
+              </Text>
+              {isSent && (
+                <Text style={[styles.statusIcon, { color: theme.onPrimary, fontSize: 12, marginLeft: 2 }]}>✓</Text>
+              )}
+            </View>
           </View>
         </View>
       </Animated.View>

@@ -8,6 +8,7 @@ import { RemoveGroupMemberDto } from './dto/remove-group-member.dto';
 import { UpdateGroupDto } from './dto/update-group.dto';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { MessageService } from './services/message.service';
 
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
@@ -16,6 +17,7 @@ export class ConversationController {
   constructor(
     private readonly conversationService: ConversationService,
     private readonly groupService: GroupService,
+    private readonly messageService: MessageService,
   ) {}
 
   // Get all conversations for current user
@@ -84,5 +86,26 @@ export class ConversationController {
   async deleteGroup(@Request() req, @Param('id') id: string) {
     const userId = req.user.id;
     return this.groupService.deleteGroup(Number(id), userId);
+  }
+
+  // Store a new message for a conversation
+  @Post(':id/messages')
+  async sendMessage(@Request() req, @Param('id') id: string, @Body() body: any) {
+    // body: { content, messageType, replyToId }
+    const userId = req.user.id;
+    const message = await this.messageService.createMessage({
+      conversationId: Number(id),
+      senderId: userId,
+      content: body.content,
+      messageType: body.messageType,
+      replyToId: body.replyToId,
+    });
+    return message;
+  }
+
+  // Get all messages for a conversation
+  @Get(':id/messages')
+  async getMessages(@Param('id') id: string) {
+    return this.messageService.getMessagesForConversation(Number(id));
   }
 } 
