@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useRef, useCallback, useMemo, useEffect } from 'react';
 import {
   View,
   Text,
@@ -23,17 +23,25 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RouteProp } from '@react-navigation/native';
 import { RootStackParamList } from '../../navigation/Appnavigator';
 import ChatHeader from './components/ChatHeader';
+import { conversationApi } from '../../api/conversationApi';
+import io from 'socket.io-client';
+import { useSelector } from 'react-redux';
+import { RootState } from '../../redux/store';
 
 interface Message {
-  id: string;
-  text: string;
-  sent: boolean;
-  time: string;
-  status: string;
+  id: number;
+  content: string;
+  senderId: number;
+  conversationId: number;
+  createdAt: string;
+  type: string;
+  sender?: any;
 }
 
 type ChatScreenNavigationProp = NativeStackNavigationProp<RootStackParamList, 'chatScreen'>;
 type ChatScreenRouteProp = RouteProp<RootStackParamList, 'chatScreen'>;
+
+const SOCKET_URL = 'http://192.168.43.134:5050/chat'; 
 
 const ChatScreen = () => {
   const theme = useTheme();
@@ -45,6 +53,14 @@ const ChatScreen = () => {
   const [isOptionsModalVisible, setIsOptionsModalVisible] = useState(false);
   const [isOptionsMenuVisible, setIsOptionsMenuVisible] = useState(false);
   const [isUserDetailsVisible, setIsUserDetailsVisible] = useState(false);
+  const [conversation, setConversation] = useState<any>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [socket, setSocket] = useState<any>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const flatListRef = useRef<any>(null);
+  const fadeAnim = useRef(new Animated.Value(1)).current;
+  const slideAnim = useRef(new Animated.Value(0)).current;
+  const auth = useSelector((state: RootState) => state.auth);
 
   // Get user data from navigation params
   const userDetails = route.params?.user || {
@@ -58,164 +74,96 @@ const ChatScreen = () => {
     about: '',
   };
 
+  // Only connect socket and create conversation when sending first message
+  const startSocket = useCallback((conv: any) => {
+    const s = io(SOCKET_URL, {
+      auth: { token: auth.accessToken },
+      transports: ['websocket'],
+    });
+    setSocket(s);
+    s.emit('joinConversation', { conversationId: conv.id });
+    s.on('newMessage', (msg: Message) => {
+      setMessages(prev => [...prev, msg]);
+    });
+    return s;
+  }, [auth.accessToken]);
 
-  // Get user initials for avatar
+  const sendMessage = useCallback(async () => {
+    if (!message.trim()) return;
 
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [hasMoreMessages, setHasMoreMessages] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-
-  const flatListRef = useRef<any>(null);
-  const fadeAnim = useRef(new Animated.Value(1)).current;
-  const slideAnim = useRef(new Animated.Value(0)).current;
-
-  // Memoize handlers
-  const handleEmojiSelected = useCallback((emoji: string) => {
-    setMessage(prev => prev + emoji);
-    setIsEmojiPickerVisible(false);
-  }, []);
-
-  const handleSelectImage = useCallback(() => {
-    setIsOptionsModalVisible(false);
-    console.log('Select image');
-  }, []);
-
-  const handleSelectVideo = useCallback(() => {
-    setIsOptionsModalVisible(false);
-    console.log('Select video');
-  }, []);
-
-  const handleSelectDocument = useCallback(() => {
-    setIsOptionsModalVisible(false);
-    console.log('Select document');
-  }, []);
-
-  const handleViewContact = useCallback(() => {
-    setIsOptionsMenuVisible(false);
-    setIsUserDetailsVisible(true);
-  }, []);
-
-  const handleMuteNotifications = useCallback(() => {
-    setIsOptionsMenuVisible(false);
-    console.log('Mute notifications');
-  }, []);
-
-  const handleBlockContact = useCallback(() => {
-    setIsOptionsMenuVisible(false);
-    console.log('Block contact');
-  }, []);
-
-  const handleClearChat = useCallback(() => {
-    setIsOptionsMenuVisible(false);
-    console.log('Clear chat');
-  }, []);
-
-  const sendMessage = useCallback(() => {
-    if (message.trim()) {
-      const newMessage = {
-        id: Date.now().toString(),
-        text: message,
-        sent: true,
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        status: 'sent'
-      };
-
-      setMessages(prev => [...prev, newMessage]);
-      setMessage('');
-
-      setTimeout(() => {
-        if (flatListRef.current && messages.length > 0) {
-          try {
-            flatListRef.current.scrollToEnd({ animated: true });
-          } catch (e) {
-            // Optionally log or ignore
-          }
-        }
-      }, 100);
+    if (!conversation) {
+      try {
+        const conv = await conversationApi.createOrGetPersonalConversation(userDetails.id);
+        setConversation(conv);
+        const socketInstance = startSocket(conv);
+        socketInstance.on('connect', () => {
+          socketInstance.emit('sendMessage', {
+            conversationId: conv.id,
+            senderId: auth.user.id,
+            content: message,
+            messageType: 'TEXT',
+          });
+        });
+      } catch (err) {
+        console.error('Failed to start conversation:', err);
+      }
+    } else if (socket) {
+      socket.emit('sendMessage', {
+        conversationId: conversation.id,
+        senderId: auth.user.id,
+        content: message,
+        messageType: 'TEXT',
+      });
     }
-  }, [message]);
+    setMessage('');
+  }, [message, conversation, socket, auth.user.id, userDetails.id, startSocket]);
 
   // Memoize the MessageItem component
-  const MessageItem = useCallback(({ item, index }: any) => {
+  const MessageItem = useCallback(({ item }: { item: Message }) => {
     const messageAnim = useRef(new Animated.Value(1)).current;
-
+    const isSent = item.senderId === auth.user.id;
     return (
       <Animated.View
         style={[
           styles.messageContainer,
-          item.sent ? styles.sentMessage : styles.receivedMessage,
+          isSent ? styles.sentMessage : styles.receivedMessage,
           { opacity: messageAnim }
         ]}
       >
         <View style={[
           styles.messageBubble,
-          item.sent ?
-            [styles.sentBubble, { backgroundColor: theme.primary }] :
-            [styles.receivedBubble, { backgroundColor: theme.surface }]
+          isSent ? [styles.sentBubble, { backgroundColor: theme.primary }] : [styles.receivedBubble, { backgroundColor: theme.surface }]
         ]}>
           <Text style={[
             styles.messageText,
-            { color: item.sent ? theme.onPrimary : theme.onSurface }
+            { color: isSent ? theme.onPrimary : theme.onSurface }
           ]}>
-            {item.text}
+            {item.content}
           </Text>
           <View style={styles.messageFooter}>
             <Text style={[
               styles.timeText,
-              { color: item.sent ? theme.onPrimary : theme.onSurfaceVariant }
+              { color: isSent ? theme.onPrimary : theme.onSurfaceVariant }
             ]}>
-              {item.time}
+              {item.createdAt ? new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
             </Text>
-            {item.sent && (
-              <Text style={[styles.statusIcon, { color: theme.onPrimary }]}>
-                {item.status === 'sent' ? '✓' : item.status === 'delivered' ? '✓✓' : '✓✓'}
-              </Text>
+            {isSent && (
+              <Text style={[styles.statusIcon, { color: theme.onPrimary }]}>✓</Text>
             )}
           </View>
         </View>
       </Animated.View>
     );
-  }, [theme]);
+  }, [theme, auth.user.id]);
 
-  const renderMessage = useCallback(({ item, index }: any) => (
-    <MessageItem item={item} index={index} />
+  const renderMessage = useCallback(({ item }: { item: Message }) => (
+    <MessageItem item={item} />
   ), [MessageItem]);
 
-  const keyExtractor = useCallback((item: any) => item.id, []);
-  console.log(messages, "messages")
-
-  // const loadOlderMessages = useCallback(async () => {
-  //   if (isLoadingMore || !hasMoreMessages) return;
-
-  //   console.log('Loading older messages...');
-  //   setIsLoadingMore(true);
-
-  //   try {
-  //     await new Promise(resolve => setTimeout(resolve, 1000));
-
-  //     if (messages.length > 15) {
-  //       setHasMoreMessages(false);
-  //       console.log('No more messages to load');
-  //     }
-  //   } catch (error) {
-  //     console.error('Error loading older messages:', error);
-  //   } finally {
-  //     setIsLoadingMore(false);
-  //     setRefreshing(false);
-  //   }
-  // }, [isLoadingMore, hasMoreMessages, messages.length]);
-
-  // const onRefresh = useCallback(() => {
-  //   if (!isLoadingMore && hasMoreMessages) {
-  //     setRefreshing(true);
-  //     loadOlderMessages();
-  //   }
-  // }, [isLoadingMore, hasMoreMessages, loadOlderMessages]);
+  const keyExtractor = useCallback((item: Message) => item.id.toString(), []);
 
   return (
     <SafeAreaView style={styles.container}>
-
       <ChatHeader
         navigation={navigation}
         userDetails={userDetails}
@@ -253,7 +201,6 @@ const ChatScreen = () => {
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
-              // onRefresh={onRefresh}
               progressViewOffset={10}
               colors={[theme.primary]}
               tintColor={theme.primary}
@@ -263,8 +210,6 @@ const ChatScreen = () => {
           }
         />
       </Animated.View>
-
-      {/* Input Area */}
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
@@ -283,7 +228,6 @@ const ChatScreen = () => {
           >
             <Icon name="attach-file" size={24} color={theme.primary} />
           </TouchableOpacity>
-
           <View style={styles.textInputContainer}>
             <TextInput
               style={styles.textInput}
@@ -301,7 +245,6 @@ const ChatScreen = () => {
               <Icon name="emoji-emotions" size={24} color={theme.onSurfaceVariant} />
             </TouchableOpacity>
           </View>
-
           <TouchableOpacity
             style={styles.sendButton}
             onPress={sendMessage}
@@ -310,31 +253,30 @@ const ChatScreen = () => {
           </TouchableOpacity>
         </Animated.View>
       </KeyboardAvoidingView>
-
       {/* Modals */}
       <EmojiPicker
         isVisible={isEmojiPickerVisible}
         onClose={() => setIsEmojiPickerVisible(false)}
-        onEmojiSelected={handleEmojiSelected}
+        onEmojiSelected={emoji => setMessage(prev => prev + emoji)}
       />
-
       <OptionsModal
         isVisible={isOptionsModalVisible}
         onClose={() => setIsOptionsModalVisible(false)}
-        onSelectImage={handleSelectImage}
-        onSelectVideo={handleSelectVideo}
-        onSelectDocument={handleSelectDocument}
+        onSelectImage={() => setIsOptionsModalVisible(false)}
+        onSelectVideo={() => setIsOptionsModalVisible(false)}
+        onSelectDocument={() => setIsOptionsModalVisible(false)}
       />
-
       <OptionsMenuModal
         isVisible={isOptionsMenuVisible}
         onClose={() => setIsOptionsMenuVisible(false)}
-        onViewContact={handleViewContact}
-        onMuteNotifications={handleMuteNotifications}
-        onBlockContact={handleBlockContact}
-        onClearChat={handleClearChat}
+        onViewContact={() => {
+          setIsOptionsMenuVisible(false);
+          setIsUserDetailsVisible(true);
+        }}
+        onMuteNotifications={() => setIsOptionsMenuVisible(false)}
+        onBlockContact={() => setIsOptionsMenuVisible(false)}
+        onClearChat={() => setIsOptionsMenuVisible(false)}
       />
-
       <UserDetailsModal
         isVisible={isUserDetailsVisible}
         onClose={() => setIsUserDetailsVisible(false)}
@@ -343,6 +285,5 @@ const ChatScreen = () => {
     </SafeAreaView>
   );
 };
-
 
 export default React.memo(ChatScreen);

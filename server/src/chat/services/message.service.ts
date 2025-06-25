@@ -1,15 +1,31 @@
 import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../../utils/prisma.service';
 
 @Injectable()
 export class MessageService {
+  constructor(private readonly prisma: PrismaService) {}
+
   async createMessage(messageData: any) {
-    // TODO: Save message to database
-    return {
-      id: Date.now(),
-      ...messageData,
-      timestamp: new Date(),
-      status: 'sent',
-    };
+    // Persist message to database
+    const { conversationId, senderId, content, messageType = 'TEXT', replyToId } = messageData;
+    const message = await this.prisma.message.create({
+      data: {
+        conversationId,
+        senderId,
+        content,
+        type: messageType,
+        replyToId,
+      },
+      include: {
+        sender: true,
+      },
+    });
+    // Update conversation's lastMessageId
+    await this.prisma.conversation.update({
+      where: { id: conversationId },
+      data: { lastMessageId: message.id },
+    });
+    return message;
   }
 
   async markAsDelivered(messageId: number, userId: number) {

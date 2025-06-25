@@ -18,9 +18,9 @@ import { ContactAvatar } from '../../components/common/ContactAvatar';
 import CustomHeader from '../../components/common/CustomHeader';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import SearchBar from '../../components/common/SearchBar';
-import { Chat, useUserConversations } from '../../hooks/useUserConversations';
 import { useSearchUsers } from '../../hooks/useSearchUsers';
 import ChatListSkeleton from '../../components/loaders/ChatListSkeleton';
+import { useGetUserConversationsQuery, Chat } from '../../redux/slices/conversationsApi';
 
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'chatScreen', 'contactScreen'>;
@@ -95,7 +95,7 @@ const ChatDashboardScreen: React.FC = () => {
   const navigation = useNavigation<NavigationProp>();
   const [activeTab, setActiveTab] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const { data: conversations, loading: loadingChats, error: conversationsError } = useUserConversations();
+  const { data: conversations = [], isLoading: loadingChats, error: conversationsError } = useGetUserConversationsQuery();
   const { results: searchResults, loading: isSearching, error: searchError, search: searchUsers, clear: clearSearch } = useSearchUsers();
 
   const tabs: TabType[] = [
@@ -104,8 +104,7 @@ const ChatDashboardScreen: React.FC = () => {
     { key: 'group', label: 'Groups' },
   ];
 
-  // Data is already mapped to Chat type in the hook
-  const chatData: Chat[] = conversations || [];
+  const chatData: Chat[] = conversations;
 
   const handleUserSearch = useCallback((query: string) => {
     setSearchQuery(query);
@@ -127,10 +126,13 @@ const ChatDashboardScreen: React.FC = () => {
     });
   }, [searchQuery, searchResults, chatData, activeTab]);
 
-  console.log(displayedChats,"displayedChats=====")
-
   const handleChatPress = (chat: Chat) => {
-    navigation.navigate('chatScreen', { user: chat });
+    // For personal chats, pass the otherUser as the user param
+    if (!chat.isGroup && chat.otherUser) {
+      navigation.navigate('chatScreen', { user: chat.otherUser });
+    } else {
+      navigation.navigate('chatScreen', { user: chat });
+    }
   };
 
   const renderChatItem = useCallback(({ item, index }: { item: Chat; index: number }) => (

@@ -29,7 +29,13 @@ export class ConversationController {
   @Post('personal')
   async createOrGetPersonal(@Request() req, @Body() dto: CreatePersonalConversationDto) {
     const userId = req.user.id;
-    return this.conversationService.createOrGetPersonalConversation(userId, dto);
+    console.log('[ConversationController] createOrGetPersonal called:', { userId, targetUserId: dto.targetUserId });
+    try {
+      return await this.conversationService.createOrGetPersonalConversation(userId, dto);
+    } catch (err) {
+      console.error('[ConversationController] Error in createOrGetPersonal:', err?.message || err);
+      throw err;
+    }
   }
 
   // Create a group conversation

@@ -73,27 +73,54 @@ export class ConversationService {
       orderBy: { conversation: { updatedAt: 'desc' } },
     });
 
-    return participantConvs.map(pc => ({
-      ...pc.conversation,
-      participants: pc.conversation.participants.map(p => ({
-        id: p.user.id,
-        name: p.user.name,
-        username: p.user.username,
-        profilePicture: p.user.profilePicture,
-      })),
-      lastMessage: pc.conversation.lastMessage
-        ? {
-            id: pc.conversation.lastMessage.id,
-            content: pc.conversation.lastMessage.content,
-            createdAt: pc.conversation.lastMessage.createdAt,
-            sender: {
-              id: pc.conversation.lastMessage.sender.id,
-              name: pc.conversation.lastMessage.sender.name,
-              profilePicture: pc.conversation.lastMessage.sender.profilePicture,
-            },
-          }
-        : null,
-    }));
+    return participantConvs.map(pc => {
+      const conv = pc.conversation;
+      let otherUser = null;
+      if (!conv.isGroup) {
+        // For personal chats, find the other participant
+        const other = conv.participants.find(p => p.userId !== userId)?.user;
+        if (other) {
+          otherUser = {
+            id: other.id,
+            username: other.username,
+            name: other.name,
+            phoneNumber: other.phoneNumber,
+            profilePicture: other.profilePicture,
+            lastSeen: other.lastSeen,
+            isOnline: other.isOnline,
+            bio: other.bio,
+            statusMessage: other.statusMessage,
+          };
+        }
+      }
+      return {
+        id: conv.id,
+        isGroup: conv.isGroup,
+        name: conv.isGroup ? conv.name : otherUser?.name,
+        avatar: conv.isGroup ? conv.icon : otherUser?.profilePicture,
+        otherUser: otherUser, // <-- for personal chats
+        lastMessage: conv.lastMessage
+          ? {
+              id: conv.lastMessage.id,
+              content: conv.lastMessage.content,
+              createdAt: conv.lastMessage.createdAt,
+              sender: {
+                id: conv.lastMessage.sender.id,
+                name: conv.lastMessage.sender.name,
+                profilePicture: conv.lastMessage.sender.profilePicture,
+              },
+            }
+          : null,
+        participants: conv.participants.map(p => ({
+          id: p.user.id,
+          name: p.user.name,
+          username: p.user.username,
+          profilePicture: p.user.profilePicture,
+          isSelf: p.user.id === userId,
+        })),
+        updatedAt: conv.updatedAt,
+      };
+    });
   }
 
   // Create or get a personal conversation
