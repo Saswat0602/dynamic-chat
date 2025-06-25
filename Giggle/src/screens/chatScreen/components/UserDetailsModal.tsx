@@ -24,8 +24,12 @@ const HEADER_HEIGHT = 280;
 interface User {
   name: string;
   avatar?: string;
-  phone: string;
-  about: string;
+  phoneNumber: string;
+  bio?: string;
+  username?: string;
+  lastSeen?: string;
+  isOnline?: boolean;
+  statusMessage?: string;
 }
 
 interface UserDetailsModalProps {
@@ -152,6 +156,29 @@ const UserDetailsModal = ({ isVisible, onClose, user }:any) => {
         { text: 'Block', style: 'destructive', onPress: () => console.log('Blocked') },
       ]
     );
+  };
+
+  // Format last seen date
+  const formatLastSeen = (lastSeen: string) => {
+    if (!lastSeen) return 'Recently';
+    
+    const date = new Date(lastSeen);
+    const now = new Date();
+    const diffInHours = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60));
+    
+    if (diffInHours < 1) return 'Recently';
+    if (diffInHours < 24) return `${diffInHours} hour${diffInHours > 1 ? 's' : ''} ago`;
+    
+    const diffInDays = Math.floor(diffInHours / 24);
+    if (diffInDays < 7) return `${diffInDays} day${diffInDays > 1 ? 's' : ''} ago`;
+    
+    return date.toLocaleDateString();
+  };
+
+  // Get user initials for avatar
+  const getUserInitials = (name: string) => {
+    if (!name) return 'U';
+    return name.split(' ').map((n: any) => n[0]).join('').toUpperCase().slice(0, 2);
   };
 
   const renderTabContent = () => {
@@ -534,11 +561,8 @@ const UserDetailsModal = ({ isVisible, onClose, user }:any) => {
               </TouchableOpacity>
               
               <View style={styles.headerActions}>
-                <TouchableOpacity style={styles.actionButton} onPress={handleVideoCall}>
-                  <Icon name="videocam" size={24} color={theme.onPrimary} />
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.actionButton} onPress={handleCall}>
-                  <Icon name="call" size={24} color={theme.onPrimary} />
+                <TouchableOpacity style={styles.actionButton}>
+                  <Icon name="more-vert" size={24} color={theme.onPrimary} />
                 </TouchableOpacity>
               </View>
             </View>
@@ -554,16 +578,13 @@ const UserDetailsModal = ({ isVisible, onClose, user }:any) => {
               <View style={styles.avatarContainer}>
                 <View style={styles.avatar}>
                   <Text style={styles.avatarText}>
-                    {user.name.split(' ').map((n:any)=> n[0]).join('')}
+                    {getUserInitials(user.name)}
                   </Text>
                 </View>
-                <TouchableOpacity style={styles.cameraIcon}>
-                  <Icon name="camera-alt" size={16} color={theme.onPrimary} />
-                </TouchableOpacity>
               </View>
               
               <Text style={styles.userName}>{user.name}</Text>
-              <Text style={styles.userPhone}>{user.phone}</Text>
+              <Text style={styles.userPhone}>+91 {user.phoneNumber}</Text>
             </Animated.View>
           </Animated.View>
 
@@ -606,7 +627,7 @@ const UserDetailsModal = ({ isVisible, onClose, user }:any) => {
                       </View>
                       <View style={styles.infoTextContainer}>
                         <Text style={styles.infoLabel}>About</Text>
-                        <Text style={styles.infoValue}>{user.about}</Text>
+                        <Text style={styles.infoValue}>{user.bio || 'No bio available'}</Text>
                       </View>
                     </View>
                   </View>
@@ -616,11 +637,25 @@ const UserDetailsModal = ({ isVisible, onClose, user }:any) => {
                   <View style={styles.infoRow}>
                     <View style={styles.infoLeft}>
                       <View style={styles.infoIcon}>
-                        <Icon name="notifications" size={20} color={theme.primary} />
+                        <Icon name="alternate-email" size={20} color={theme.primary} />
                       </View>
-                      <Text style={styles.infoLabel}>Mute notifications</Text>
+                      <Text style={styles.infoLabel}>Username</Text>
                     </View>
-                    <Icon name="chevron-right" size={20} color={theme.onSurfaceVariant} style={styles.chevronIcon} />
+                    <Text style={styles.infoValue}>{user.username || 'No username'}</Text>
+                  </View>
+                </TouchableOpacity>
+                
+                <TouchableOpacity style={styles.infoItem}>
+                  <View style={styles.infoRow}>
+                    <View style={styles.infoLeft}>
+                      <View style={styles.infoIcon}>
+                        <Icon name="schedule" size={20} color={theme.primary} />
+                      </View>
+                      <Text style={styles.infoLabel}>Last seen</Text>
+                    </View>
+                    <Text style={styles.infoValue}>
+                      {user.isOnline ? 'Online' : formatLastSeen(user.lastSeen || '')}
+                    </Text>
                   </View>
                 </TouchableOpacity>
                 
@@ -628,9 +663,9 @@ const UserDetailsModal = ({ isVisible, onClose, user }:any) => {
                   <View style={styles.infoRow}>
                     <View style={styles.infoLeft}>
                       <View style={styles.infoIcon}>
-                        <Icon name="music-note" size={20} color={theme.primary} />
+                        <Icon name="notifications" size={20} color={theme.primary} />
                       </View>
-                      <Text style={styles.infoLabel}>Custom notifications</Text>
+                      <Text style={styles.infoLabel}>Mute notifications</Text>
                     </View>
                     <Icon name="chevron-right" size={20} color={theme.onSurfaceVariant} style={styles.chevronIcon} />
                   </View>

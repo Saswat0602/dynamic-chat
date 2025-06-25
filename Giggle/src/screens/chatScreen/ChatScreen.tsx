@@ -25,6 +25,14 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RouteProp } from '@react-navigation/native';
 import { RootStackParamList } from '../../navigation/Appnavigator';
 
+interface Message {
+  id: string;
+  text: string;
+  sent: boolean;
+  time: string;
+  status: string;
+}
+
 type ChatScreenNavigationProp = NativeStackNavigationProp<RootStackParamList, 'chatScreen'>;
 type ChatScreenRouteProp = RouteProp<RootStackParamList, 'chatScreen'>;
 
@@ -46,43 +54,31 @@ const ChatScreen = () => {
     phone: 'No phone',
     about: 'No bio available'
   };
-  const [messages, setMessages] = useState([
-    {
-      id: '1',
-      text: 'Hey! How are you doing?',
-      sent: false,
-      time: '10:30 AM',
-      status: 'delivered'
-    },
-    {
-      id: '2',
-      text: 'I\'m doing great! Just finished my project. What about you?',
-      sent: true,
-      time: '10:32 AM',
-      status: 'read'
-    },
-    {
-      id: '3',
-      text: 'That\'s awesome! I\'m just chilling at home today. Want to grab coffee later?',
-      sent: false,
-      time: '10:35 AM',
-      status: 'delivered'
-    },
-    {
-      id: '4',
-      text: 'Sure! How about 3 PM at our usual spot?',
-      sent: true,
-      time: '10:36 AM',
-      status: 'read'
-    },
-    {
-      id: '5',
-      text: 'Perfect! See you there 😊',
-      sent: false,
-      time: '10:37 AM',
-      status: 'delivered'
-    }
-  ]);
+
+  // Format last seen date
+  const formatLastSeen = (lastSeen: string) => {
+    if (!lastSeen) return 'last seen recently';
+    
+    const date = new Date(lastSeen);
+    const now = new Date();
+    const diffInHours = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60));
+    
+    if (diffInHours < 1) return 'last seen recently';
+    if (diffInHours < 24) return `last seen ${diffInHours} hour${diffInHours > 1 ? 's' : ''} ago`;
+    
+    const diffInDays = Math.floor(diffInHours / 24);
+    if (diffInDays < 7) return `last seen ${diffInDays} day${diffInDays > 1 ? 's' : ''} ago`;
+    
+    return `last seen ${date.toLocaleDateString()}`;
+  };
+
+  // Get user initials for avatar
+  const getUserInitials = (name: string) => {
+    if (!name) return 'U';
+    return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+  };
+
+  const [messages, setMessages] = useState<Message[]>([]);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [hasMoreMessages, setHasMoreMessages] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -284,11 +280,15 @@ const ChatScreen = () => {
           onPress={() => setIsUserDetailsVisible(true)}
         >
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>JD</Text>
+            <Text style={styles.avatarText}>
+              {userDetails.profilePicture ? '' : getUserInitials(userDetails.name)}
+            </Text>
           </View>
           <View style={styles.headerTextContainer}>
             <Text style={styles.contactName}>{userDetails.name}</Text>
-            <Text style={styles.lastSeen}>last seen today at 10:37 AM</Text>
+            <Text style={styles.lastSeen}>
+              {userDetails.isOnline ? 'online' : formatLastSeen(userDetails.lastSeen)}
+            </Text>
           </View>
         </TouchableOpacity>
 
