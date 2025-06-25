@@ -11,6 +11,11 @@ export const store = configureStore({
     getDefaultMiddleware().concat(contactsApi.middleware),
 });
 
+// Make store globally accessible for interceptors
+if (typeof global !== 'undefined') {
+  (global as any).__REDUX_STORE__ = store;
+}
+
 export type RootState = ReturnType<typeof store.getState>;
 export type AppDispatch = typeof store.dispatch;
 

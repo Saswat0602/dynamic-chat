@@ -16,10 +16,14 @@ export class ContactsService {
       },
       select: {
         id: true,
+        username: true,
         name: true,
         phoneNumber: true,
         profilePicture: true,
-        username: true,
+        lastSeen: true,
+        isOnline: true,
+        bio: true,
+        statusMessage: true,
       },
     });
   }

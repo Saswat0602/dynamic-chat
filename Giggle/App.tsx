@@ -24,6 +24,11 @@ function App(): React.JSX.Element {
   useEffect(() => {
     setupFCMListeners();
     requestAllPermissions();
+    
+    // Ensure global store reference is set
+    if (typeof global !== 'undefined') {
+      (global as any).__REDUX_STORE__ = store;
+    }
   }, []);
 
   return (

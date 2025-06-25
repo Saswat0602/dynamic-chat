@@ -5,16 +5,8 @@ import { ContactItemProps } from '../../../types/contactScreenTypes';
 import { ContactAvatar } from '../../../components/common/ContactAvatar';
 import { createStyles } from '../ContactScree.style';
 import { useTheme } from '../../../utils/themeHelper';
-import { useNavigation } from '@react-navigation/native';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { RootStackParamList } from '../../../navigation/Appnavigator';
-
-type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'chatScreen'>;
 
 export const ContactItem: React.FC<ContactItemProps> = React.memo(({ contact, onPress }) => {
-  const navigation = useNavigation<NavigationProp>();
-
-  const handlePress = () => navigation.navigate('chatScreen');
   const theme = useTheme();
   const styles = createStyles(theme);
 
@@ -22,13 +14,13 @@ export const ContactItem: React.FC<ContactItemProps> = React.memo(({ contact, on
     <View>
       <TouchableOpacity
         style={styles.contactItem}
-        onPress={handlePress}
+        onPress={() => onPress(contact)}
       >
-        <ContactAvatar name={contact.name} isOnline={contact.isOnline} />
+        <ContactAvatar name={contact.name} isOnline={contact.isOnline} imageUrl={contact.profilePicture} />
         <View style={styles.contactInfo}>
           <Text style={styles.contactName}>{contact.name}</Text>
           <Text style={styles.contactStatus} numberOfLines={1}>
-            {""}
+            {contact.phoneNumber}
           </Text>
         </View>
         <TouchableOpacity

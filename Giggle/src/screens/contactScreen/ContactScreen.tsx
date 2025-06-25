@@ -15,11 +15,15 @@ import { MenuItem } from './components/MenuItem';
 import { useTheme } from '../../utils/themeHelper';
 import CustomHeader from '../../components/common/CustomHeader';
 import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../../navigation/Appnavigator';
 import { useFetchMatchedContactsMutation } from '../../redux/slices/contactsApi';
 import { useAppSelector } from '../../redux/hooks';
 import ContactListSkeleton from '../../components/loaders/ContactListSkeleton';
 
 const { ContactsModule } = NativeModules;
+
+type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'chatScreen'>;
 
 const ContactsScreen: React.FC<ContactsScreenProps> = ({
   onContactPress = () => { },
@@ -32,14 +36,29 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({
   const styles = createStyles(theme);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchMode, setIsSearchMode] = useState(false);
-  const navigation = useNavigation();
+  const navigation = useNavigation<NavigationProp>();
   const [matchedContacts, setMatchedContacts] = useState<Contact[]>([]);
   const [loading, setLoading] = useState(true);
   const [fetchMatchedContacts] = useFetchMatchedContactsMutation();
   const user = useAppSelector(state => state.auth.user);
+  const accessToken = useAppSelector(state => state.auth.accessToken);
+  const isLoaded = useAppSelector(state => state.auth.isLoaded);
 
   useEffect(() => {
     const loadContacts = async () => {
+      // Wait for auth state to be loaded
+      if (!isLoaded) {
+        console.log('Auth state not loaded yet, waiting...'); // DEBUG
+        return;
+      }
+
+      // Check if we have a valid token
+      if (!accessToken) {
+        console.log('No access token available, skipping API call'); // DEBUG
+        setLoading(false);
+        return;
+      }
+
       if (Platform.OS === 'android') {
         try {
           const granted = await PermissionsAndroid.request(
@@ -53,17 +72,27 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({
           if (granted === PermissionsAndroid.RESULTS.GRANTED) {
             const deviceContacts = await ContactsModule.getContacts();
             const phoneNumbers = deviceContacts.map((c: any) => c.phoneNumber).filter(Boolean);
+            
+            console.log('Current access token:', accessToken); // DEBUG
+            console.log('Phone numbers to fetch:', phoneNumbers); // DEBUG
+            
             setLoading(true);
             try {
               const users = await fetchMatchedContacts(phoneNumbers).unwrap();
+              console.log('Successfully fetched users:', users); // DEBUG
               setMatchedContacts(users.map((u: any) => ({
                 id: String(u.id),
                 name: u.name,
                 phoneNumber: u.phoneNumber,
-                avatar: u.profilePicture,
+                profilePicture: u.profilePicture || '',
+                username: u.username || '',
+                isOnline: u.isOnline ?? false,
+                lastSeen: u.lastSeen || '',
+                about: u.about || '',
               })));
             } catch (err) {
               console.error('Error fetching matched contacts:', err);
+              console.error('Error details:', JSON.stringify(err, null, 2)); // DEBUG
               setMatchedContacts([]);
             } finally {
               setLoading(false);
@@ -71,12 +100,13 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({
           }
         } catch (error) {
           console.error('Error loading contacts:', error);
+          setLoading(false);
         }
       }
     };
 
     loadContacts();
-  }, [fetchMatchedContacts]);
+  }, [fetchMatchedContacts, accessToken, isLoaded]); // Add isLoaded to dependencies
 
   const filteredContacts = useMemo(() => {
     if (!searchQuery.trim()) return matchedContacts;
@@ -87,8 +117,19 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({
   }, [searchQuery, matchedContacts]);
 
   const handleContactPress = useCallback((contact: Contact) => {
-    onContactPress(contact);
-  }, [onContactPress]);
+    navigation.navigate('chatScreen', {
+      user: {
+        id: contact.id,
+        name: contact.name,
+        phoneNumber: contact.phoneNumber,
+        profilePicture: contact.profilePicture || '',
+        username: contact.username || '',
+        isOnline: contact.isOnline ?? false,
+        lastSeen: contact.lastSeen || '',
+        about: contact.about || '',
+      }
+    });
+  }, [navigation]);
 
   const handleSearchPress = useCallback(() => {
     setIsSearchMode(true);

@@ -2,9 +2,10 @@ export interface Contact {
   id: string;
   name: string;
   phoneNumber: string;
-  avatar?: string;
-  lastSeen?: string;
+  profilePicture?: string;
+  username?: string;
   isOnline?: boolean;
+  lastSeen?: string;
   about?: string;
 }
 

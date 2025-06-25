@@ -49,10 +49,14 @@ const ChatScreen = () => {
   
   // Get user data from navigation params
   const userDetails = route.params?.user || {
+    id: '',
     name: 'Unknown User',
-    avatar: 'https://via.placeholder.com/150',
-    phone: 'No phone',
-    about: 'No bio available'
+    phoneNumber: '',
+    profilePicture: '',
+    username: '',
+    isOnline: false,
+    lastSeen: '',
+    about: '',
   };
 
   // Format last seen date
@@ -189,15 +193,12 @@ const ChatScreen = () => {
     );
   }, [theme]);
 
-  // Memoize the renderMessage function
   const renderMessage = useCallback(({ item, index }: any) => (
     <MessageItem item={item} index={index} />
   ), [MessageItem]);
 
-  // Memoize the keyExtractor function
   const keyExtractor = useCallback((item: any) => item.id, []);
 
-  // Add this new function to load older messages
   const loadOlderMessages = useCallback(async () => {
     if (isLoadingMore || !hasMoreMessages) return;
 
@@ -205,38 +206,8 @@ const ChatScreen = () => {
     setIsLoadingMore(true);
 
     try {
-      // Simulate API call delay
       await new Promise(resolve => setTimeout(resolve, 1000));
 
-      // Simulate older messages
-      const olderMessages = [
-        {
-          id: Date.now().toString() + '-1',
-          text: 'This is an older message 1',
-          sent: false,
-          time: '10:20 AM',
-          status: 'delivered'
-        },
-        {
-          id: Date.now().toString() + '-2',
-          text: 'This is an older message 2',
-          sent: true,
-          time: '10:19 AM',
-          status: 'read'
-        },
-        {
-          id: Date.now().toString() + '-3',
-          text: 'This is an older message 3',
-          sent: false,
-          time: '10:18 AM',
-          status: 'delivered'
-        }
-      ];
-
-      // Add older messages to the beginning of the messages array
-      setMessages(prevMessages => [...olderMessages, ...prevMessages]);
-
-      // Simulate no more messages after 3 loads
       if (messages.length > 15) {
         setHasMoreMessages(false);
         console.log('No more messages to load');
@@ -285,9 +256,9 @@ const ChatScreen = () => {
             </Text>
           </View>
           <View style={styles.headerTextContainer}>
-            <Text style={styles.contactName}>{userDetails.name}</Text>
+            <Text style={styles.contactName}>{ userDetails.name || userDetails.username }</Text>
             <Text style={styles.lastSeen}>
-              {userDetails.isOnline ? 'online' : formatLastSeen(userDetails.lastSeen)}
+              {userDetails.isOnline ? 'online' : (userDetails.lastSeen ? formatLastSeen(userDetails.lastSeen) : 'last seen recently')}
             </Text>
           </View>
         </TouchableOpacity>
@@ -421,16 +392,5 @@ const ChatScreen = () => {
   );
 };
 
-// Add these styles to your existing styles
-const styles = StyleSheet.create({
-  // ... existing styles ...
-  loadingContainer: {
-    padding: 10,
-    alignItems: 'center',
-  },
-  loadingText: {
-    fontSize: 14,
-  },
-});
 
 export default React.memo(ChatScreen);

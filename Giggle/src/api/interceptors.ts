@@ -73,6 +73,11 @@ export const responseInterceptor = async (error: AxiosError): Promise<never> => 
         refreshToken: newRefreshToken,
       }));
 
+      // Update global store reference
+      if (typeof global !== 'undefined') {
+        (global as any).__REDUX_STORE__ = store;
+      }
+
       // Retry the original request with the new access token
       originalRequest.headers.Authorization = `Bearer ${accessToken}`;
       return axios(originalRequest);
