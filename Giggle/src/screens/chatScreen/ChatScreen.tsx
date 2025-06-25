@@ -2,12 +2,10 @@ import React, { useState, useRef, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
-  StyleSheet,
   TextInput,
   TouchableOpacity,
   SafeAreaView,
   Animated,
-  Dimensions,
   KeyboardAvoidingView,
   Platform,
   RefreshControl
@@ -146,7 +144,13 @@ const ChatScreen = () => {
       setMessage('');
 
       setTimeout(() => {
-        flatListRef.current?.scrollToEnd({ animated: true });
+        if (flatListRef.current && messages.length > 0) {
+          try {
+            flatListRef.current.scrollToEnd({ animated: true });
+          } catch (e) {
+            // Optionally log or ignore
+          }
+        }
       }, 100);
     }
   }, [message]);
@@ -198,34 +202,35 @@ const ChatScreen = () => {
   ), [MessageItem]);
 
   const keyExtractor = useCallback((item: any) => item.id, []);
+  console.log(messages,"messages")
 
-  const loadOlderMessages = useCallback(async () => {
-    if (isLoadingMore || !hasMoreMessages) return;
+  // const loadOlderMessages = useCallback(async () => {
+  //   if (isLoadingMore || !hasMoreMessages) return;
 
-    console.log('Loading older messages...');
-    setIsLoadingMore(true);
+  //   console.log('Loading older messages...');
+  //   setIsLoadingMore(true);
 
-    try {
-      await new Promise(resolve => setTimeout(resolve, 1000));
+  //   try {
+  //     await new Promise(resolve => setTimeout(resolve, 1000));
 
-      if (messages.length > 15) {
-        setHasMoreMessages(false);
-        console.log('No more messages to load');
-      }
-    } catch (error) {
-      console.error('Error loading older messages:', error);
-    } finally {
-      setIsLoadingMore(false);
-      setRefreshing(false);
-    }
-  }, [isLoadingMore, hasMoreMessages, messages.length]);
+  //     if (messages.length > 15) {
+  //       setHasMoreMessages(false);
+  //       console.log('No more messages to load');
+  //     }
+  //   } catch (error) {
+  //     console.error('Error loading older messages:', error);
+  //   } finally {
+  //     setIsLoadingMore(false);
+  //     setRefreshing(false);
+  //   }
+  // }, [isLoadingMore, hasMoreMessages, messages.length]);
 
-  const onRefresh = useCallback(() => {
-    if (!isLoadingMore && hasMoreMessages) {
-      setRefreshing(true);
-      loadOlderMessages();
-    }
-  }, [isLoadingMore, hasMoreMessages, loadOlderMessages]);
+  // const onRefresh = useCallback(() => {
+  //   if (!isLoadingMore && hasMoreMessages) {
+  //     setRefreshing(true);
+  //     loadOlderMessages();
+  //   }
+  // }, [isLoadingMore, hasMoreMessages, loadOlderMessages]);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -296,12 +301,20 @@ const ChatScreen = () => {
           keyExtractor={keyExtractor}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: 20 }}
-          onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
+          onContentSizeChange={() => {
+            if (flatListRef.current && messages.length > 0) {
+              try {
+                flatListRef.current.scrollToEnd({ animated: true });
+              } catch (e) {
+                // Optionally log or ignore
+              }
+            }
+          }}
           estimatedItemSize={80}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
-              onRefresh={onRefresh}
+              // onRefresh={onRefresh}
               progressViewOffset={10}
               colors={[theme.primary]}
               tintColor={theme.primary}
