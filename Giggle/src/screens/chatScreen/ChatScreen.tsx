@@ -18,10 +18,11 @@ import EmojiPicker from './components/EmojiPicker';
 import OptionsModal from './components/OptionsModal';
 import OptionsMenuModal from './components/OptionsMenuModal';
 import UserDetailsModal from './components/UserDetailsModal';
-import { createStyles } from './ChactScree.style';
+import { createStyles } from './ChactScreen.style';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RouteProp } from '@react-navigation/native';
 import { RootStackParamList } from '../../navigation/Appnavigator';
+import ChatHeader from './components/ChatHeader';
 
 interface Message {
   id: string;
@@ -44,7 +45,7 @@ const ChatScreen = () => {
   const [isOptionsModalVisible, setIsOptionsModalVisible] = useState(false);
   const [isOptionsMenuVisible, setIsOptionsMenuVisible] = useState(false);
   const [isUserDetailsVisible, setIsUserDetailsVisible] = useState(false);
-  
+
   // Get user data from navigation params
   const userDetails = route.params?.user || {
     id: '',
@@ -57,28 +58,8 @@ const ChatScreen = () => {
     about: '',
   };
 
-  // Format last seen date
-  const formatLastSeen = (lastSeen: string) => {
-    if (!lastSeen) return 'last seen recently';
-    
-    const date = new Date(lastSeen);
-    const now = new Date();
-    const diffInHours = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60));
-    
-    if (diffInHours < 1) return 'last seen recently';
-    if (diffInHours < 24) return `last seen ${diffInHours} hour${diffInHours > 1 ? 's' : ''} ago`;
-    
-    const diffInDays = Math.floor(diffInHours / 24);
-    if (diffInDays < 7) return `last seen ${diffInDays} day${diffInDays > 1 ? 's' : ''} ago`;
-    
-    return `last seen ${date.toLocaleDateString()}`;
-  };
 
   // Get user initials for avatar
-  const getUserInitials = (name: string) => {
-    if (!name) return 'U';
-    return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
-  };
 
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -202,7 +183,7 @@ const ChatScreen = () => {
   ), [MessageItem]);
 
   const keyExtractor = useCallback((item: any) => item.id, []);
-  console.log(messages,"messages")
+  console.log(messages, "messages")
 
   // const loadOlderMessages = useCallback(async () => {
   //   if (isLoadingMore || !hasMoreMessages) return;
@@ -234,57 +215,15 @@ const ChatScreen = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Custom Header */}
-      <Animated.View
-        style={[
-          styles.header,
-          {
-            opacity: fadeAnim,
-            transform: [{ translateY: slideAnim }]
-          }
-        ]}
-      >
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-        >
-          <Icon name="arrow-back" size={24} color={theme.onSurface} />
-        </TouchableOpacity>
 
-        <TouchableOpacity
-          style={styles.headerInfo}
-          onPress={() => setIsUserDetailsVisible(true)}
-        >
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>
-              {userDetails.profilePicture ? '' : getUserInitials(userDetails.name)}
-            </Text>
-          </View>
-          <View style={styles.headerTextContainer}>
-            <Text style={styles.contactName}>{ userDetails.name || userDetails.username }</Text>
-            <Text style={styles.lastSeen}>
-              {userDetails.isOnline ? 'online' : (userDetails.lastSeen ? formatLastSeen(userDetails.lastSeen) : 'last seen recently')}
-            </Text>
-          </View>
-        </TouchableOpacity>
-
-        <View style={styles.headerActions}>
-          <TouchableOpacity style={styles.actionButton}>
-            <Icon name="call" size={24} color={theme.onSurface} />
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.actionButton}>
-            <Icon name="videocam" size={24} color={theme.onSurface} />
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.actionButton}
-            onPress={() => setIsOptionsMenuVisible(true)}
-          >
-            <Icon name="more-vert" size={24} color={theme.onSurface} />
-          </TouchableOpacity>
-        </View>
-      </Animated.View>
-
-      {/* Messages List */}
+      <ChatHeader
+        navigation={navigation}
+        userDetails={userDetails}
+        fadeAnim={fadeAnim}
+        slideAnim={slideAnim}
+        setIsUserDetailsVisible={setIsUserDetailsVisible}
+        setIsOptionsMenuVisible={setIsOptionsMenuVisible}
+      />
       <Animated.View
         style={[
           styles.messagesContainer,
