@@ -41,6 +41,13 @@ interface Message {
   createdAt: string;
   type: string;
   sender?: any;
+  deliveryStatus?: {
+    isDelivered: boolean;
+    deliveredTo: number[];
+    isRead: boolean;
+    readBy: number[];
+    myStatus?: any;
+  };
 }
 
 interface MessageWithDate extends Message {
@@ -80,6 +87,8 @@ const ChatScreen = () => {
   const slideAnim = useRef(new Animated.Value(0)).current;
   const auth = useSelector((state: RootState) => state.auth);
   const floatingDateTimer = useRef<NodeJS.Timeout | null>(null);
+  const deliveredEmittedRef = useRef<Set<number>>(new Set());
+  const readEmittedRef = useRef<Set<number>>(new Set());
 
   const userDetails = route.params?.user || {
     id: '',
@@ -137,6 +146,78 @@ const ChatScreen = () => {
     fetchOrCreateConversationAndMessages();
     return () => { isMounted = false; };
   }, [conversation, userDetails?.id]);
+
+  // Listen for delivery/read events and update message state
+  useEffect(() => {
+    if (!socket) return;
+    // Delivered
+    socket.on('messageDelivered', (data: { messageId: number; deliveredTo: number[]; deliveredAt: string }) => {
+      setMessages(prevMsgs => prevMsgs.map(msg =>
+        msg.id === data.messageId
+          ? {
+              ...msg,
+              deliveryStatus: {
+                ...msg.deliveryStatus,
+                isDelivered: true,
+                deliveredTo: data.deliveredTo || [],
+                isRead: msg.deliveryStatus?.isRead ?? false,
+                readBy: msg.deliveryStatus?.readBy ?? [],
+                myStatus: msg.deliveryStatus?.myStatus ?? {},
+              },
+            }
+          : msg
+      ));
+    });
+    // Read
+    socket.on('messageRead', (data: { messageId: number; userId: number; readAt: string }) => {
+      setMessages(prevMsgs => prevMsgs.map(msg => {
+        if (msg.id === data.messageId) {
+          const prevReadBy = msg.deliveryStatus?.readBy ?? [];
+          return {
+            ...msg,
+            deliveryStatus: {
+              ...msg.deliveryStatus,
+              isRead: true,
+              readBy: prevReadBy.includes(data.userId) ? prevReadBy : [...prevReadBy, data.userId],
+              isDelivered: msg.deliveryStatus?.isDelivered ?? false,
+              deliveredTo: msg.deliveryStatus?.deliveredTo ?? [],
+              myStatus: msg.deliveryStatus?.myStatus ?? {},
+            },
+          };
+        }
+        return msg;
+      }));
+    });
+    return () => {
+      socket.off('messageDelivered');
+      socket.off('messageRead');
+    };
+  }, [socket]);
+
+  // Emit delivery/read events for received messages (prevent infinite loop)
+  useEffect(() => {
+    if (!socket || !auth?.user?.id || !conversation?.id) return;
+    messages.forEach(msg => {
+      // If message is not sent by me and not delivered, emit delivered
+      if (
+        msg.senderId !== auth.user.id &&
+        !(msg.deliveryStatus?.deliveredTo || []).includes(auth.user.id) &&
+        !deliveredEmittedRef.current.has(msg.id)
+      ) {
+        socket.emit('messageDelivered', { messageId: msg.id, conversationId: conversation.id });
+        deliveredEmittedRef.current.add(msg.id);
+      }
+      // If message is not sent by me and not read, emit read
+      if (
+        msg.senderId !== auth.user.id &&
+        !(msg.deliveryStatus?.readBy || []).includes(auth.user.id) &&
+        !readEmittedRef.current.has(msg.id)
+      ) {
+        socket.emit('messageRead', { messageId: msg.id, conversationId: conversation.id });
+        readEmittedRef.current.add(msg.id);
+      }
+    });
+  }, [messages, socket, auth?.user?.id, conversation?.id]);
 
   // 1. Initialize socket connection with auth token
   useEffect(() => {
@@ -204,6 +285,8 @@ const ChatScreen = () => {
       setLoadingMore(false);
     }
   }, [conversation?.id, hasMore, loadingMore, nextCursor]);
+
+  console.log("oooo")
 
   // 3. Send message via socket if available, else fallback to HTTP
   const sendMessage = useCallback(async () => {

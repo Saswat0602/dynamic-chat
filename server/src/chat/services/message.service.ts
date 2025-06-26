@@ -33,7 +33,7 @@ export class MessageService {
     return message;
   }
 
-  async getMessagesForConversation(conversationId: number, cursor?: number, limit: number = 100) {
+  async getMessagesForConversation(conversationId: number, cursor?: number, limit: number = 100, requestingUserId?: number) {
     const messages = await this.prisma.message.findMany({
       where: { conversationId },
       orderBy: { createdAt: 'desc' },
@@ -51,24 +51,63 @@ export class MessageService {
             username: true,
           },
         },
+        readStatus: true, // Include all read/delivery statuses
       },
     });
     // For UI, return messages in ascending order
     const ordered = messages.slice().reverse();
     const hasMore = messages.length === limit;
     const nextCursor = hasMore ? messages[messages.length - 1]?.id : null;
-    return { messages: ordered, hasMore, nextCursor };
+    // Attach delivery/read info for the requesting user and all participants
+    const messagesWithStatus = ordered.map(msg => {
+      const status = msg.readStatus || [];
+      // For the requesting user
+      const myStatus = status.find(s => s.userId === requestingUserId) || {};
+      // For the sender, get who has read/delivered
+      const deliveredTo = status.filter(s => !s.isRead).map(s => s.userId);
+      const readBy = status.filter(s => s.isRead).map(s => s.userId);
+      return {
+        ...msg,
+        deliveryStatus: {
+          isDelivered: deliveredTo.length > 0,
+          deliveredTo,
+          isRead: readBy.length > 0,
+          readBy,
+          myStatus,
+        },
+      };
+    });
+    return { messages: messagesWithStatus, hasMore, nextCursor };
   }
 
   async markAsDelivered(messageId: number, userId: number) {
-    // TODO: Update delivery status in database
+    // Upsert delivery status (isRead: false)
+    await this.prisma.messageReadStatus.upsert({
+      where: { messageId_userId: { messageId, userId } },
+      update: { isRead: false },
+      create: { messageId, userId, isRead: false },
+    });
   }
 
   async markAsRead(messageId: number, userId: number) {
-    // TODO: Update read status in database
+    // Upsert read status (isRead: true, readAt: now)
+    await this.prisma.messageReadStatus.upsert({
+      where: { messageId_userId: { messageId, userId } },
+      update: { isRead: true, readAt: new Date() },
+      create: { messageId, userId, isRead: true, readAt: new Date() },
+    });
   }
 
   async markAsDeliveredToUsers(messageId: number, userIds: number[]) {
-    // TODO: Update delivery status for multiple users
+    // Upsert delivery status for multiple users
+    await Promise.all(
+      userIds.map(userId =>
+        this.prisma.messageReadStatus.upsert({
+          where: { messageId_userId: { messageId, userId } },
+          update: { isRead: false },
+          create: { messageId, userId, isRead: false },
+        })
+      )
+    );
   }
 } 

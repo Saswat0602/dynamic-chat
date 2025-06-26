@@ -106,6 +106,7 @@ export class ConversationController {
   // Get all messages for a conversation (paginated)
   @Get(':id/messages')
   async getMessages(
+    @Request() req,
     @Param('id') id: string,
     @Query('cursor') cursor?: string,
     @Query('limit') limit?: string
@@ -114,7 +115,8 @@ export class ConversationController {
       return await this.messageService.getMessagesForConversation(
         Number(id),
         cursor ? Number(cursor) : undefined,
-        limit ? Number(limit) : 100
+        limit ? Number(limit) : 100,
+        req.user.id
       );
     } catch (err) {
       return { error: 'Failed to fetch messages', details: err?.message || err };
