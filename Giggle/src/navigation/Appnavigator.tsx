@@ -7,6 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Text, View, ActivityIndicator } from 'react-native';
 import { initializeAuth } from '../redux/slices/authSlice';
 import { AppDispatch, RootState } from '../redux/store';
+import { SocketProvider } from '../context/SocketContext';
 
 import VerifyOTPScreen from '../screens/auth/VerifyOTPScreen';
 import WelcomeScreen from '../screens/WelcomeScreen';
@@ -65,28 +66,28 @@ const AppNavigator = () => {
   }
 
   return (
-    <NavigationContainer>
-      <Stack.Navigator
-        initialRouteName={isAuthenticated ? 'Dashboard' : 'Auth'}
-        screenOptions={{ headerShown: false }}
-      >
-        <Stack.Screen name="Welcome" component={WelcomeScreen} />
-        <Stack.Screen name="Auth" component={AuthScreen} />
-        <Stack.Screen name="VerifyOTP" component={VerifyOTPScreen} />
-        <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
-        <Stack.Screen
-          name="Dashboard"
-          component={BottomTabNavigator}
-          options={{
-            gestureEnabled: false,
-          }}
-        />
-        <Stack.Screen name="chatScreen" component={ChatScreen} />
-        <Stack.Screen name="contactScrreen" component={ContactsScreen} />
-
-
-      </Stack.Navigator>
-    </NavigationContainer>
+    <SocketProvider>
+      <NavigationContainer>
+        <Stack.Navigator
+          initialRouteName={isAuthenticated ? 'Dashboard' : 'Auth'}
+          screenOptions={{ headerShown: false }}
+        >
+          <Stack.Screen name="Welcome" component={WelcomeScreen} />
+          <Stack.Screen name="Auth" component={AuthScreen} />
+          <Stack.Screen name="VerifyOTP" component={VerifyOTPScreen} />
+          <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+          <Stack.Screen
+            name="Dashboard"
+            component={BottomTabNavigator}
+            options={{
+              gestureEnabled: false,
+            }}
+          />
+          <Stack.Screen name="chatScreen" component={ChatScreen} />
+          <Stack.Screen name="contactScrreen" component={ContactsScreen} />
+        </Stack.Navigator>
+      </NavigationContainer>
+    </SocketProvider>
   );
 };
 

@@ -24,7 +24,7 @@ import { RouteProp } from '@react-navigation/native';
 import { RootStackParamList } from '../../navigation/Appnavigator';
 import ChatHeader from './components/ChatHeader';
 import { conversationApi } from '../../api/conversationApi';
-import io from 'socket.io-client';
+import { useSocket } from '../../context/SocketContext';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../redux/store';
 import MessageItem from './components/MessageItem';
@@ -58,8 +58,6 @@ interface MessageWithDate extends Message {
 type ChatScreenNavigationProp = NativeStackNavigationProp<RootStackParamList, 'chatScreen'>;
 type ChatScreenRouteProp = RouteProp<RootStackParamList, 'chatScreen'>;
 
-const SOCKET_URL = 'http://192.168.43.134:5050/chat';
-
 // Date Header Component
 
 const ChatScreen = () => {
@@ -78,7 +76,6 @@ const ChatScreen = () => {
   const [nextCursor, setNextCursor] = useState<number | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
-  const [socket, setSocket] = useState<any>(null);
   const [showFloatingDate, setShowFloatingDate] = useState(false);
   const [floatingDateText, setFloatingDateText] = useState('');
   const [currentVisibleDate, setCurrentVisibleDate] = useState('');
@@ -89,6 +86,7 @@ const ChatScreen = () => {
   const floatingDateTimer = useRef<NodeJS.Timeout | null>(null);
   const deliveredEmittedRef = useRef<Set<number>>(new Set());
   const readEmittedRef = useRef<Set<number>>(new Set());
+  const { socket } = useSocket();
 
   const userDetails = route.params?.user || {
     id: '',
@@ -198,7 +196,7 @@ const ChatScreen = () => {
       socket.off('messageDelivered');
       socket.off('messageRead');
     };
-  }, [socket]);
+  }, []);
 
   // Emit delivery/read events for received messages (prevent infinite loop)
   useEffect(() => {
@@ -223,21 +221,7 @@ const ChatScreen = () => {
         readEmittedRef.current.add(msg.id);
       }
     });
-  }, [messages, socket, auth?.user?.id, conversation?.id]);
-
-  // 1. Initialize socket connection with auth token
-  useEffect(() => {
-    if (!auth?.accessToken) return;
-    const newSocket = io(SOCKET_URL, {
-      auth: { token: auth.accessToken },
-      transports: ['websocket'],
-      forceNew: true,
-    });
-    setSocket(newSocket);
-    return () => {
-      newSocket.disconnect();
-    };
-  }, [auth?.accessToken]);
+  }, [messages, auth?.user?.id, conversation?.id]);
 
   // 2. Join conversation room when conversation is loaded and socket is ready
   useEffect(() => {
@@ -261,7 +245,7 @@ const ChatScreen = () => {
         }
       }
     };
-  }, [socket, conversation?.id]);
+  }, [conversation?.id]);
 
   // Listen for real-time user status changes
   useEffect(() => {
@@ -279,7 +263,7 @@ const ChatScreen = () => {
     return () => {
       socket.off('userStatusChanged', handleUserStatusChanged);
     };
-  }, [socket, userDetails?.id]);
+  }, [userDetails?.id]);
 
   // Update chatUserStatus when userDetails changes (e.g., on navigation)
   useEffect(() => {

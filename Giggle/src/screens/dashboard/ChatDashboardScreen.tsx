@@ -21,7 +21,7 @@ import SearchBar from '../../components/common/SearchBar';
 import { useSearchUsers } from '../../hooks/useSearchUsers';
 import ChatListSkeleton from '../../components/loaders/ChatListSkeleton';
 import { useGetUserConversationsQuery, Chat } from '../../redux/slices/conversationsApi';
-import io from 'socket.io-client';
+import { useSocket } from '../../context/SocketContext';
 
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'chatScreen', 'contactScreen'>;
@@ -98,7 +98,7 @@ const ChatDashboardScreen: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const { data: conversations = [], isLoading: loadingChats, error: conversationsError } = useGetUserConversationsQuery();
   const { results: searchResults, loading: isSearching, error: searchError, search: searchUsers, clear: clearSearch } = useSearchUsers();
-  const [socket, setSocket] = useState<any>(null);
+  const { socket } = useSocket();
   const [chatStatuses, setChatStatuses] = useState<Record<string, { isOnline: boolean; lastSeen: string | null }>>({});
 
   const tabs: TabType[] = [
@@ -118,19 +118,6 @@ const ChatDashboardScreen: React.FC = () => {
     }
   }, [searchUsers, clearSearch]);
 
-  // Initialize socket connection once
-  React.useEffect(() => {
-    const newSocket = io('http://192.168.43.134:5050/chat', {
-      auth: { token: '' }, // Optionally add auth token if needed
-      transports: ['websocket'],
-      forceNew: true,
-    });
-    setSocket(newSocket);
-    return () => {
-      newSocket.disconnect();
-    };
-  }, []);
-
   // Listen for userStatusChanged events globally
   React.useEffect(() => {
     if (!socket) return;
@@ -147,7 +134,7 @@ const ChatDashboardScreen: React.FC = () => {
     return () => {
       socket.off('userStatusChanged', handleUserStatusChanged);
     };
-  }, [socket]);
+  }, []);
 
   // Listen for onlineUsers event on connect
   React.useEffect(() => {
@@ -165,7 +152,7 @@ const ChatDashboardScreen: React.FC = () => {
     return () => {
       socket.off('onlineUsers', handleOnlineUsers);
     };
-  }, [socket]);
+  }, []);
 
   // Memoized displayed chats
   const displayedChats = React.useMemo(() => {
