@@ -30,6 +30,8 @@ import { RootState } from '../../redux/store';
 import MessageItem from './components/MessageItem';
 import { formatDateForHeader, processMessagesWithDates } from './chatHelperFunction';
 import { DateHeader, FloatingDateIndicator } from './components/DateComponents';
+import ChatSkeleton from '../../components/loaders/ChatSkeleton';
+import ChatBottomItem from './components/ChatBottom';
 
 interface Message {
   id: number;
@@ -274,29 +276,7 @@ const ChatScreen = () => {
   if (initialLoading) {
     return (
       <SafeAreaView style={styles.container}>
-        <ChatHeader
-          navigation={navigation}
-          userDetails={userDetails}
-          fadeAnim={fadeAnim}
-          slideAnim={slideAnim}
-          setIsUserDetailsVisible={setIsUserDetailsVisible}
-          setIsOptionsMenuVisible={setIsOptionsMenuVisible}
-        />
-        <View style={{
-          flex: 1,
-          justifyContent: 'center',
-          alignItems: 'center',
-          backgroundColor: theme.background
-        }}>
-          <ActivityIndicator size="large" color={theme.primary} />
-          <Text style={{
-            color: theme.onSurfaceVariant,
-            fontSize: 14,
-            marginTop: 16
-          }}>
-            Loading messages...
-          </Text>
-        </View>
+        <ChatSkeleton />
       </SafeAreaView>
     );
   }
@@ -352,64 +332,13 @@ const ChatScreen = () => {
         </View>
       </Animated.View>
 
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
-      >
-        <Animated.View
-          style={[
-            styles.inputContainer,
-            {
-              opacity: fadeAnim,
-              transform: [{ translateY: slideAnim }]
-            }
-          ]}
-        >
-          <TouchableOpacity
-            style={styles.attachButton}
-            onPress={() => setIsOptionsModalVisible(true)}
-          >
-            <Icon name="attach-file" size={24} color={theme.primary} />
-          </TouchableOpacity>
-
-          <View style={styles.textInputContainer}>
-            <TextInput
-              style={[styles.textInput, {
-                maxHeight: 100, // Limit height for multiline
-                textAlignVertical: 'top'
-              }]}
-              placeholder="Type a message..."
-              placeholderTextColor={theme.placeholder}
-              value={message}
-              onChangeText={setMessage}
-              multiline
-              maxLength={1000}
-              returnKeyType="default"
-              blurOnSubmit={false}
-            />
-            <TouchableOpacity
-              style={styles.emojiButton}
-              onPress={() => setIsEmojiPickerVisible(true)}
-            >
-              <Icon name="emoji-emotions" size={24} color={theme.onSurfaceVariant} />
-            </TouchableOpacity>
-          </View>
-
-          <TouchableOpacity
-            style={[styles.sendButton, {
-              backgroundColor: message.trim() ? theme.primary : theme.surfaceVariant
-            }]}
-            onPress={sendMessage}
-            disabled={!message.trim()}
-          >
-            <Icon
-              name="send"
-              size={24}
-              color={message.trim() ? theme.onPrimary : theme.onSurfaceVariant}
-            />
-          </TouchableOpacity>
-        </Animated.View>
-      </KeyboardAvoidingView>
+      <ChatBottomItem
+        message={message}
+        setMessage={setMessage}
+        setIsOptionsModalVisible={setIsOptionsModalVisible}
+        setIsEmojiPickerVisible={setIsEmojiPickerVisible}
+        sendMessage={sendMessage}
+      />
 
       {/* Modals */}
       <EmojiPicker
