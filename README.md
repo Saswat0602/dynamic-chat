@@ -1,11 +1,12 @@
-# Giggle - Full Stack Mobile Application
+# Giggle - Real-Time Chat Application
 
-A modern, feature-rich mobile application with a robust backend, built using React Native and NestJS, featuring real-time messaging, push notifications, and a beautiful user interface.
+Giggle is a modern, feature-rich real-time chat application with a robust backend, built using React Native and NestJS. It features instant messaging, group chats, media sharing, push notifications, and a beautiful user interface for seamless communication.
 
 ## 🚀 Features
 
 ### Frontend (Mobile App)
-- Real-time messaging capabilities
+- Real-time one-on-one and group messaging
+- Media sharing (images, files, etc.)
 - Push notifications using Firebase Cloud Messaging (FCM)
 - Secure authentication and data storage
 - Offline support
@@ -14,12 +15,13 @@ A modern, feature-rich mobile application with a robust backend, built using Rea
 
 ### Backend (Server)
 - RESTful API built with NestJS
-- Real-time communication using WebSocket
+- Real-time communication using WebSocket (Socket Gateway)
 - JWT-based authentication
 - Redis for caching and queue management
 - PostgreSQL database with Prisma ORM
 - Email notifications
 - Background job processing with Bull
+- Cloudinary integration for media uploads
 - Docker support for easy deployment
 
 ## 📋 Prerequisites
@@ -37,6 +39,7 @@ A modern, feature-rich mobile application with a robust backend, built using Rea
 - PostgreSQL
 - Redis
 - SMTP server for email notifications
+- Cloudinary account for media storage
 
 ## 🛠 Installation
 
@@ -82,6 +85,11 @@ SMTP_PASS=your_password
 FIREBASE_PROJECT_ID=your_project_id
 FIREBASE_PRIVATE_KEY=your_private_key
 FIREBASE_CLIENT_EMAIL=your_client_email
+
+# Cloudinary
+CLOUDINARY_CLOUD_NAME=your_cloud_name
+CLOUDINARY_API_KEY=your_api_key
+CLOUDINARY_API_SECRET=your_api_secret
 ```
 
 4. Set up the database:
@@ -160,27 +168,36 @@ npm run android
 
 ```
 dynamic-Chat/
-├── server/                 # Backend NestJS application
+├── server/                      # Backend NestJS application
 │   ├── src/
-│   │   ├── auth/          # Authentication module
-│   │   ├── users/         # Users module
-│   │   ├── messages/      # Messages module
-│   │   ├── notifications/ # Notifications module
-│   │   └── common/        # Shared resources
-│   ├── prisma/            # Database schema and migrations
-│   └── test/              # Backend tests
+│   │   ├── app.module.ts        # Main app module
+│   │   ├── auth/                # Authentication module
+│   │   ├── user/                # User management
+│   │   ├── chat/                # Chat, conversation, and WebSocket gateway
+│   │   │   └── chat/
+│   │   │       └── chat.gateway.ts  # WebSocket (Socket) gateway
+│   │   ├── contacts/            # Contacts management
+│   │   ├── notification/        # Notifications module
+│   │   ├── cloudinary/          # Cloudinary integration for media uploads
+│   │   ├── imagekit/            # (If used) ImageKit integration
+│   │   ├── mailer/              # Email notifications
+│   │   ├── redis/               # Redis integration
+│   │   ├── utils/               # Shared utilities
+│   │   └── types/               # TypeScript types
+│   ├── prisma/                  # Database schema and migrations
+│   └── test/                    # Backend tests
 │
-└── Giggle/                # Frontend React Native application
+└── Giggle/                      # Frontend React Native application
     ├── src/
-    │   ├── components/    # Reusable UI components
-    │   ├── screens/       # Screen components
-    │   ├── navigation/    # Navigation configuration
-    │   ├── store/        # Redux store setup
-    │   ├── services/     # API and other services
-    │   ├── utils/        # Utility functions
-    │   └── types/        # TypeScript type definitions
-    ├── ios/              # iOS specific files
-    └── android/          # Android specific files
+    │   ├── components/          # Reusable UI components
+    │   ├── screens/             # Screen components
+    │   ├── navigation/          # Navigation configuration
+    │   ├── redux/               # Redux store setup
+    │   ├── api/                 # API and other services
+    │   ├── utils/               # Utility functions
+    │   └── types/               # TypeScript type definitions
+    ├── ios/                     # iOS specific files
+    └── android/                 # Android specific files
 ```
 
 ## 🛠 Tech Stack
@@ -204,7 +221,8 @@ dynamic-Chat/
 - Redis
 - Bull for job queues
 - JWT for authentication
-- WebSocket for real-time communication
+- WebSocket (Socket Gateway) for real-time communication
+- Cloudinary for media storage
 - Docker for containerization
 
 ## 📱 Features in Detail
@@ -216,18 +234,18 @@ dynamic-Chat/
 - Password reset functionality
 
 ### Messaging
-- Real-time chat functionality
+- Real-time chat functionality (one-on-one and group)
 - Message history
-- Media sharing capabilities
+- Media sharing (images, files, etc.) via Cloudinary
 - Push notifications
 - Message encryption
 
 ### Backend Services
 - RESTful API endpoints
-- WebSocket connections
+- WebSocket (Socket Gateway) for real-time chat
 - Background job processing
 - Email notifications
-- File upload handling
+- File upload handling (Cloudinary)
 - Rate limiting
 - Caching
 
@@ -307,18 +325,3 @@ cd android
 3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
 4. Push to the branch (`git push origin feature/AmazingFeature`)
 5. Open a Pull Request
-
-## 📄 License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## 👥 Authors
-
-- Your Name - Initial work
-
-## 🙏 Acknowledgments
-
-- React Native community
-- NestJS team
-- Firebase team
-- All contributors and supporters 
