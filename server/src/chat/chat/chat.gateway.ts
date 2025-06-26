@@ -22,6 +22,8 @@ interface MessageData {
   replyToId?: number;
 }
 
+
+
 @WebSocketGateway({ 
   cors: true,
   namespace: '/chat'
@@ -97,7 +99,8 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       // }
       const savedMessage = await this.messageService.createMessage(messageData);
       this.clearTypingIndicator(client.id);
-      client.to(messageData.conversationId.toString()).emit('newMessage', savedMessage);
+      this.server.to(messageData.conversationId.toString()).emit('newMessage', savedMessage);
+      client.emit('newMessage', savedMessage);
       client.emit('messageSent', { messageId: savedMessage.id, status: 'sent' });
       this.updateMessageDeliveryStatus(savedMessage.id, messageData.conversationId, messageData.senderId);
       this.broadcastTypingUsers(messageData.conversationId);
@@ -220,6 +223,19 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   }
 
   private updateMessageDeliveryStatus(messageId: number, conversationId: number, senderId: number) {
+    // Defensive checks to avoid TypeError
+    if (!this.server.sockets) {
+      this.logger.error('server.sockets is undefined in updateMessageDeliveryStatus');
+      return;
+    }
+    if (!this.server.sockets.adapter) {
+      this.logger.error('server.sockets.adapter is undefined in updateMessageDeliveryStatus');
+      return;
+    }
+    if (!this.server.sockets.adapter.rooms) {
+      this.logger.error('server.sockets.adapter.rooms is undefined in updateMessageDeliveryStatus');
+      return;
+    }
     const conversationRoom = this.server.sockets.adapter.rooms.get(conversationId.toString());
     if (conversationRoom) {
       const deliveredToUsers = [];

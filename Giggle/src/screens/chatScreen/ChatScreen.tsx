@@ -138,6 +138,44 @@ const ChatScreen = () => {
     return () => { isMounted = false; };
   }, [conversation, userDetails?.id]);
 
+  // 1. Initialize socket connection with auth token
+  useEffect(() => {
+    if (!auth?.accessToken) return;
+    const newSocket = io(SOCKET_URL, {
+      auth: { token: auth.accessToken },
+      transports: ['websocket'],
+      forceNew: true,
+    });
+    setSocket(newSocket);
+    return () => {
+      newSocket.disconnect();
+    };
+  }, [auth?.accessToken]);
+
+  // 2. Join conversation room when conversation is loaded and socket is ready
+  useEffect(() => {
+    if (socket && conversation?.id) {
+      socket.emit('joinConversation', { conversationId: conversation.id });
+      // Listen for new messages
+      socket.on('newMessage', (msg: Message) => {
+        setMessages(prev => {
+          // Prevent duplicate messages by id
+          if (prev.some(m => m.id === msg.id)) return prev;
+          return [msg, ...prev];
+        });
+      });
+    }
+    // Cleanup listeners on unmount or when conversation/socket changes
+    return () => {
+      if (socket) {
+        socket.off('newMessage');
+        if (conversation?.id) {
+          socket.emit('leaveConversation', { conversationId: conversation.id });
+        }
+      }
+    };
+  }, [socket, conversation?.id]);
+
   const handleScrollToTop = useCallback(() => {
     console.log('User scrolled to top - trigger your function here');
     setLoadingMore(true);
@@ -167,34 +205,48 @@ const ChatScreen = () => {
     }
   }, [conversation?.id, hasMore, loadingMore, nextCursor]);
 
+  // 3. Send message via socket if available, else fallback to HTTP
   const sendMessage = useCallback(async () => {
     if (!message.trim()) return;
-
     const messageText = message.trim();
-    setMessage(''); // Clear input immediately for better UX
-
+    setMessage('');
+    const messageType = 'TEXT'; // Always send as string
     if (!conversation) {
       try {
         const conv = await conversationApi.createOrGetPersonalConversation(userDetails.id);
         setConversation(conv);
-
-        // Send the message
-        const sentMsg = await conversationApi.sendMessage(conv.id, messageText, 'TEXT');
-        setMessages(prev => [sentMsg, ...prev]); // Add to beginning for inverted list
+        if (socket) {
+          socket.emit('sendMessage', {
+            conversationId: conv.id,
+            senderId: auth.user.id,
+            content: messageText,
+            messageType,
+          });
+        } else {
+          const sentMsg = await conversationApi.sendMessage(conv.id, messageText, messageType);
+          setMessages(prev => [sentMsg, ...prev]);
+        }
       } catch (err) {
-        console.error('Failed to start conversation or send message:', err);
-        setMessage(messageText); // Restore message on error
+        setMessage(messageText);
       }
     } else {
       try {
-        const sentMsg = await conversationApi.sendMessage(conversation.id, messageText, 'TEXT');
-        setMessages(prev => [sentMsg, ...prev]); // Add to beginning for inverted list
+        if (socket) {
+          socket.emit('sendMessage', {
+            conversationId: conversation.id,
+            senderId: auth.user.id,
+            content: messageText,
+            messageType,
+          });
+        } else {
+          const sentMsg = await conversationApi.sendMessage(conversation.id, messageText, messageType);
+          setMessages(prev => [sentMsg, ...prev]);
+        }
       } catch (err) {
-        console.error('Failed to send message:', err);
-        setMessage(messageText); // Restore message on error
+        setMessage(messageText);
       }
     }
-  }, [message, conversation, userDetails.id]);
+  }, [message, conversation, userDetails.id, socket, auth.user?.id]);
 
   // Handle scroll events for floating date - Optimized for performance
   const handleScroll = useCallback((info: any) => {
@@ -247,7 +299,14 @@ const ChatScreen = () => {
     </>
   ), [theme]);
 
-  const keyExtractor = useCallback((item: MessageWithDate) => item.id.toString(), []);
+  const keyExtractor = useCallback((item: MessageWithDate, index: number) => {
+    if (item.showDateHeader) {
+      // Use a unique key for date headers
+      return `date-header-${item.dateHeaderText}-${index}`;
+    }
+    // Use id and createdAt for uniqueness
+    return `${item.id}-${item.createdAt}`;
+  }, []);
 
   const renderListHeaderComponent = useCallback(() => {
     if (!loadingMore) return null;

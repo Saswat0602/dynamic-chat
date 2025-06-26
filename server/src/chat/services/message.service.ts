@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../utils/prisma.service';
+import { MessageType } from '@prisma/client';
 
 @Injectable()
 export class MessageService {
@@ -8,12 +9,16 @@ export class MessageService {
   async createMessage(messageData: any) {
     // Persist message to database
     const { conversationId, senderId, content, messageType = 'TEXT', replyToId } = messageData;
+    // Ensure type is a valid enum value
+    const allowedTypes = ['TEXT', 'IMAGE', 'FILE'];
+    let type = (typeof messageType === 'string' ? messageType : String(messageType)).toUpperCase();
+    if (!allowedTypes.includes(type)) type = 'TEXT';
     const message = await this.prisma.message.create({
       data: {
         conversationId,
         senderId,
         content,
-        type: messageType,
+        type: type as MessageType,
         replyToId,
       },
       include: {
