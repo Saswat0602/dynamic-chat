@@ -39,36 +39,46 @@ const ProfilePictureViewer: React.FC<ProfilePictureViewerProps> = ({
     const fadeAnim = useRef(new Animated.Value(0)).current;
     const scaleAnim = useRef(new Animated.Value(0.5)).current;
     const headerOpacityAnim = useRef(new Animated.Value(0)).current;
+    // Ref to track if entrance animation has run
+    const entranceRan = useRef(false);
 
-    useEffect(() => {
-        if (isVisible) {
-            // Reset animations
-            fadeAnim.setValue(0);
-            scaleAnim.setValue(0.5);
-            headerOpacityAnim.setValue(0);
+    // Function to run entrance animation
+    const runEntranceAnimation = () => {
+        // Reset animations
+        fadeAnim.setValue(0);
+        scaleAnim.setValue(0.5);
+        headerOpacityAnim.setValue(0);
+        // Start entrance animations
+        Animated.parallel([
+            Animated.timing(fadeAnim, {
+                toValue: 1,
+                duration: 300,
+                useNativeDriver: true,
+            }),
+            Animated.spring(scaleAnim, {
+                toValue: 1,
+                tension: 50,
+                friction: 8,
+                useNativeDriver: true,
+            }),
+            Animated.timing(headerOpacityAnim, {
+                toValue: 1,
+                duration: 400,
+                delay: 200,
+                useNativeDriver: true,
+            }),
+        ]).start();
+        entranceRan.current = true;
+    };
 
-            // Start entrance animations
-            Animated.parallel([
-                Animated.timing(fadeAnim, {
-                    toValue: 1,
-                    duration: 300,
-                    useNativeDriver: true,
-                }),
-                Animated.spring(scaleAnim, {
-                    toValue: 1,
-                    tension: 50,
-                    friction: 8,
-                    useNativeDriver: true,
-                }),
-                Animated.timing(headerOpacityAnim, {
-                    toValue: 1,
-                    duration: 400,
-                    delay: 200,
-                    useNativeDriver: true,
-                }),
-            ]).start();
-        }
-    }, [isVisible, fadeAnim, scaleAnim, headerOpacityAnim]);
+    // Run entrance animation if modal is visible and hasn't run yet
+    if (isVisible && !entranceRan.current) {
+        runEntranceAnimation();
+    }
+    // Reset flag when modal is hidden
+    if (!isVisible && entranceRan.current) {
+        entranceRan.current = false;
+    }
 
     const handleClose = (): void => {
         const exitAnimation = Animated.parallel([
@@ -139,8 +149,6 @@ const ProfilePictureViewer: React.FC<ProfilePictureViewerProps> = ({
         );
     };
 
-
-
     if (!isVisible) return null;
 
     return (
@@ -151,7 +159,6 @@ const ProfilePictureViewer: React.FC<ProfilePictureViewerProps> = ({
             statusBarTranslucent={true}
             onRequestClose={handleClose}
         >
-
             <Animated.View style={[styles.modalOverlay, { opacity: fadeAnim }]}>
                 <SafeAreaView style={styles.container}>
                     {/* Header */}

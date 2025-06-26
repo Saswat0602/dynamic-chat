@@ -60,52 +60,61 @@ const UserDetailsModal = ({ isVisible, onClose, user }:any) => {
 
   // Tab animations
   const tabIndicatorAnim = useRef(new Animated.Value(0)).current;
+  // Ref to track if entrance animation has run
+  const entranceRan = useRef(false);
 
-  useEffect(() => {
-    if (isVisible) {
-      // Reset animations
-      slideAnim.setValue(height);
-      fadeAnim.setValue(0);
-      headerScaleAnim.setValue(0.8);
-      avatarScaleAnim.setValue(0);
-      contentOpacityAnim.setValue(0);
-
-      // Start entrance animations
-      const entranceAnimation = Animated.parallel([
-        Animated.timing(slideAnim, {
-          toValue: 0,
-          duration: 400,
-          useNativeDriver: true,
-        }),
-        Animated.timing(fadeAnim, {
+  // Function to run entrance animation
+  const runEntranceAnimation = () => {
+    // Reset animations
+    slideAnim.setValue(height);
+    fadeAnim.setValue(0);
+    headerScaleAnim.setValue(0.8);
+    avatarScaleAnim.setValue(0);
+    contentOpacityAnim.setValue(0);
+    // Start entrance animations
+    const entranceAnimation = Animated.parallel([
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 400,
+        useNativeDriver: true,
+      }),
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+      Animated.timing(headerScaleAnim, {
+        toValue: 1,
+        duration: 500,
+        useNativeDriver: true,
+      }),
+    ]);
+    entranceAnimation.start(() => {
+      // Sequential animations after entrance
+      Animated.sequence([
+        Animated.timing(avatarScaleAnim, {
           toValue: 1,
           duration: 300,
           useNativeDriver: true,
         }),
-        Animated.timing(headerScaleAnim, {
+        Animated.timing(contentOpacityAnim, {
           toValue: 1,
-          duration: 500,
+          duration: 200,
           useNativeDriver: true,
         }),
-      ]);
+      ]).start();
+    });
+    entranceRan.current = true;
+  };
 
-      entranceAnimation.start(() => {
-        // Sequential animations after entrance
-        Animated.sequence([
-          Animated.timing(avatarScaleAnim, {
-            toValue: 1,
-            duration: 300,
-            useNativeDriver: true,
-          }),
-          Animated.timing(contentOpacityAnim, {
-            toValue: 1,
-            duration: 200,
-            useNativeDriver: true,
-          }),
-        ]).start();
-      });
-    }
-  }, [isVisible]);
+  // Run entrance animation if modal is visible and hasn't run yet
+  if (isVisible && !entranceRan.current) {
+    runEntranceAnimation();
+  }
+  // Reset flag when modal is hidden
+  if (!isVisible && entranceRan.current) {
+    entranceRan.current = false;
+  }
 
   const handleClose = () => {
     const exitAnimation = Animated.parallel([

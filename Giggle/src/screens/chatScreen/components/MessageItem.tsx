@@ -17,13 +17,10 @@ interface Message {
 }
 
 const MessageItem = React.memo(({ item }: { item: Message }) => {
-
     const auth = useSelector((state: RootState) => state.auth);
-
     const theme = useTheme();
     const styles = useMemo(() => createStyles(theme), [theme]);
     const isSent = item.senderId === auth.user.id;
-
     return (
         <View
             style={[

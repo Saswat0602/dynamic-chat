@@ -195,4 +195,46 @@ export const createStyles = (theme: any) => StyleSheet.create({
         color: theme.onPrimary,
         fontWeight: 'bold',
     },
+    // Add styles for DateHeader
+    dateHeaderContainer: {
+        alignItems: 'center',
+        marginVertical: 16,
+    },
+    dateHeaderBox: {
+        backgroundColor: theme.surfaceVariant,
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: 12,
+        shadowColor: theme.shadow,
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.1,
+        shadowRadius: 2,
+        elevation: 2,
+    },
+    dateHeaderText: {
+        color: theme.onSurfaceVariant,
+        fontSize: 12,
+        fontWeight: '500',
+    },
+    // Add styles for FloatingDateIndicator
+    floatingDateIndicator: {
+        position: 'absolute',
+        top: 80,
+        alignSelf: 'center',
+        zIndex: 1000,
+        backgroundColor: theme.primary,
+        paddingHorizontal: 16,
+        paddingVertical: 8,
+        borderRadius: 20,
+        shadowColor: theme.shadow,
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.2,
+        shadowRadius: 4,
+        elevation: 4,
+    },
+    floatingDateText: {
+        color: theme.onPrimary,
+        fontSize: 12,
+        fontWeight: '600',
+    },
 })
