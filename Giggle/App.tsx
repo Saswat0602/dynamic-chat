@@ -8,6 +8,7 @@ import AppNavigator from './src/navigation/Appnavigator';
 import { setupFCMListeners } from './src/utils/fcm';
 import { requestAllPermissions } from './src/utils/permissions';
 import { useTheme } from './src/utils/themeHelper';
+import { updateUserOnlineStatus } from './src/api/userDataUpdate';
 
 const theme = {
   ...MD3LightTheme,
@@ -29,6 +30,8 @@ function App(): React.JSX.Element {
     if (typeof global !== 'undefined') {
       (global as any).__REDUX_STORE__ = store;
     }
+    // Set user as online when app opens
+    updateUserOnlineStatus(true).catch(() => {});
   }, []);
 
   return (

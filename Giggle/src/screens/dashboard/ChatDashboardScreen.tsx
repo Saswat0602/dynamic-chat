@@ -21,6 +21,7 @@ import SearchBar from '../../components/common/SearchBar';
 import { useSearchUsers } from '../../hooks/useSearchUsers';
 import ChatListSkeleton from '../../components/loaders/ChatListSkeleton';
 import { useGetUserConversationsQuery, Chat } from '../../redux/slices/conversationsApi';
+import io from 'socket.io-client';
 
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'chatScreen', 'contactScreen'>;
@@ -97,6 +98,8 @@ const ChatDashboardScreen: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const { data: conversations = [], isLoading: loadingChats, error: conversationsError } = useGetUserConversationsQuery();
   const { results: searchResults, loading: isSearching, error: searchError, search: searchUsers, clear: clearSearch } = useSearchUsers();
+  const [socket, setSocket] = useState<any>(null);
+  const [chatStatuses, setChatStatuses] = useState<Record<string, { isOnline: boolean; lastSeen: string | null }>>({});
 
   const tabs: TabType[] = [
     { key: 'all', label: 'All' },
@@ -115,6 +118,55 @@ const ChatDashboardScreen: React.FC = () => {
     }
   }, [searchUsers, clearSearch]);
 
+  // Initialize socket connection once
+  React.useEffect(() => {
+    const newSocket = io('http://192.168.43.134:5050/chat', {
+      auth: { token: '' }, // Optionally add auth token if needed
+      transports: ['websocket'],
+      forceNew: true,
+    });
+    setSocket(newSocket);
+    return () => {
+      newSocket.disconnect();
+    };
+  }, []);
+
+  // Listen for userStatusChanged events globally
+  React.useEffect(() => {
+    if (!socket) return;
+    const handleUserStatusChanged = (data: { userId: string | number; status: 'online' | 'offline'; timestamp: string | null }) => {
+      setChatStatuses(prev => ({
+        ...prev,
+        [String(data.userId)]: {
+          isOnline: data.status === 'online',
+          lastSeen: data.status === 'offline' ? data.timestamp : null,
+        },
+      }));
+    };
+    socket.on('userStatusChanged', handleUserStatusChanged);
+    return () => {
+      socket.off('userStatusChanged', handleUserStatusChanged);
+    };
+  }, [socket]);
+
+  // Listen for onlineUsers event on connect
+  React.useEffect(() => {
+    if (!socket) return;
+    const handleOnlineUsers = (data: { users: { userId: number, lastSeen: string | null }[] }) => {
+      setChatStatuses(prev => {
+        const updated = { ...prev };
+        data.users.forEach(u => {
+          updated[String(u.userId)] = { isOnline: true, lastSeen: u.lastSeen };
+        });
+        return updated;
+      });
+    };
+    socket.on('onlineUsers', handleOnlineUsers);
+    return () => {
+      socket.off('onlineUsers', handleOnlineUsers);
+    };
+  }, [socket]);
+
   // Memoized displayed chats
   const displayedChats = React.useMemo(() => {
     if (searchQuery.trim().length > 0) {
@@ -123,8 +175,23 @@ const ChatDashboardScreen: React.FC = () => {
     return chatData.filter((chat: Chat) => {
       const matchesTab = activeTab === 'all' || chat.type === activeTab;
       return matchesTab;
+    }).map(chat => {
+      // For personal chats, update status from chatStatuses
+      if (!chat.isGroup && chat.otherUser) {
+        const status = chatStatuses[String(chat.otherUser.id)];
+        return {
+          ...chat,
+          status: status?.isOnline ? 'online' : 'offline',
+          otherUser: {
+            ...chat.otherUser,
+            isOnline: status?.isOnline ?? chat.otherUser.isOnline,
+            lastSeen: status?.lastSeen ?? chat.otherUser.lastSeen,
+          },
+        };
+      }
+      return chat;
     });
-  }, [searchQuery, searchResults, chatData, activeTab]);
+  }, [searchQuery, searchResults, chatData, activeTab, chatStatuses]);
 
   const handleChatPress = (chat: Chat) => {
     // For personal chats, pass the otherUser as the user param

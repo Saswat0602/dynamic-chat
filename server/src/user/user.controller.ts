@@ -2,6 +2,18 @@ import { Controller, Get, Param, UseGuards, Put, Body, Patch, Request, Query } f
 import { UserService } from './user.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { IsBoolean, IsOptional, IsDateString } from 'class-validator';
+
+// DTO for status update
+export class UpdateUserStatusDto {
+  @IsOptional()
+  @IsBoolean()
+  isOnline?: boolean;
+
+  @IsOptional()
+  @IsDateString()
+  lastSeen?: string;
+}
 
 @Controller('users')
 export class UserController {
@@ -38,5 +50,18 @@ export class UserController {
     const result = await this.userService.updateUser(req.user.id, updateUserDto);
     console.log('Update result:', result);
     return result;
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch('me/status')
+  async updateStatus(@Request() req, @Body() updateUserStatusDto: UpdateUserStatusDto) {
+    // Only allow updating isOnline and lastSeen
+    const safeUpdate: any = {};
+    if (typeof updateUserStatusDto.isOnline === 'boolean') safeUpdate.isOnline = updateUserStatusDto.isOnline;
+    if (updateUserStatusDto.lastSeen) safeUpdate.lastSeen = new Date(updateUserStatusDto.lastSeen);
+    if (Object.keys(safeUpdate).length === 0) {
+      throw new Error('No valid fields to update');
+    }
+    return this.userService.updateUser(req.user.id, safeUpdate);
   }
 }

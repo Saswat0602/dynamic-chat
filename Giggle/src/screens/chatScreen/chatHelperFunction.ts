@@ -14,19 +14,37 @@ interface MessageWithDate extends Message {
 
 
 export const formatLastSeen = (lastSeen: string) => {
-    if (!lastSeen) return 'last seen recently';
+    if (!lastSeen) return '';
 
     const date = new Date(lastSeen);
     const now = new Date();
-    const diffInHours = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60));
 
-    if (diffInHours < 1) return 'last seen recently';
-    if (diffInHours < 24) return `last seen ${diffInHours} hour${diffInHours > 1 ? 's' : ''} ago`;
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const yesterday = new Date(today);
+    yesterday.setDate(today.getDate() - 1);
 
-    const diffInDays = Math.floor(diffInHours / 24);
-    if (diffInDays < 7) return `last seen ${diffInDays} day${diffInDays > 1 ? 's' : ''} ago`;
+    const messageDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    const messageTime = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-    return `last seen ${date.toLocaleDateString()}`;
+    const daysOfWeek = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+    if (messageDate.getTime() === today.getTime()) {
+        // Today: show only time
+        return `last seen today at ${messageTime}`;
+    } else if (messageDate.getTime() === yesterday.getTime()) {
+        // Yesterday: show 'Yesterday' and time
+        return `last seen yesterday at ${messageTime}`;
+    } else if (now.getTime() - messageDate.getTime() < 7 * 24 * 60 * 60 * 1000) {
+        // Within this week: show day of week and time
+        return `last seen ${daysOfWeek[date.getDay()]} at ${messageTime}`;
+    } else {
+        // Else: show date and time (e.g., 26 June 2026 at 14:30)
+        const months = [
+            'January', 'February', 'March', 'April', 'May', 'June',
+            'July', 'August', 'September', 'October', 'November', 'December'
+        ];
+        return `last seen ${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()} at ${messageTime}`;
+    }
 };
 
 export const getUserInitials = (name: string) => {

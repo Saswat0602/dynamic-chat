@@ -62,3 +62,17 @@ export const uploadProfilePicture = async (file: any) => {
 
     return { url };
 };
+
+// Update user online status
+export const updateUserOnlineStatus = async (isOnline: boolean) => {
+    try {
+        const response = await api.patch('/users/me/status', {
+            isOnline,
+            lastSeen: isOnline ? undefined : new Date().toISOString(),
+        });
+        return response.data;
+    } catch (error) {
+        console.error('Error updating user online status:', error);
+        throw error;
+    }
+};

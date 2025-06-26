@@ -52,6 +52,10 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       const payload = await this.jwtService.verifyAsync(token);
       const userId = payload.sub || payload.userId;
       this.userService.addOnlineUser(userId, client.id);
+      await this.userService.setUserOnline(userId);
+      this.notifyUserStatusChange(userId, 'online', null);
+      const onlineUsers = await this.userService.getOnlineUsersWithLastSeen();
+      client.emit('onlineUsers', { users: onlineUsers });
       this.logger.log(`User ${userId} connected with socket ${client.id}`);
       client.emit('connected', { message: 'Successfully connected to chat server' });
     } catch (error) {
@@ -60,12 +64,14 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     }
   }
 
-  handleDisconnect(client: Socket) {
+  async handleDisconnect(client: Socket) {
     const userId = this.userService.getUserIdBySocket(client.id);
     if (userId) {
       this.clearTypingIndicator(client.id);
       this.userService.removeOnlineUser(userId, client.id);
-      this.notifyUserStatusChange(userId, 'offline');
+      const now = new Date();
+      await this.userService.setUserOffline(userId, now);
+      this.notifyUserStatusChange(userId, 'offline', now);
       this.logger.log(`User ${userId} disconnected (socket: ${client.id})`);
     }
   }
@@ -78,7 +84,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       return;
     }
     this.userService.addOnlineUser(data.userId, client.id);
-    this.notifyUserStatusChange(data.userId, 'online');
+    this.notifyUserStatusChange(data.userId, 'online', null);
     const onlineUserIds = this.userService.getOnlineUsers();
     client.emit('onlineUsers', { users: onlineUserIds });
   }
@@ -218,18 +224,19 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     });
   }
 
-  private notifyUserStatusChange(userId: number, status: 'online' | 'offline') {
-    this.server.emit('userStatusChanged', { userId, status, timestamp: new Date() });
+  private notifyUserStatusChange(userId: number, status: 'online' | 'offline', timestamp: Date | null) {
+    this.server.emit('userStatusChanged', { userId, status, timestamp });
   }
 
-  private updateMessageDeliveryStatus(messageId: number, conversationId: number, senderId: number) {
-    // Defensive checks to avoid TypeError
-    if (!this.server.sockets) {
-      this.logger.error('server.sockets is undefined in updateMessageDeliveryStatus');
-      return;
-    }
-    if (!this.server.sockets.adapter) {
-      this.logger.error('server.sockets.adapter is undefined in updateMessageDeliveryStatus');
+  private updateMessageDeliveryStatus(messageId: number, conversationId: number, senderId: number, retryCount = 0) {
+    if (!this.server.sockets || !this.server.sockets.adapter) {
+      if (retryCount < 5) {
+        setTimeout(() => {
+          this.updateMessageDeliveryStatus(messageId, conversationId, senderId, retryCount + 1);
+        }, 100);
+      } else {
+        this.logger.error('server.sockets.adapter is undefined in updateMessageDeliveryStatus after retries');
+      }
       return;
     }
     if (!this.server.sockets.adapter.rooms) {

@@ -101,6 +101,12 @@ const ChatScreen = () => {
     about: '',
   };
 
+  // Add state for real-time chat user status (after userDetails is defined)
+  const [chatUserStatus, setChatUserStatus] = useState({
+    isOnline: userDetails.isOnline,
+    lastSeen: userDetails.lastSeen,
+  });
+
   const processedMessages = useMemo(() => {
     return processMessagesWithDates(messages);
   }, [messages]);
@@ -256,6 +262,32 @@ const ChatScreen = () => {
       }
     };
   }, [socket, conversation?.id]);
+
+  // Listen for real-time user status changes
+  useEffect(() => {
+    if (!socket || !userDetails?.id) return;
+    const handleUserStatusChanged = (data: { userId: string | number; status: 'online' | 'offline'; timestamp: string | null }) => {
+      if (String(data.userId) === String(userDetails.id)) {
+        if (data.status === 'online') {
+          setChatUserStatus({ isOnline: true, lastSeen: null });
+        } else {
+          setChatUserStatus({ isOnline: false, lastSeen: data.timestamp });
+        }
+      }
+    };
+    socket.on('userStatusChanged', handleUserStatusChanged);
+    return () => {
+      socket.off('userStatusChanged', handleUserStatusChanged);
+    };
+  }, [socket, userDetails?.id]);
+
+  // Update chatUserStatus when userDetails changes (e.g., on navigation)
+  useEffect(() => {
+    setChatUserStatus({
+      isOnline: userDetails.isOnline,
+      lastSeen: userDetails.lastSeen,
+    });
+  }, [userDetails.isOnline, userDetails.lastSeen]);
 
   const handleScrollToTop = useCallback(() => {
     console.log('User scrolled to top - trigger your function here');
@@ -427,7 +459,11 @@ const ChatScreen = () => {
     <SafeAreaView style={styles.container}>
       <ChatHeader
         navigation={navigation}
-        userDetails={userDetails}
+        userDetails={{
+          ...userDetails,
+          isOnline: chatUserStatus.isOnline,
+          lastSeen: chatUserStatus.lastSeen,
+        }}
         fadeAnim={fadeAnim}
         slideAnim={slideAnim}
         setIsUserDetailsVisible={setIsUserDetailsVisible}
