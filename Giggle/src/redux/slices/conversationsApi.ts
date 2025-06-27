@@ -48,22 +48,41 @@ export const conversationsApi = createApi({
   endpoints: (builder) => ({
     getUserConversations: builder.query<Chat[], void>({
       query: () => ({ url: '/conversations', method: 'get' }),
-      transformResponse: (conversations: any[]) =>
-        conversations.map((conv: any) => ({
-          id: conv.id,
-          name: conv.isGroup ? conv.name : (conv.otherUser?.name || 'Unknown'),
-          lastMessage: conv.lastMessage?.content || '',
-          lastMessageObj: conv.lastMessage || null,
-          time: conv.lastMessage?.createdAt ? new Date(conv.lastMessage.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
-          unread: conv.unread || 0,
-          avatar: conv.isGroup ? conv.icon : (conv.otherUser?.profilePicture),
-          status: conv.isGroup ? 'offline' : (conv.otherUser?.isOnline ? 'online' : 'offline'),
-          type: conv.isGroup ? 'group' : 'personal',
-          isGroup: conv.isGroup,
-          otherUser: conv.otherUser,
-        })),
+      transformResponse: (conversations: any[]) => {
+        console.log('📦 All Conversations:', conversations);
+
+        return conversations.map((conv: any, index: number) => {
+          console.log(`🔍 Conversation #${index + 1}:`, conv);
+
+          return {
+            id: conv.id,
+            name: conv.isGroup ? conv.name : (conv.otherUser?.name || 'Unknown'),
+            lastMessage: conv.lastMessage?.content || '',
+            lastMessageObj: conv.lastMessage || null,
+            time: conv.lastMessage?.createdAt
+              ? new Date(conv.lastMessage.createdAt).toLocaleTimeString([], {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })
+              : '',
+            unread: conv.unread || 0,
+            avatar: conv.isGroup
+              ? conv.icon
+              : conv.otherUser?.profilePicture,
+            status: conv.isGroup
+              ? 'offline'
+              : conv.otherUser?.isOnline
+              ? 'online'
+              : 'offline',
+            type: conv.isGroup ? 'group' : 'personal',
+            isGroup: conv.isGroup,
+            otherUser: conv.otherUser,
+          };
+        });
+      },
     }),
   }),
 });
+
 
 export const { useGetUserConversationsQuery } = conversationsApi; 

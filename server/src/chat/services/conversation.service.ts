@@ -102,11 +102,8 @@ export class ConversationService {
           };
         }
       }
-      // Compute unread count: messages where there is no readStatus for this user or isRead is false
-      const unread = conv.messages.filter(m => {
-        const status = m.readStatus.find(rs => rs.userId === userId);
-        return !status || status.isRead === false;
-      }).length;
+      // Use unread from ConversationParticipant
+      const unread = pc.unread;
       // Attach delivery/read status to lastMessage
       let lastMessage = null;
       if (conv.lastMessage) {
@@ -364,7 +361,6 @@ export class ConversationService {
     }
   }
 
-  // Reset unread for a user in a conversation
   async resetUnread(conversationId: number, userId: number) {
     await this.prisma.conversationParticipant.update({
       where: { userId_conversationId: { userId, conversationId } },
@@ -372,7 +368,6 @@ export class ConversationService {
     });
   }
 
-  // Get current unread count and last message for a user/conversation
   async getUnreadAndLastMessage(conversationId: number, userId: number) {
     const participant = await this.prisma.conversationParticipant.findUnique({
       where: { userId_conversationId: { userId, conversationId } },

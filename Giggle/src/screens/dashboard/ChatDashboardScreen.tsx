@@ -138,7 +138,6 @@ const ChatDashboardScreen: React.FC = () => {
   ];
 
   const chatData: Chat[] = conversations;
-
   const handleUserSearch = useCallback((query: string) => {
     setSearchQuery(query);
     if (query.trim().length > 0) {
@@ -147,7 +146,6 @@ const ChatDashboardScreen: React.FC = () => {
       clearSearch();
     }
   }, [searchUsers, clearSearch]);
-
   // Memoized displayed chats
   const displayedChats = React.useMemo(() => {
     const result = (searchQuery.trim().length > 0 ? searchResults : chatData.filter((chat: Chat) => {
@@ -166,7 +164,6 @@ const ChatDashboardScreen: React.FC = () => {
     }));
     return result;
   }, [searchQuery, searchResults, chatData, activeTab, chatStatuses, auth.user?.id]);
-console.log(displayedChats,"displayedChats==")
   const handleChatPress = (chat: Chat) => {
     // For personal chats, pass the otherUser as the user param
     if (!chat.isGroup && chat.otherUser) {
