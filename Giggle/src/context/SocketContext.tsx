@@ -21,7 +21,7 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
   const { accessToken } = useSelector((state: RootState) => state.auth);
   const [isConnected, setIsConnected] = useState(false);
   const [socket, setSocket] = useState<Socket | null>(null);
-  const { setChatStatuses } = useGlobalContext();
+  const { chatStatuses, setChatStatuses } = useGlobalContext();
 
   useEffect(() => {
     if (!accessToken) {
@@ -66,10 +66,59 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
     newSocket.on('onlineUsers', handleOnlineUsers);
     newSocket.on('userStatusChanged', handleUserStatusChanged);
 
+    // Helper to update chatStatuses
+    const updateChatStatus = (
+      conversationId: string | number,
+      updater: (prevStatus: any) => any
+    ) => {
+      setChatStatuses((prev: any) => {
+        const prevStatus = prev[conversationId] || {};
+        return {
+          ...prev,
+          [conversationId]: {
+            ...prevStatus,
+            ...updater(prevStatus),
+          },
+        };
+      });
+    };
+
+    // Listen for newMessage
+    newSocket.on('newMessage', (data) => {
+      updateChatStatus(data.conversationId, (prevStatus: any) => ({
+        lastMessage: data,
+        unread: typeof data.unread === 'number' ? data.unread : 0,
+        deliveryStatus: data.deliveryStatus || {},
+      }));
+      // Optionally, if you have a global message bus or chat screen manager, add the message to the chat if open
+      // Example: window.dispatchEvent(new CustomEvent('addMessageToChat', { detail: data }));
+    });
+
+    // Listen for messageRead
+    newSocket.on('messageRead', (data) => {
+      updateChatStatus(data.conversationId, (prevStatus: any) => ({
+        unread: typeof data.unread === 'number' ? data.unread : 0,
+        lastMessage: data.lastMessage || prevStatus.lastMessage,
+        deliveryStatus: data.lastMessage?.deliveryStatus || prevStatus.deliveryStatus || {},
+      }));
+    });
+
+    // Listen for messageDelivered
+    newSocket.on('messageDelivered', (data) => {
+      updateChatStatus(data.conversationId, (prevStatus: any) => ({
+        lastMessage: data.lastMessage || prevStatus.lastMessage,
+        deliveryStatus: data.lastMessage?.deliveryStatus || prevStatus.deliveryStatus || {},
+        unread: typeof data.unread === 'number' ? data.unread : prevStatus.unread,
+      }));
+    });
+
     // Clean up on unmount
     return () => {
       newSocket.off('onlineUsers', handleOnlineUsers);
       newSocket.off('userStatusChanged', handleUserStatusChanged);
+      newSocket.off('newMessage');
+      newSocket.off('messageRead');
+      newSocket.off('messageDelivered');
       newSocket.disconnect();
       setIsConnected(false);
     };

@@ -68,4 +68,8 @@ export class UserService {
     });
     return users.map(u => ({ userId: u.id, lastSeen: u.lastSeen }));
   }
+
+  isUserOnline(userId: number): boolean {
+    return this.onlineUsers.has(userId);
+  }
 } 

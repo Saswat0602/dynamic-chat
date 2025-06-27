@@ -13,6 +13,7 @@ import { JwtService } from '@nestjs/jwt';
 import { UserService } from '../services/user.service';
 import { ConversationService } from '../services/conversation.service';
 import { MessageService } from '../services/message.service';
+import { PrismaService } from '../../utils/prisma.service';
 
 interface MessageData {
   conversationId: number;
@@ -40,6 +41,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     private userService: UserService,
     private conversationService: ConversationService,
     private messageService: MessageService,
+    private prisma: PrismaService,
   ) {}
 
   async handleConnection(client: Socket) {
@@ -58,6 +60,8 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       client.emit('onlineUsers', { users: onlineUsers });
       this.logger.log(`User ${userId} connected with socket ${client.id}`);
       client.emit('connected', { message: 'Successfully connected to chat server' });
+      // DELIVER UNDELIVERED MESSAGES
+      await this.deliverUndeliveredMessagesForUser(userId, client);
     } catch (error) {
       this.logger.error('Authentication failed:', error);
       client.disconnect();
@@ -88,6 +92,8 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     this.notifyUserStatusChange(data.userId, 'online', null);
     const onlineUserIds = this.userService.getOnlineUsers();
     client.emit('onlineUsers', { users: onlineUserIds });
+    // DELIVER UNDELIVERED MESSAGES (robustness)
+    await this.deliverUndeliveredMessagesForUser(data.userId, client);
   }
 
   @SubscribeMessage('sendMessage')
@@ -98,19 +104,58 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       return;
     }
     try {
-      // TODO: Verify user is member of conversation
-      // const isMember = await this.conversationService.isUserMember(messageData.conversationId, authenticatedUserId);
-      // if (!isMember) {
-      //   client.emit('error', { message: 'Not a member of this conversation' });
-      //   return;
-      // }
       const savedMessage = await this.messageService.createMessage(messageData);
       this.clearTypingIndicator(client.id);
-      this.server.to(messageData.conversationId.toString()).emit('newMessage', savedMessage);
-      client.emit('newMessage', savedMessage);
+      // Increment unread for all recipients
+      await this.conversationService.incrementUnread(messageData.conversationId, messageData.senderId);
+      // Fetch all participants and their unread counts
+      const participants = await this.conversationService.getConversationMembers(messageData.conversationId);
+      for (const participantId of participants) {
+        const { unread } = await this.conversationService.getUnreadAndLastMessage(messageData.conversationId, participantId);
+        const socketId = this.userService.getSocketIdByUser(participantId);
+        if (socketId) {
+          this.server.to(socketId).emit('newMessage', {
+            ...savedMessage,
+            conversationId: messageData.conversationId,
+            unread,
+          });
+        }
+      }
       client.emit('messageSent', { messageId: savedMessage.id, status: 'sent' });
       this.updateMessageDeliveryStatus(savedMessage.id, messageData.conversationId, messageData.senderId);
       this.broadcastTypingUsers(messageData.conversationId);
+      // Mark as delivered for all online participants except sender
+      for (const participantId of participants) {
+        if (participantId !== messageData.senderId && this.userService.isUserOnline(participantId)) {
+          await this.messageService.markAsDelivered(savedMessage.id, participantId);
+          // Emit to the sender so their UI updates to double tick
+          const senderSocketId = this.userService.getSocketIdByUser(messageData.senderId);
+          if (senderSocketId) {
+            const { unread, lastMessage } = await this.conversationService.getUnreadAndLastMessage(messageData.conversationId, messageData.senderId);
+            this.server.to(senderSocketId).emit('messageDelivered', {
+              messageId: savedMessage.id,
+              userId: participantId,
+              deliveredAt: new Date(),
+              conversationId: messageData.conversationId,
+              unread,
+              lastMessage,
+            });
+          }
+          // Optionally, emit to the recipient as well
+          const recipientSocketId = this.userService.getSocketIdByUser(participantId);
+          if (recipientSocketId) {
+            const { unread, lastMessage } = await this.conversationService.getUnreadAndLastMessage(messageData.conversationId, participantId);
+            this.server.to(recipientSocketId).emit('messageDelivered', {
+              messageId: savedMessage.id,
+              userId: participantId,
+              deliveredAt: new Date(),
+              conversationId: messageData.conversationId,
+              unread,
+              lastMessage,
+            });
+          }
+        }
+      }
     } catch (error) {
       this.logger.error('Error sending message:', error);
       client.emit('error', { message: 'Failed to send message' });
@@ -159,11 +204,18 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     if (!userId) return;
     this.logger.log(`[SOCKET] [messageRead] userId=${userId}, messageId=${data.messageId}, conversationId=${data.conversationId}`);
     await this.messageService.markAsRead(data.messageId, userId);
+    // Reset unread for this user in this conversation
+    await this.conversationService.resetUnread(data.conversationId, userId);
+    // Fetch new unread and lastMessage
+    const { unread, lastMessage } = await this.conversationService.getUnreadAndLastMessage(data.conversationId, userId);
     this.logger.log(`[SOCKET] [messageRead] DB updated for userId=${userId}, messageId=${data.messageId}`);
     this.server.to(data.conversationId.toString()).emit('messageRead', {
       messageId: data.messageId,
       userId,
-      readAt: new Date()
+      readAt: new Date(),
+      conversationId: data.conversationId,
+      unread,
+      lastMessage,
     });
   }
 
@@ -221,12 +273,19 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     for (const messageId of data.messageIds) {
       await this.messageService.markAsRead(messageId, userId);
       this.logger.log(`[SOCKET] [batchMessageRead] DB updated for userId=${userId}, messageId=${messageId}`);
-      this.server.to(data.conversationId.toString()).emit('messageRead', {
-        messageId,
-        userId,
-        readAt: new Date()
-      });
     }
+    // Reset unread for this user in this conversation
+    await this.conversationService.resetUnread(data.conversationId, userId);
+    // Fetch new unread and lastMessage
+    const { unread, lastMessage } = await this.conversationService.getUnreadAndLastMessage(data.conversationId, userId);
+    this.server.to(data.conversationId.toString()).emit('messageRead', {
+      messageIds: data.messageIds,
+      userId,
+      readAt: new Date(),
+      conversationId: data.conversationId,
+      unread,
+      lastMessage,
+    });
   }
 
   @SubscribeMessage('batchMessageDelivered')
@@ -328,6 +387,34 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     if (socketId) {
       this.clearTypingIndicator(socketId);
       this.broadcastTypingUsers(conversationId);
+    }
+  }
+
+  private async deliverUndeliveredMessagesForUser(userId: number, client: Socket) {
+    // Get all conversations for this user
+    const conversations = await this.conversationService.getUserConversations(userId);
+    for (const conv of conversations) {
+      // Get all messages in this conversation not delivered to this user
+      const undeliveredMessages = await this.messageService.getUndeliveredMessages(conv.id, userId);
+      for (const msg of undeliveredMessages) {
+        // Mark as delivered in DB
+        await this.messageService.markAsDelivered(msg.id, userId);
+        // Emit to the sender (so they see the double tick)
+        const senderSocketId = this.userService.getSocketIdByUser(msg.senderId);
+        if (senderSocketId) {
+          this.server.to(senderSocketId).emit('messageDelivered', {
+            messageId: msg.id,
+            userId,
+            deliveredAt: new Date()
+          });
+        }
+        // Optionally, emit to this user as well (for consistency)
+        client.emit('messageDelivered', {
+          messageId: msg.id,
+          userId,
+          deliveredAt: new Date()
+        });
+      }
     }
   }
 }

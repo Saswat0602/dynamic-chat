@@ -17,6 +17,7 @@ export interface Chat {
   id: number;
   name: string;
   lastMessage: string;
+  lastMessageObj?: any;
   time: string;
   unread: number;
   avatar?: string;
@@ -52,8 +53,9 @@ export const conversationsApi = createApi({
           id: conv.id,
           name: conv.isGroup ? conv.name : (conv.otherUser?.name || 'Unknown'),
           lastMessage: conv.lastMessage?.content || '',
+          lastMessageObj: conv.lastMessage || null,
           time: conv.lastMessage?.createdAt ? new Date(conv.lastMessage.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
-          unread: 0,
+          unread: conv.unread || 0,
           avatar: conv.isGroup ? conv.icon : (conv.otherUser?.profilePicture),
           status: conv.isGroup ? 'offline' : (conv.otherUser?.isOnline ? 'online' : 'offline'),
           type: conv.isGroup ? 'group' : 'personal',

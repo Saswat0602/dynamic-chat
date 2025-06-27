@@ -65,7 +65,16 @@ export class ConversationService {
               include: { user: true },
             },
             lastMessage: {
-              include: { sender: true },
+              include: {
+                sender: true,
+                readStatus: true,
+              },
+            },
+            messages: {
+              select: {
+                id: true,
+                readStatus: true,
+              },
             },
           },
         },
@@ -93,24 +102,41 @@ export class ConversationService {
           };
         }
       }
+      // Compute unread count: messages where there is no readStatus for this user or isRead is false
+      const unread = conv.messages.filter(m => {
+        const status = m.readStatus.find(rs => rs.userId === userId);
+        return !status || status.isRead === false;
+      }).length;
+      // Attach delivery/read status to lastMessage
+      let lastMessage = null;
+      if (conv.lastMessage) {
+        const status = conv.lastMessage.readStatus || [];
+        const deliveredTo = status.filter(s => s.isRead === false).map(s => s.userId);
+        const readBy = status.filter(s => s.isRead === true).map(s => s.userId);
+        lastMessage = {
+          id: conv.lastMessage.id,
+          content: conv.lastMessage.content,
+          createdAt: conv.lastMessage.createdAt,
+          sender: {
+            id: conv.lastMessage.sender.id,
+            name: conv.lastMessage.sender.name,
+            profilePicture: conv.lastMessage.sender.profilePicture,
+          },
+          deliveryStatus: {
+            isDelivered: deliveredTo.length > 0,
+            deliveredTo,
+            isRead: readBy.length > 0,
+            readBy,
+          },
+        };
+      }
       return {
         id: conv.id,
         isGroup: conv.isGroup,
         name: conv.isGroup ? conv.name : otherUser?.name,
         avatar: conv.isGroup ? conv.icon : otherUser?.profilePicture,
         otherUser: otherUser, // <-- for personal chats
-        lastMessage: conv.lastMessage
-          ? {
-              id: conv.lastMessage.id,
-              content: conv.lastMessage.content,
-              createdAt: conv.lastMessage.createdAt,
-              sender: {
-                id: conv.lastMessage.sender.id,
-                name: conv.lastMessage.sender.name,
-                profilePicture: conv.lastMessage.sender.profilePicture,
-              },
-            }
-          : null,
+        lastMessage,
         participants: conv.participants.map(p => ({
           id: p.user.id,
           name: p.user.name,
@@ -119,6 +145,7 @@ export class ConversationService {
           isSelf: p.user.id === userId,
         })),
         updatedAt: conv.updatedAt,
+        unread,
       };
     });
   }
@@ -319,5 +346,74 @@ export class ConversationService {
     // Delete the conversation
     await this.prisma.conversation.delete({ where: { id: conversationId } });
     return { success: true };
+  }
+
+  // Increment unread for all participants except sender
+  async incrementUnread(conversationId: number, senderId: number) {
+    const participants = await this.prisma.conversationParticipant.findMany({
+      where: { conversationId },
+      select: { userId: true },
+    });
+    for (const p of participants) {
+      if (p.userId !== senderId) {
+        await this.prisma.conversationParticipant.update({
+          where: { userId_conversationId: { userId: p.userId, conversationId } },
+          data: { unread: { increment: 1 } },
+        });
+      }
+    }
+  }
+
+  // Reset unread for a user in a conversation
+  async resetUnread(conversationId: number, userId: number) {
+    await this.prisma.conversationParticipant.update({
+      where: { userId_conversationId: { userId, conversationId } },
+      data: { unread: 0 },
+    });
+  }
+
+  // Get current unread count and last message for a user/conversation
+  async getUnreadAndLastMessage(conversationId: number, userId: number) {
+    const participant = await this.prisma.conversationParticipant.findUnique({
+      where: { userId_conversationId: { userId, conversationId } },
+      select: { unread: true },
+    });
+    const conversation = await this.prisma.conversation.findUnique({
+      where: { id: conversationId },
+      include: {
+        lastMessage: {
+          include: {
+            sender: true,
+            readStatus: true,
+          },
+        },
+      },
+    });
+    let lastMessage = null;
+    if (conversation?.lastMessage) {
+      const status = conversation.lastMessage.readStatus || [];
+      const deliveredTo = status.filter(s => s.isRead === false).map(s => s.userId);
+      const readBy = status.filter(s => s.isRead === true).map(s => s.userId);
+      lastMessage = {
+        id: conversation.lastMessage.id,
+        content: conversation.lastMessage.content,
+        createdAt: conversation.lastMessage.createdAt,
+        sender: {
+          id: conversation.lastMessage.sender.id,
+          name: conversation.lastMessage.sender.name,
+          profilePicture: conversation.lastMessage.sender.profilePicture,
+        },
+        deliveryStatus: {
+          isDelivered: deliveredTo.length > 0,
+          deliveredTo,
+          isRead: readBy.length > 0,
+          readBy,
+        },
+      };
+    }
+    return {
+      unread: participant?.unread || 0,
+      lastMessage,
+    };
   }
 } 

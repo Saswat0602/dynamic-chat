@@ -5,6 +5,7 @@ export interface Chat {
   id: number;
   name: string;
   lastMessage: string;
+  lastMessageObj?: any;
   time: string;
   unread: number;
   avatar?: string;
@@ -29,8 +30,9 @@ export function useUserConversations() {
         id: conv.id,
         name: conv.isGroup ? conv.name : (conv.participants?.find((p: any) => !p.isSelf)?.name || 'Unknown'),
         lastMessage: conv.lastMessage?.content || '',
+        lastMessageObj: conv.lastMessage || null,
         time: conv.lastMessage?.createdAt ? new Date(conv.lastMessage.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
-        unread: 0, // You can update this if you have unread count in API
+        unread: conv.unread || 0,
         avatar: conv.isGroup ? conv.icon : (conv.participants?.find((p: any) => !p.isSelf)?.profilePicture),
         status: 'offline', // You can update this if you have status in API
         type: conv.isGroup ? 'group' : 'personal',

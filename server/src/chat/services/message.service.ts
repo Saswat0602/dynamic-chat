@@ -111,4 +111,18 @@ export class MessageService {
       }
     }));
   }
+
+  async getUndeliveredMessages(conversationId: number, userId: number) {
+    // Messages in this conversation where there is no MessageReadStatus for this user
+    return this.prisma.message.findMany({
+      where: {
+        conversationId,
+        readStatus: {
+          none: {
+            userId,
+          }
+        }
+      }
+    });
+  }
 } 

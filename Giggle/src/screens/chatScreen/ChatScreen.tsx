@@ -232,26 +232,40 @@ class EnterpriseChatManager {
     }, 0);
   };
 
-  private handleMessageDelivered = (data: { messageId: number; deliveredTo: number[]; deliveredAt: string }): void => {
+  private handleMessageDelivered = (data: { messageId: number; userId: number; deliveredAt: string }) => {
     if (this.isDestroyed) return;
-    
-    this.messageManager.updateMessage(data.messageId, {
-      deliveryStatus: {
-        isDelivered: true,
-        deliveredTo: data.deliveredTo || [],
-        isRead: false,
-        readBy: [],
-      }
-    });
     const msg = this.messageManager.findMessage(data.messageId);
-    console.log('[handleMessageDelivered] messageId:', data.messageId, 'deliveredTo:', msg?.deliveryStatus?.deliveredTo);
-    // Batch update to prevent excessive re-renders
-    startTransition(() => {
-      this.onStateUpdate({
-        messages: [...this.messageManager.getMessages()]
-      });
-    });
-  };
+    if (msg) {
+      // Only update if this is a message sent by me
+      if (msg.senderId === this.currentUserId) {
+        const deliveredTo = msg.deliveryStatus?.deliveredTo || [];
+        const readBy = msg.deliveryStatus?.readBy || [];
+        const isRead = msg.deliveryStatus?.isRead ?? false;
+        const myStatus = msg.deliveryStatus?.myStatus;
+        // Add the userId if not already present
+        const newDeliveredTo = deliveredTo.includes(data.userId)
+          ? deliveredTo
+          : [...deliveredTo, data.userId];
+        this.messageManager.updateMessage(data.messageId, {
+          deliveryStatus: {
+            isDelivered: true,
+            deliveredTo: newDeliveredTo,
+            isRead,
+            readBy,
+            myStatus
+          }
+        });
+        startTransition(() => {
+          this.onStateUpdate({
+            messages: [...this.messageManager.getMessages()]
+          });
+        });
+      }
+    } else {
+      // Optionally, log or fetch the message if not found
+      console.warn('Message not found for delivery update:', data.messageId);
+    }
+  }
 
   private handleMessageRead = (data: { messageId: number; userId: number; readAt: string }): void => {
     if (this.isDestroyed) return;

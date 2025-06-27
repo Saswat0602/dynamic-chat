@@ -5,16 +5,27 @@ type User = {
   name: string;
 };
 
-type ChatStatuses = Record<string, { isOnline: boolean; lastSeen: string | null }>;
+// Define a flexible type for chatStatuses to support unread, lastMessage, deliveryStatus, etc.
+export type ChatStatus = {
+  unread?: number;
+  lastMessage?: any;
+  deliveryStatus?: any;
+  isOnline?: boolean;
+  lastSeen?: string | null;
+};
+export type ChatStatuses = Record<string | number, ChatStatus>;
 
-type GlobalContextType = {
+export const GlobalContext = createContext<{
   user: User | null;
   setUser: React.Dispatch<React.SetStateAction<User | null>>;
   chatStatuses: ChatStatuses;
   setChatStatuses: React.Dispatch<React.SetStateAction<ChatStatuses>>;
-};
-
-const GlobalContext = createContext<GlobalContextType | undefined>(undefined);
+}>({
+  user: null,
+  setUser: () => {},
+  chatStatuses: {},
+  setChatStatuses: () => {},
+});
 
 interface GlobalProviderProps {
   children: ReactNode;
@@ -31,11 +42,5 @@ export const GlobalProvider: React.FC<GlobalProviderProps> = ({ children }) => {
   );
 };
 
-export const useGlobalContext = (): GlobalContextType => {
-  const context = useContext(GlobalContext);
-  if (context === undefined) {
-    throw new Error('useGlobalContext must be used within a GlobalProvider');
-  }
-  return context;
-};
+export const useGlobalContext = () => useContext(GlobalContext);
 

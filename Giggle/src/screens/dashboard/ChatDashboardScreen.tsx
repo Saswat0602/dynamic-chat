@@ -45,6 +45,29 @@ const ChatItem = React.memo(({
 }) => {
   const theme = useTheme();
   const styles = createStyles(theme);
+  const auth = useSelector((state: RootState) => state.auth);
+
+  // Tick icon logic for last message
+  let tickIcon = null;
+  const lastMsg = chat.lastMessageObj;
+  if (lastMsg && lastMsg.sender && lastMsg.sender.id === auth.user.id) {
+    if (lastMsg.deliveryStatus?.isRead && lastMsg.deliveryStatus.readBy && lastMsg.deliveryStatus.readBy.length > 0) {
+      // Two blue ticks for read
+      tickIcon = (
+        <Text style={{ color: '#2196F3', fontSize: 12, marginLeft: 4, opacity: 0.9 }}>✓✓</Text>
+      );
+    } else if (lastMsg.deliveryStatus?.isDelivered && lastMsg.deliveryStatus.deliveredTo && lastMsg.deliveryStatus.deliveredTo.length > 0) {
+      // Two gray ticks for delivered
+      tickIcon = (
+        <Text style={{ color: '#888', fontSize: 12, marginLeft: 4, opacity: 0.8 }}>✓✓</Text>
+      );
+    } else {
+      // One tick for sent
+      tickIcon = (
+        <Text style={{ color: theme.onPrimary, fontSize: 12, marginLeft: 4, opacity: 0.8 }}>✓</Text>
+      );
+    }
+  }
 
   return (
     <View style={styles.chatItemContainer}>
@@ -68,15 +91,18 @@ const ChatItem = React.memo(({
             </Text>
             <Text style={styles.chatTime}>{chat.time}</Text>
           </View>
-          <Text
-            style={[
-              styles.lastMessage,
-              chat.unread > 0 && styles.unreadMessage
-            ]}
-            numberOfLines={1}
-          >
-            {chat.lastMessage}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Text
+              style={[
+                styles.lastMessage,
+                chat.unread > 0 && styles.unreadMessage
+              ]}
+              numberOfLines={1}
+            >
+              {chat.lastMessage}
+            </Text>
+            {tickIcon}
+          </View>
         </View>
 
         {chat.unread > 0 && (
@@ -102,7 +128,7 @@ const ChatDashboardScreen: React.FC = () => {
   const { data: conversations = [], isLoading: loadingChats, error: conversationsError } = useGetUserConversationsQuery();
   const { results: searchResults, loading: isSearching, error: searchError, search: searchUsers, clear: clearSearch } = useSearchUsers();
   const { socket } = useSocket();
-  const { chatStatuses, setChatStatuses } = useGlobalContext();
+  const { chatStatuses } = useGlobalContext();
   const auth = useSelector((state: RootState) => state.auth);
 
   const tabs: TabType[] = [
@@ -128,25 +154,19 @@ const ChatDashboardScreen: React.FC = () => {
       const matchesTab = activeTab === 'all' || chat.type === activeTab;
       return matchesTab;
     }).map(chat => {
-      // For personal chats, update status from chatStatuses
-      if (!chat.isGroup && chat.otherUser) {
-        const otherUserId = String(chat.otherUser.id);
-        const status = chatStatuses[otherUserId];
-        return {
-          ...chat,
-          status: status?.isOnline ? 'online' : 'offline',
-          otherUser: {
-            ...chat.otherUser,
-            isOnline: status?.isOnline ?? chat.otherUser.isOnline,
-            lastSeen: status?.lastSeen ?? chat.otherUser.lastSeen,
-          },
-        };
-      }
-      return chat;
+      // For personal chats, update status and unread/tick from chatStatuses
+      const statusObj = chatStatuses[chat.id];
+      return {
+        ...chat,
+        unread: (statusObj && typeof statusObj.unread === 'number') ? statusObj.unread : chat.unread,
+        lastMessageObj: (statusObj && statusObj.lastMessage) ? statusObj.lastMessage : chat.lastMessageObj,
+        lastMessage: (statusObj && statusObj.lastMessage && statusObj.lastMessage.content) ? statusObj.lastMessage.content : chat.lastMessage,
+        // Optionally, update deliveryStatus if needed
+      };
     }));
     return result;
   }, [searchQuery, searchResults, chatData, activeTab, chatStatuses, auth.user?.id]);
-
+console.log(displayedChats,"displayedChats==")
   const handleChatPress = (chat: Chat) => {
     // For personal chats, pass the otherUser as the user param
     if (!chat.isGroup && chat.otherUser) {
