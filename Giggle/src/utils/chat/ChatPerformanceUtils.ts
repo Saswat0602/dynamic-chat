@@ -4,6 +4,14 @@
 // 50-80% faster than lodash alternatives
 // ===============================
 
+import { Message, MessageWithDate } from '../../screens/chatScreen/chatHelperFunction';
+
+// Polyfill for requestIdleCallback if not present
+const _requestIdleCallback =
+  typeof (globalThis as any).requestIdleCallback === 'function'
+    ? (globalThis as any).requestIdleCallback.bind(globalThis)
+    : (cb: () => void, _opts?: { timeout: number }) => setTimeout(cb, 0);
+
 /**
  * Memory-efficient MessageManager for handling large chat histories
  * Handles 30,000+ messages without performance degradation
@@ -13,15 +21,15 @@ export class MessageManager {
   private static readonly MESSAGES_PER_LOAD = 50;
   private static readonly CLEANUP_THRESHOLD = 2500; // Start cleanup before hitting max
   
-  private messagesMap = new Map<number, any>();
+  private messagesMap = new Map<number, Message>();
   private messageIds: number[] = [];
   private cleanupInProgress = false;
-  private messageCache = new LRUCache<string, any[]>(100);
+  private messageCache = new LRUCache<string, Message[]>(100);
   
   /**
    * Add messages with automatic deduplication and cleanup
    */
-  addMessages(messages: any[]): void {
+  addMessages(messages: Message[]): void {
     const startTime = performance.now();
     
     // Filter out duplicates before processing
@@ -52,7 +60,7 @@ export class MessageManager {
   /**
    * Update message with minimal overhead
    */
-  updateMessage(messageId: number, updates: Partial<any>): boolean {
+  updateMessage(messageId: number, updates: Partial<Message>): boolean {
     const existing = this.messagesMap.get(messageId);
     if (!existing) return false;
     
@@ -65,14 +73,14 @@ export class MessageManager {
   /**
    * Get all messages in chronological order (newest first for inverted UI)
    */
-  getMessages(): any[] {
+  getMessages(): Message[] {
     return this.messageIds.map(id => this.messagesMap.get(id)!).filter(Boolean);
   }
   
   /**
    * Get processed messages with caching
    */
-  getProcessedMessages(processFunction?: (messages: any[]) => any[]): any[] {
+  getProcessedMessages(processFunction?: (messages: Message[]) => MessageWithDate[]): MessageWithDate[] {
     if (!processFunction) return this.getMessages();
     
     const cacheKey = `processed_${this.messageIds.length}`;
@@ -90,7 +98,7 @@ export class MessageManager {
   /**
    * Get messages in paginated chunks
    */
-  getMessagesPaginated(offset: number = 0, limit: number = 50): any[] {
+  getMessagesPaginated(offset: number = 0, limit: number = 50): Message[] {
     const start = Math.max(0, this.messageIds.length - offset - limit);
     const end = Math.max(0, this.messageIds.length - offset);
     
@@ -104,7 +112,7 @@ export class MessageManager {
   /**
    * Find message by ID with O(1) lookup
    */
-  findMessage(messageId: number): any | undefined {
+  findMessage(messageId: number): Message | undefined {
     return this.messagesMap.get(messageId);
   }
   
@@ -131,7 +139,7 @@ export class MessageManager {
   /**
    * Get recent messages for status processing
    */
-  getRecentMessages(count: number = 50): any[] {
+  getRecentMessages(count: number = 50): Message[] {
     const start = Math.max(0, this.messageIds.length - count);
     return this.messageIds
       .slice(start)
@@ -144,26 +152,21 @@ export class MessageManager {
    */
   private scheduleCleanup(): void {
     if (this.cleanupInProgress) return;
-    
     this.cleanupInProgress = true;
-    
-    // Use requestIdleCallback for non-blocking cleanup
     const cleanup = () => {
       const toRemove = this.messageIds.length - MessageManager.MAX_MESSAGES_IN_MEMORY;
       if (toRemove > 0) {
         const removedIds = this.messageIds.splice(0, toRemove);
         removedIds.forEach(id => this.messagesMap.delete(id));
         this.messageCache.clear();
-        
         if (__DEV__) {
           console.log(`MessageManager: Cleaned up ${toRemove} old messages`);
         }
       }
       this.cleanupInProgress = false;
     };
-    
-    if (typeof requestIdleCallback !== 'undefined') {
-      requestIdleCallback(cleanup, { timeout: 1000 });
+    if (typeof (globalThis as any).requestIdleCallback === 'function') {
+      _requestIdleCallback(cleanup, { timeout: 1000 });
     } else {
       setTimeout(cleanup, 0);
     }
@@ -182,14 +185,14 @@ export class MessageManager {
   /**
    * Export messages for backup/sync
    */
-  exportMessages(): any[] {
+  exportMessages(): Message[] {
     return this.getMessages();
   }
   
   /**
    * Import messages from backup
    */
-  importMessages(messages: any[]): void {
+  importMessages(messages: Message[]): void {
     this.clear();
     this.addMessages(messages);
   }
@@ -629,7 +632,9 @@ export class LRUCache<K, V> {
     } else if (this.cache.size >= this.capacity) {
       // Remove least recently used (first item)
       const firstKey = this.cache.keys().next().value;
-      this.cache.delete(firstKey);
+      if (firstKey !== undefined) {
+        this.cache.delete(firstKey);
+      }
     }
     
     this.cache.set(key, value);
@@ -673,7 +678,9 @@ export class ScrollPositionManager {
     // Cleanup old positions
     if (this.positions.size > this.maxPositions) {
       const firstKey = this.positions.keys().next().value;
-      this.positions.delete(firstKey);
+      if (firstKey !== undefined) {
+        this.positions.delete(firstKey);
+      }
     }
   }
   

@@ -237,7 +237,8 @@ class EnterpriseChatManager {
         readBy: [],
       }
     });
-    
+    const msg = this.messageManager.findMessage(data.messageId);
+    console.log('[handleMessageDelivered] messageId:', data.messageId, 'deliveredTo:', msg?.deliveryStatus?.deliveredTo);
     // Batch update to prevent excessive re-renders
     startTransition(() => {
       this.onStateUpdate({
@@ -254,12 +255,15 @@ class EnterpriseChatManager {
       const prevReadBy = message.deliveryStatus?.readBy ?? [];
       this.messageManager.updateMessage(data.messageId, {
         deliveryStatus: {
-          ...message.deliveryStatus,
+          isDelivered: message.deliveryStatus?.isDelivered ?? false,
+          deliveredTo: message.deliveryStatus?.deliveredTo ?? [],
           isRead: true,
           readBy: arrayUtils.uniqBy([...prevReadBy, data.userId], id => id),
+          myStatus: message.deliveryStatus?.myStatus
         }
       });
-      
+      const updatedMsg = this.messageManager.findMessage(data.messageId);
+      console.log('[handleMessageRead] messageId:', data.messageId, 'readBy:', updatedMsg?.deliveryStatus?.readBy);
       startTransition(() => {
         this.onStateUpdate({
           messages: [...this.messageManager.getMessages()]
@@ -407,11 +411,14 @@ class EnterpriseChatManager {
       if (msg.senderId !== this.currentUserId) {
         const deliveredTo = msg.deliveryStatus?.deliveredTo || [];
         const readBy = msg.deliveryStatus?.readBy || [];
-
+        // Debug logs
+        console.log('[processMessageStatuses] msg', msg.id, 'deliveredTo:', deliveredTo, 'readBy:', readBy, 'currentUserId:', this.currentUserId);
         if (!deliveredTo.includes(this.currentUserId)) {
+          console.log('[processMessageStatuses] Emitting messageDelivered for msg', msg.id);
           this.emitDeliveryStatus(msg.id);
         }
         if (!readBy.includes(this.currentUserId)) {
+          console.log('[processMessageStatuses] Emitting messageRead for msg', msg.id);
           this.emitReadStatus(msg.id);
         }
       }
@@ -716,21 +723,21 @@ const ChatScreen: React.FC = () => {
   // Ultra-optimized scroll handler with 60fps throttling
   const handleScroll = useCallback(
     throttle((info: any) => {
-      const { contentOffset, layoutMeasurement, contentSize } = info.nativeEvent;
-      const scrollY = contentOffset.y;
+    const { contentOffset, layoutMeasurement, contentSize } = info.nativeEvent;
+    const scrollY = contentOffset.y;
       scrollPositionRef.current = scrollY;
 
       if (scrollY > 50 && processedMessages.length > 0) {
-        const viewHeight = layoutMeasurement.height;
-        const contentHeight = contentSize.height;
+    const viewHeight = layoutMeasurement.height;
+    const contentHeight = contentSize.height;
         const scrollRatio = scrollY / Math.max(contentHeight - viewHeight, 1);
-        const visibleIndex = Math.floor(scrollRatio * processedMessages.length);
-        const safeIndex = Math.min(Math.max(visibleIndex, 0), processedMessages.length - 1);
-        const visibleMessage = processedMessages[safeIndex];
+      const visibleIndex = Math.floor(scrollRatio * processedMessages.length);
+      const safeIndex = Math.min(Math.max(visibleIndex, 0), processedMessages.length - 1);
+      const visibleMessage = processedMessages[safeIndex];
 
-        if (visibleMessage) {
-          const messageDate = new Date(visibleMessage.createdAt);
-          const dateText = formatDateForHeader(messageDate);
+      if (visibleMessage) {
+        const messageDate = new Date(visibleMessage.createdAt);
+        const dateText = formatDateForHeader(messageDate);
 
           if (dateText !== chatState.currentVisibleDate) {
             setChatState(prev => ({
@@ -740,18 +747,18 @@ const ChatScreen: React.FC = () => {
               showFloatingDate: true
             }));
 
-            if (floatingDateTimer.current) {
-              clearTimeout(floatingDateTimer.current);
-            }
-
-            floatingDateTimer.current = setTimeout(() => {
-              setChatState(prev => ({ ...prev, showFloatingDate: false }));
-            }, 1500);
-          }
+        if (floatingDateTimer.current) {
+          clearTimeout(floatingDateTimer.current);
         }
-      } else {
-        setChatState(prev => ({ ...prev, showFloatingDate: false }));
+
+        floatingDateTimer.current = setTimeout(() => {
+              setChatState(prev => ({ ...prev, showFloatingDate: false }));
+        }, 1500);
+          }
       }
+    } else {
+        setChatState(prev => ({ ...prev, showFloatingDate: false }));
+    }
     }, 16), // 60fps
     [processedMessages, chatState.currentVisibleDate]
   );
@@ -760,12 +767,12 @@ const ChatScreen: React.FC = () => {
   const renderMessage = useCallback(({ item }: { item: MessageWithDate }) => {
     console.log('[ChatScreen] Rendering message:', item.id, item.content, item.createdAt);
     return (
-      <>
-        {item.showDateHeader && (
-          <DateHeader text={item.dateHeaderText!} theme={theme} />
-        )}
-        <MessageItem item={item} />
-      </>
+    <>
+      {item.showDateHeader && (
+        <DateHeader text={item.dateHeaderText!} theme={theme} />
+      )}
+      <MessageItem item={item} />
+    </>
     );
   }, [theme]);
 
@@ -818,12 +825,6 @@ const ChatScreen: React.FC = () => {
     }));
   }, []);
 
-  // Auto-scroll to bottom (top of inverted list) when a new message arrives
-  useEffect(() => {
-    if (flatListRef.current && processedMessages.length > 0) {
-      flatListRef.current.scrollToIndex({ index: 0, animated: true });
-    }
-  }, [processedMessages.length]);
 
   // Loading state
   if (chatState.initialLoading) {
@@ -918,7 +919,7 @@ const ChatScreen: React.FC = () => {
 
       {/* Conditionally render modals to save memory */}
       {uiState.modals.emoji && (
-        <EmojiPicker
+      <EmojiPicker
           isVisible={true}
           onClose={() => updateModal('emoji', false)}
           onEmojiSelected={handleEmojiSelected}
@@ -926,7 +927,7 @@ const ChatScreen: React.FC = () => {
       )}
 
       {uiState.modals.options && (
-        <OptionsModal
+      <OptionsModal
           isVisible={true}
           onClose={() => updateModal('options', false)}
           onSelectImage={() => updateModal('options', false)}
@@ -936,7 +937,7 @@ const ChatScreen: React.FC = () => {
       )}
 
       {uiState.modals.menu && (
-        <OptionsMenuModal
+      <OptionsMenuModal
           isVisible={true}
           onClose={() => updateModal('menu', false)}
           onViewContact={handleViewContact}
@@ -947,7 +948,7 @@ const ChatScreen: React.FC = () => {
       )}
 
       {uiState.modals.userDetails && (
-        <UserDetailsModal
+      <UserDetailsModal
           isVisible={true}
           onClose={() => updateModal('userDetails', false)}
           user={{

@@ -1,4 +1,4 @@
-interface Message {
+export interface Message {
   id: number;
   content: string;
   senderId: number;
@@ -6,8 +6,15 @@ interface Message {
   createdAt: string;
   type: string;
   sender?: any;
+  deliveryStatus?: {
+    isDelivered: boolean;
+    deliveredTo: number[];
+    isRead: boolean;
+    readBy: number[];
+    myStatus?: any;
+  };
 }
-interface MessageWithDate extends Message {
+export interface MessageWithDate extends Message {
   showDateHeader?: boolean;
   dateHeaderText?: string;
 }

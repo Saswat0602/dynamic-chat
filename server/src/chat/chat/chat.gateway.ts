@@ -143,7 +143,9 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   async handleMessageDelivered(@MessageBody() data: { messageId: number, conversationId: number }, @ConnectedSocket() client: Socket) {
     const userId = this.userService.getUserIdBySocket(client.id);
     if (!userId) return;
+    console.log(`[SOCKET] Received messageDelivered: messageId=${data.messageId}, conversationId=${data.conversationId}, userId=${userId}`);
     await this.messageService.markAsDelivered(data.messageId, userId);
+    console.log(`[SOCKET] Emitting messageDelivered to room: ${data.conversationId}, messageId=${data.messageId}, userId=${userId}`);
     this.server.to(data.conversationId.toString()).emit('messageDelivered', {
       messageId: data.messageId,
       userId,
@@ -155,7 +157,9 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   async handleMessageRead(@MessageBody() data: { messageId: number, conversationId: number }, @ConnectedSocket() client: Socket) {
     const userId = this.userService.getUserIdBySocket(client.id);
     if (!userId) return;
+    console.log(`[SOCKET] Received messageRead: messageId=${data.messageId}, conversationId=${data.conversationId}, userId=${userId}`);
     await this.messageService.markAsRead(data.messageId, userId);
+    console.log(`[SOCKET] Emitting messageRead to room: ${data.conversationId}, messageId=${data.messageId}, userId=${userId}`);
     this.server.to(data.conversationId.toString()).emit('messageRead', {
       messageId: data.messageId,
       userId,
