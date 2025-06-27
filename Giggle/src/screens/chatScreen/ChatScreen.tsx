@@ -1,19 +1,25 @@
-import React, { useState, useRef, useCallback, useMemo, useEffect } from 'react';
+import React, { 
+  useState, 
+  useRef, 
+  useCallback, 
+  useMemo, 
+  useEffect,
+  memo,
+  startTransition
+} from 'react';
 import {
   View,
   Text,
-  TextInput,
-  TouchableOpacity,
   SafeAreaView,
   Animated,
-  KeyboardAvoidingView,
-  Platform,
-  ActivityIndicator
+  ActivityIndicator,
+  InteractionManager,
+  Alert,
+  AppState
 } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { useTheme } from '../../utils/themeHelper';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import Icon from 'react-native-vector-icons/MaterialIcons';
 import EmojiPicker from './components/EmojiPicker';
 import OptionsModal from './components/OptionsModal';
 import OptionsMenuModal from './components/OptionsMenuModal';
@@ -33,6 +39,20 @@ import { DateHeader, FloatingDateIndicator } from './components/DateComponents';
 import ChatSkeleton from '../../components/loaders/ChatSkeleton';
 import ChatBottomItem from './components/ChatBottom';
 import { useGlobalContext } from '../../context/GlobalContext';
+import {
+  MessageManager,
+  StatusBatchProcessor,
+  throttle,
+  LRUCache,
+  MemoryMonitor,
+  PerformanceTimer,
+  ConnectionManager,
+  arrayUtils
+} from "../../utils/chat/ChatPerformanceUtils";
+
+// ===============================
+// TYPES & INTERFACES
+// ===============================
 
 interface Message {
   id: number;
@@ -56,41 +76,470 @@ interface MessageWithDate extends Message {
   dateHeaderText?: string;
 }
 
+interface UserDetails {
+  id: string | number;
+  name: string;
+  phoneNumber: string;
+  profilePicture: string;
+  username: string;
+  isOnline: boolean;
+  lastSeen: string;
+  about: string;
+}
+
+interface ChatState {
+  conversation: any | null;
+  messages: Message[];
+  hasMore: boolean;
+  nextCursor: number | null;
+  loadingMore: boolean;
+  initialLoading: boolean;
+  showFloatingDate: boolean;
+  floatingDateText: string;
+  currentVisibleDate: string;
+  error: string | null;
+}
+
+interface UIState {
+  message: string;
+  modals: {
+    emoji: boolean;
+    options: boolean;
+    menu: boolean;
+    userDetails: boolean;
+  };
+}
+
 type ChatScreenNavigationProp = NativeStackNavigationProp<RootStackParamList, 'chatScreen'>;
 type ChatScreenRouteProp = RouteProp<RootStackParamList, 'chatScreen'>;
 
-// Date Header Component
+// ===============================
+// ENTERPRISE CHAT MANAGER
+// ===============================
 
-const ChatScreen = () => {
+class EnterpriseChatManager {
+  private messageManager: MessageManager;
+  private statusProcessor: StatusBatchProcessor;
+  private connectionManager: ConnectionManager;
+  private memoryMonitor: MemoryMonitor;
+  private deliveredSet = new Set<number>();
+  private readSet = new Set<number>();
+  private scrollCache = new LRUCache<string, any>(50);
+  private isDestroyed = false;
+
+  constructor(
+    private socket: any,
+    private conversationId: number,
+    private currentUserId: number,
+    private onStateUpdate: (updates: Partial<ChatState>) => void
+  ) {
+    this.messageManager = new MessageManager();
+    this.memoryMonitor = MemoryMonitor.getInstance();
+    
+    // Initialize status processor with optimized batching
+    this.statusProcessor = new StatusBatchProcessor(
+      this.handleStatusBatch.bind(this),
+      15, // Smaller batch size for faster responsiveness
+      300  // Shorter wait time
+    );
+
+    // Initialize connection manager
+    this.connectionManager = new ConnectionManager(
+      this.handleConnect.bind(this),
+      this.handleDisconnect.bind(this),
+      this.handleReconnect.bind(this)
+    );
+
+    this.setupSocketListeners();
+    this.initializeChat();
+  }
+
+  private setupSocketListeners(): void {
+    if (!this.socket || this.isDestroyed) return;
+
+    // Single event listener with event delegation
+    const eventHandlers = {
+      newMessage: (message: Message) => {
+        console.log('[Chat] Received newMessage event:', message);
+        this.handleNewMessage(message);
+      },
+      messageDelivered: this.handleMessageDelivered.bind(this),
+      messageRead: this.handleMessageRead.bind(this),
+      userOnline: this.handleUserOnline.bind(this),
+      userOffline: this.handleUserOffline.bind(this),
+      connect: this.connectionManager.handleConnect.bind(this.connectionManager),
+      disconnect: this.connectionManager.handleDisconnect.bind(this.connectionManager),
+      reconnect: this.connectionManager.handleReconnect.bind(this.connectionManager)
+    };
+
+    // Batch register all listeners
+    Object.entries(eventHandlers).forEach(([event, handler]) => {
+      this.socket.on(event, handler);
+    });
+
+    // Join conversation
+    this.socket.emit('joinConversation', { conversationId: this.conversationId });
+  }
+
+  private async initializeChat(): Promise<void> {
+    try {
+      const timer = new PerformanceTimer('Chat Initialization');
+      
+      const { messages, hasMore, nextCursor } = await conversationApi.getMessages(this.conversationId);
+      
+      // Use InteractionManager for non-blocking updates
+      InteractionManager.runAfterInteractions(() => {
+        startTransition(() => {
+          this.messageManager.addMessages(messages.reverse());
+          this.onStateUpdate({
+            messages: [...this.messageManager.getMessages()],
+            hasMore,
+            nextCursor,
+            initialLoading: false
+          });
+        });
+      });
+      
+      timer.end();
+      this.memoryMonitor.measure('Initial Load Complete');
+    } catch (error) {
+      console.error('Chat initialization failed:', error);
+      this.onStateUpdate({ 
+        initialLoading: false, 
+        error: 'Failed to load chat history' 
+      });
+    }
+  }
+
+  // Event Handlers with minimal overhead
+  private handleNewMessage = (message: Message): void => {
+    if (this.isDestroyed) return;
+    
+    // Non-blocking message addition
+    setTimeout(() => {
+      startTransition(() => {
+        this.messageManager.addMessages([message]);
+        this.onStateUpdate({
+          messages: [...this.messageManager.getMessages()]
+        });
+      });
+    }, 0);
+  };
+
+  private handleMessageDelivered = (data: { messageId: number; deliveredTo: number[]; deliveredAt: string }): void => {
+    if (this.isDestroyed) return;
+    
+    this.messageManager.updateMessage(data.messageId, {
+      deliveryStatus: {
+        isDelivered: true,
+        deliveredTo: data.deliveredTo || [],
+        isRead: false,
+        readBy: [],
+      }
+    });
+    
+    // Batch update to prevent excessive re-renders
+    startTransition(() => {
+      this.onStateUpdate({
+        messages: [...this.messageManager.getMessages()]
+      });
+    });
+  };
+
+  private handleMessageRead = (data: { messageId: number; userId: number; readAt: string }): void => {
+    if (this.isDestroyed) return;
+    
+    const message = this.messageManager.findMessage(data.messageId);
+    if (message) {
+      const prevReadBy = message.deliveryStatus?.readBy ?? [];
+      this.messageManager.updateMessage(data.messageId, {
+        deliveryStatus: {
+          ...message.deliveryStatus,
+          isRead: true,
+          readBy: arrayUtils.uniqBy([...prevReadBy, data.userId], id => id),
+        }
+      });
+      
+      startTransition(() => {
+        this.onStateUpdate({
+          messages: [...this.messageManager.getMessages()]
+        });
+      });
+    }
+  };
+
+  private handleUserOnline = (data: { userId: number }): void => {
+    // Handle user online status
+  };
+
+  private handleUserOffline = (data: { userId: number; lastSeen: string }): void => {
+    // Handle user offline status
+  };
+
+  private handleConnect = (): void => {
+    console.log('Chat connected');
+  };
+
+  private handleDisconnect = (): void => {
+    console.log('Chat disconnected');
+  };
+
+  private handleReconnect = (): void => {
+    console.log('Chat reconnected');
+    // Rejoin conversation
+    if (this.socket && this.conversationId) {
+      this.socket.emit('joinConversation', { conversationId: this.conversationId });
+    }
+  };
+
+  private handleStatusBatch = (deliveries: number[], reads: number[]): void => {
+    if (this.isDestroyed || !this.socket) return;
+
+    if (deliveries.length > 0) {
+      this.socket.emit('batchMessageDelivered', {
+        messageIds: deliveries,
+        conversationId: this.conversationId
+      });
+    }
+
+    if (reads.length > 0) {
+      this.socket.emit('batchMessageRead', {
+        messageIds: reads,
+        conversationId: this.conversationId
+      });
+    }
+  };
+
+  // Public methods
+  public emitDeliveryStatus(messageId: number): void {
+    if (!this.deliveredSet.has(messageId)) {
+      this.statusProcessor.addDelivery(messageId);
+      this.deliveredSet.add(messageId);
+    }
+  }
+
+  public emitReadStatus(messageId: number): void {
+    if (!this.readSet.has(messageId)) {
+      this.statusProcessor.addRead(messageId);
+      this.readSet.add(messageId);
+    }
+  }
+
+  public async loadMoreMessages(): Promise<{ success: boolean; error?: string }> {
+    if (this.isDestroyed) return { success: false, error: 'Manager destroyed' };
+    
+    try {
+      const { messages, hasMore, nextCursor } = await conversationApi.getMessages(
+        this.conversationId, 
+        this.messageManager.getCount()
+      );
+
+      InteractionManager.runAfterInteractions(() => {
+        startTransition(() => {
+          this.messageManager.addMessages(messages.reverse());
+          this.onStateUpdate({
+            messages: [...this.messageManager.getMessages()],
+            hasMore,
+            nextCursor,
+            loadingMore: false
+          });
+        });
+      });
+
+      return { success: true };
+    } catch (error) {
+      console.error('Failed to load more messages:', error);
+      return { success: false, error: 'Failed to load messages' };
+    }
+  }
+
+  public async sendMessage(content: string, messageType: string = 'TEXT'): Promise<boolean> {
+    if (this.isDestroyed || !content.trim()) return false;
+
+    try {
+      if (this.socket) {
+        console.log('[Chat] Emitting sendMessage:', {
+          conversationId: this.conversationId,
+          senderId: this.currentUserId,
+          content: content.trim(),
+          messageType,
+        });
+        this.socket.emit('sendMessage', {
+          conversationId: this.conversationId,
+          senderId: this.currentUserId,
+          content: content.trim(),
+          messageType,
+        });
+        return true;
+      } else {
+        console.warn('[Chat] No socket available, falling back to REST API');
+        const sentMsg = await conversationApi.sendMessage(
+          this.conversationId, 
+          content.trim(), 
+          messageType
+        );
+        startTransition(() => {
+          this.messageManager.addMessages([sentMsg]);
+          this.onStateUpdate({
+            messages: [...this.messageManager.getMessages()]
+          });
+        });
+        return true;
+      }
+    } catch (error) {
+      console.error('Failed to send message:', error);
+      return false;
+    }
+  }
+
+  public getProcessedMessages(messages?: Message[]): MessageWithDate[] {
+    const msgs = messages || this.messageManager.getMessages();
+    return processMessagesWithDates(msgs);
+  }
+
+  public processMessageStatuses(): void {
+    if (this.isDestroyed) return;
+    
+    // Only process recent messages for performance
+    const recentMessages = this.messageManager.getRecentMessages(50);
+    
+    recentMessages.forEach(msg => {
+      if (msg.senderId !== this.currentUserId) {
+        const deliveredTo = msg.deliveryStatus?.deliveredTo || [];
+        const readBy = msg.deliveryStatus?.readBy || [];
+
+        if (!deliveredTo.includes(this.currentUserId)) {
+          this.emitDeliveryStatus(msg.id);
+        }
+        if (!readBy.includes(this.currentUserId)) {
+          this.emitReadStatus(msg.id);
+        }
+      }
+    });
+  }
+
+  public getMemoryStats(): any {
+    return {
+      messages: this.messageManager.getMemoryStats(),
+      cache: { size: this.scrollCache.size() },
+      memory: this.memoryMonitor.getStats()
+    };
+  }
+
+  public destroy(): void {
+    if (this.isDestroyed) return;
+    
+    this.isDestroyed = true;
+    
+    // Cleanup socket listeners
+    if (this.socket) {
+      const events = ['newMessage', 'messageDelivered', 'messageRead', 'userOnline', 'userOffline', 'connect', 'disconnect', 'reconnect'];
+      events.forEach(event => this.socket.off(event));
+      this.socket.emit('leaveConversation', { conversationId: this.conversationId });
+    }
+    
+    // Cleanup resources
+    this.statusProcessor.destroy();
+    this.connectionManager.destroy();
+    this.messageManager.clear();
+    this.scrollCache.clear();
+    this.deliveredSet.clear();
+    this.readSet.clear();
+  }
+
+  public flushStatusProcessor(): void {
+    this.statusProcessor.flush();
+  }
+}
+
+// ===============================
+// CUSTOM HOOKS
+// ===============================
+
+const useChatUserStatus = (userDetails: UserDetails, chatStatuses: any) => {
+  return useMemo(() => {
+    const otherUserId = String(userDetails.id);
+    const status = chatStatuses?.[otherUserId];
+    
+    return status ? {
+      isOnline: status.isOnline,
+      lastSeen: status.lastSeen,
+    } : {
+      isOnline: userDetails.isOnline,
+      lastSeen: userDetails.lastSeen,
+    };
+  }, [userDetails.id, userDetails.isOnline, userDetails.lastSeen, chatStatuses]);
+};
+
+// ===============================
+// ERROR BOUNDARY
+// ===============================
+
+class ChatErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean; error?: Error }
+> {
+  constructor(props: any) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+    console.error('Chat Error:', error, errorInfo);
+    
+    // Report to crash analytics in production
+    if (__DEV__) {
+      console.error('Error Info:', errorInfo);
+    }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 }}>
+          <Text style={{ fontSize: 18, marginBottom: 10 }}>Chat Error</Text>
+          <Text style={{ textAlign: 'center', marginBottom: 20 }}>
+            Something went wrong. Please restart the chat.
+          </Text>
+          <Text onPress={() => this.setState({ hasError: false })} 
+                style={{ color: 'blue', fontSize: 16 }}>
+            Retry
+          </Text>
+        </View>
+      );
+    }
+
+    return this.props.children;
+  }
+}
+
+// ===============================
+// MAIN COMPONENT
+// ===============================
+
+const ChatScreen: React.FC = () => {
   const theme = useTheme();
   const navigation = useNavigation<ChatScreenNavigationProp>();
   const route = useRoute<ChatScreenRouteProp>();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const [message, setMessage] = useState('');
-  const [isEmojiPickerVisible, setIsEmojiPickerVisible] = useState(false);
-  const [isOptionsModalVisible, setIsOptionsModalVisible] = useState(false);
-  const [isOptionsMenuVisible, setIsOptionsMenuVisible] = useState(false);
-  const [isUserDetailsVisible, setIsUserDetailsVisible] = useState(false);
-  const [conversation, setConversation] = useState<any>(null);
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [hasMore, setHasMore] = useState(true);
-  const [nextCursor, setNextCursor] = useState<number | null>(null);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [initialLoading, setInitialLoading] = useState(true);
-  const [showFloatingDate, setShowFloatingDate] = useState(false);
-  const [floatingDateText, setFloatingDateText] = useState('');
-  const [currentVisibleDate, setCurrentVisibleDate] = useState('');
+  const auth = useSelector((state: RootState) => state.auth);
+  const { chatStatuses } = useGlobalContext();
+  const { socket } = useSocket();
+
+  // Refs
   const flatListRef = useRef<any>(null);
   const fadeAnim = useRef(new Animated.Value(1)).current;
   const slideAnim = useRef(new Animated.Value(0)).current;
-  const auth = useSelector((state: RootState) => state.auth);
   const floatingDateTimer = useRef<NodeJS.Timeout | null>(null);
-  const deliveredEmittedRef = useRef<Set<number>>(new Set());
-  const readEmittedRef = useRef<Set<number>>(new Set());
-  const { socket } = useSocket();
-  const { chatStatuses } = useGlobalContext();
+  const chatManagerRef = useRef<EnterpriseChatManager | null>(null);
+  const scrollPositionRef = useRef(0);
 
-  const userDetails = route.params?.user || {
+  // User details
+  const userDetails: UserDetails = useMemo(() => route.params?.user || {
     id: '',
     name: 'Unknown User',
     phoneNumber: '',
@@ -99,320 +548,239 @@ const ChatScreen = () => {
     isOnline: false,
     lastSeen: '',
     about: '',
-  };
+  }, [route.params?.user]);
 
-  // Add state for real-time chat user status (after userDetails is defined)
-  const [chatUserStatus, setChatUserStatus] = useState({
-    isOnline: userDetails.isOnline,
-    lastSeen: userDetails.lastSeen,
+  // State
+  const [chatState, setChatState] = useState<ChatState>({
+    conversation: null,
+    messages: [],
+    hasMore: true,
+    nextCursor: null,
+    loadingMore: false,
+    initialLoading: true,
+    showFloatingDate: false,
+    floatingDateText: '',
+    currentVisibleDate: '',
+    error: null,
   });
 
-  const processedMessages = useMemo(() => {
-    return processMessagesWithDates(messages);
-  }, [messages]);
+  const [uiState, setUIState] = useState<UIState>({
+    message: '',
+    modals: {
+      emoji: false,
+      options: false,
+      menu: false,
+      userDetails: false,
+    },
+  });
 
-  // Cleanup timer on unmount
+  // Custom hooks
+  const chatUserStatus = useChatUserStatus(userDetails, chatStatuses);
+
+  // Always compute processedMessages from chatState.messages for robust UI updates
+  const processedMessages = useMemo(() => {
+    // Sort messages by createdAt (descending) for inverted FlashList
+    const sorted = [...chatState.messages].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    return processMessagesWithDates(sorted);
+  }, [chatState.messages]);
+
+  // ===============================
+  // EFFECT 1: INITIALIZATION & CLEANUP
+  // ===============================
   useEffect(() => {
+    let isActive = true;
+    
+    const initializeChat = async () => {
+      try {
+        // Get or create conversation
+        let conversation = chatState.conversation;
+        if (!conversation && userDetails.id) {
+          const targetUserId = typeof userDetails.id === 'string' ? parseInt(userDetails.id, 10) : userDetails.id;
+          conversation = await conversationApi.createOrGetPersonalConversation(targetUserId);
+          if (isActive) {
+            setChatState(prev => ({ ...prev, conversation }));
+          }
+        }
+
+        // Initialize chat manager
+        if (conversation?.id && auth?.user?.id && socket && isActive) {
+          const updateState = (updates: Partial<ChatState>) => {
+            if (isActive) {
+              if (updates.messages) {
+                console.log('[ChatScreen] setChatState: messages updated', updates.messages.map(m => m.id));
+              }
+              setChatState(prev => ({ ...prev, ...updates }));
+            }
+          };
+
+          chatManagerRef.current = new EnterpriseChatManager(
+            socket,
+            conversation.id,
+            auth.user.id,
+            updateState
+          );
+        }
+      } catch (error) {
+        console.error('Chat initialization failed:', error);
+        if (isActive) {
+          setChatState(prev => ({ 
+            ...prev, 
+            initialLoading: false,
+            error: 'Failed to initialize chat'
+          }));
+        }
+      }
+    };
+
+    initializeChat();
+
+    // App state change handler
+    const handleAppStateChange = (nextAppState: string) => {
+      if (nextAppState === 'background') {
+        chatManagerRef.current?.flushStatusProcessor();
+      }
+    };
+
+    let appStateSubscription: any;
+    if (AppState.addEventListener) {
+      appStateSubscription = AppState.addEventListener('change', handleAppStateChange);
+    }
+
+    // Cleanup function
     return () => {
+      isActive = false;
+      if (appStateSubscription && typeof appStateSubscription.remove === 'function') {
+        appStateSubscription.remove();
+      }
+      
       if (floatingDateTimer.current) {
         clearTimeout(floatingDateTimer.current);
       }
+      
+      chatManagerRef.current?.destroy();
+      chatManagerRef.current = null;
     };
-  }, []);
+  }, [userDetails.id, auth?.user?.id, socket]);
 
+  // ===============================
+  // EFFECT 2: MESSAGE STATUS PROCESSING
+  // ===============================
   useEffect(() => {
-    let isMounted = true;
-    const fetchOrCreateConversationAndMessages = async () => {
-      setInitialLoading(true);
-      try {
-        let conv = conversation;
-        if (!conv && userDetails && userDetails.id) {
-          conv = await conversationApi.createOrGetPersonalConversation(userDetails.id);
-          if (!isMounted) return;
-          setConversation(conv);
-        }
-        if (conv && conv.id) {
-          const { messages: msgs, hasMore, nextCursor } = await conversationApi.getMessages(conv.id);
-          if (!isMounted) return;
-          setMessages(msgs.reverse());
-          setHasMore(hasMore);
-          setNextCursor(nextCursor);
-        }
-      } catch (err) {
-        if (isMounted) {
-          setMessages([]);
-          setHasMore(false);
-          setNextCursor(null);
-          console.error('Failed to get conversation or messages:', err);
-        }
-      } finally {
-        if (isMounted) setInitialLoading(false);
-      }
+    if (!chatManagerRef.current || chatState.messages.length === 0) return;
+
+    // Process message statuses with minimal overhead
+    const processStatuses = () => {
+      chatManagerRef.current?.processMessageStatuses();
     };
-    fetchOrCreateConversationAndMessages();
-    return () => { isMounted = false; };
-  }, [conversation, userDetails?.id]);
 
-  // Listen for delivery/read events and update message state
-  useEffect(() => {
-    if (!socket) return;
-    // Delivered
-    socket.on('messageDelivered', (data: { messageId: number; deliveredTo: number[]; deliveredAt: string }) => {
-      setMessages(prevMsgs => prevMsgs.map(msg =>
-        msg.id === data.messageId
-          ? {
-              ...msg,
-              deliveryStatus: {
-                ...msg.deliveryStatus,
-                isDelivered: true,
-                deliveredTo: data.deliveredTo || [],
-                isRead: msg.deliveryStatus?.isRead ?? false,
-                readBy: msg.deliveryStatus?.readBy ?? [],
-                myStatus: msg.deliveryStatus?.myStatus ?? {},
-              },
-            }
-          : msg
-      ));
-    });
-    // Read
-    socket.on('messageRead', (data: { messageId: number; userId: number; readAt: string }) => {
-      setMessages(prevMsgs => prevMsgs.map(msg => {
-        if (msg.id === data.messageId) {
-          const prevReadBy = msg.deliveryStatus?.readBy ?? [];
-          return {
-            ...msg,
-            deliveryStatus: {
-              ...msg.deliveryStatus,
-              isRead: true,
-              readBy: prevReadBy.includes(data.userId) ? prevReadBy : [...prevReadBy, data.userId],
-              isDelivered: msg.deliveryStatus?.isDelivered ?? false,
-              deliveredTo: msg.deliveryStatus?.deliveredTo ?? [],
-              myStatus: msg.deliveryStatus?.myStatus ?? {},
-            },
-          };
-        }
-        return msg;
-      }));
-    });
-    return () => {
-      socket.off('messageDelivered');
-      socket.off('messageRead');
-    };
-  }, []);
+    // Use timeout to avoid blocking main thread
+    const timeoutId = setTimeout(processStatuses, 100);
+    
+    return () => clearTimeout(timeoutId);
+  }, [chatState.messages.length, chatState.conversation?.id]);
 
-  // Emit delivery/read events for received messages (prevent infinite loop)
-  useEffect(() => {
-    if (!socket || !auth?.user?.id || !conversation?.id) return;
-    messages.forEach(msg => {
-      // If message is not sent by me and not delivered, emit delivered
-      if (
-        msg.senderId !== auth.user.id &&
-        !(msg.deliveryStatus?.deliveredTo || []).includes(auth.user.id) &&
-        !deliveredEmittedRef.current.has(msg.id)
-      ) {
-        socket.emit('messageDelivered', { messageId: msg.id, conversationId: conversation.id });
-        deliveredEmittedRef.current.add(msg.id);
-      }
-      // If message is not sent by me and not read, emit read
-      if (
-        msg.senderId !== auth.user.id &&
-        !(msg.deliveryStatus?.readBy || []).includes(auth.user.id) &&
-        !readEmittedRef.current.has(msg.id)
-      ) {
-        socket.emit('messageRead', { messageId: msg.id, conversationId: conversation.id });
-        readEmittedRef.current.add(msg.id);
-      }
-    });
-  }, [messages, auth?.user?.id, conversation?.id]);
-
-  // 2. Join conversation room when conversation is loaded and socket is ready
-  useEffect(() => {
-    if (socket && conversation?.id) {
-      socket.emit('joinConversation', { conversationId: conversation.id });
-      // Listen for new messages
-      socket.on('newMessage', (msg: Message) => {
-        setMessages(prev => {
-          // Prevent duplicate messages by id
-          if (prev.some(m => m.id === msg.id)) return prev;
-          return [msg, ...prev];
-        });
-      });
-    }
-    // Cleanup listeners on unmount or when conversation/socket changes
-    return () => {
-      if (socket) {
-        socket.off('newMessage');
-        if (conversation?.id) {
-          socket.emit('leaveConversation', { conversationId: conversation.id });
-        }
-      }
-    };
-  }, [conversation?.id]);
-
-  // Update chatUserStatus when userDetails changes (e.g., on navigation)
-  useEffect(() => {
-    const next = { isOnline: userDetails.isOnline, lastSeen: userDetails.lastSeen };
-    setChatUserStatus(next);
-    console.log('[CHAT] chatUserStatus set from userDetails:', next);
-  }, [userDetails.isOnline, userDetails.lastSeen]);
-
-  useEffect(() => {
-    // When chat opens, check global online status for this user
-    const currentUserId = String(auth.user?.id);
-    const otherUserId = String(userDetails.id);
-    console.log('[CHAT] Current user ID:', currentUserId, 'Other user ID:', otherUserId);
-    const status = chatStatuses?.[otherUserId];
-    if (status) {
-      setChatUserStatus({
-        isOnline: status.isOnline,
-        lastSeen: status.lastSeen,
-      });
-      console.log('[CHAT] chatUserStatus set from global chatStatuses:', status);
-    } else {
-      setChatUserStatus({
-        isOnline: userDetails.isOnline,
-        lastSeen: userDetails.lastSeen,
-      });
-      console.log('[CHAT] chatUserStatus set from userDetails:', { isOnline: userDetails.isOnline, lastSeen: userDetails.lastSeen });
-    }
-  }, [userDetails.id, chatStatuses, auth.user?.id]);
-
-  const handleScrollToTop = useCallback(() => {
-    console.log('User scrolled to top - trigger your function here');
-    setLoadingMore(true);
-
-    // Simulate loading - replace this with your actual logic
-    setTimeout(() => {
-      setLoadingMore(false);
-      // Add your pagination/loading logic here
-    }, 2000);
-  }, []);
+  // ===============================
+  // CALLBACKS (ALL MEMOIZED)
+  // ===============================
 
   const loadMoreMessages = useCallback(async () => {
-    if (!conversation?.id || !hasMore || loadingMore || !nextCursor) return;
+    if (!chatManagerRef.current || !chatState.hasMore || chatState.loadingMore) return;
 
-    setLoadingMore(true);
-    try {
-      const { messages: olderMsgs, hasMore: more, nextCursor: newCursor } = await conversationApi.getMessages(conversation.id, nextCursor);
-
-      // Add older messages to the end of the array (since list is inverted)
-      setMessages(prev => [...prev, ...olderMsgs.reverse()]);
-      setHasMore(more);
-      setNextCursor(newCursor);
-    } catch (err) {
-      console.error('Failed to load more messages:', err);
-    } finally {
-      setLoadingMore(false);
+    setChatState(prev => ({ ...prev, loadingMore: true }));
+    
+    const result = await chatManagerRef.current.loadMoreMessages();
+    
+    if (!result.success) {
+      setChatState(prev => ({
+        ...prev,
+        loadingMore: false,
+        error: (result.error ?? 'Failed to load messages') as string | null,
+      }));
     }
-  }, [conversation?.id, hasMore, loadingMore, nextCursor]);
+  }, [chatState.hasMore, chatState.loadingMore]);
 
-  console.log("oooo")
-
-  // 3. Send message via socket if available, else fallback to HTTP
   const sendMessage = useCallback(async () => {
-    if (!message.trim()) return;
-    const messageText = message.trim();
-    setMessage('');
-    const messageType = 'TEXT'; // Always send as string
-    if (!conversation) {
-      try {
-        const conv = await conversationApi.createOrGetPersonalConversation(userDetails.id);
-        setConversation(conv);
-        if (socket) {
-          socket.emit('sendMessage', {
-            conversationId: conv.id,
-            senderId: auth.user.id,
-            content: messageText,
-            messageType,
-          });
-        } else {
-          const sentMsg = await conversationApi.sendMessage(conv.id, messageText, messageType);
-          setMessages(prev => [sentMsg, ...prev]);
-        }
-      } catch (err) {
-        setMessage(messageText);
-      }
-    } else {
-      try {
-        if (socket) {
-          socket.emit('sendMessage', {
-            conversationId: conversation.id,
-            senderId: auth.user.id,
-            content: messageText,
-            messageType,
-          });
-        } else {
-          const sentMsg = await conversationApi.sendMessage(conversation.id, messageText, messageType);
-          setMessages(prev => [sentMsg, ...prev]);
-        }
-      } catch (err) {
-        setMessage(messageText);
-      }
+    const messageText = uiState.message.trim();
+    if (!messageText || !chatManagerRef.current) return;
+
+    setUIState(prev => ({ ...prev, message: '' }));
+    
+    const success = await chatManagerRef.current.sendMessage(messageText);
+    
+    if (!success) {
+      setUIState(prev => ({ ...prev, message: messageText }));
+      Alert.alert('Error', 'Failed to send message. Please try again.');
     }
-  }, [message, conversation, userDetails.id, socket, auth.user?.id]);
+  }, [uiState.message]);
 
-  // Handle scroll events for floating date - Optimized for performance
-  const handleScroll = useCallback((info: any) => {
-    const { contentOffset, layoutMeasurement, contentSize } = info.nativeEvent;
-    const scrollY = contentOffset.y;
-    const viewHeight = layoutMeasurement.height;
-    const contentHeight = contentSize.height;
+  // Ultra-optimized scroll handler with 60fps throttling
+  const handleScroll = useCallback(
+    throttle((info: any) => {
+      const { contentOffset, layoutMeasurement, contentSize } = info.nativeEvent;
+      const scrollY = contentOffset.y;
+      scrollPositionRef.current = scrollY;
 
-    // Show floating date when scrolling and there are messages
-    if (scrollY > 50 && processedMessages.length > 0) {
-      // Calculate approximate visible message index more accurately
-      const scrollRatio = scrollY / (contentHeight - viewHeight);
-      const visibleIndex = Math.floor(scrollRatio * processedMessages.length);
-      const safeIndex = Math.min(Math.max(visibleIndex, 0), processedMessages.length - 1);
+      if (scrollY > 50 && processedMessages.length > 0) {
+        const viewHeight = layoutMeasurement.height;
+        const contentHeight = contentSize.height;
+        const scrollRatio = scrollY / Math.max(contentHeight - viewHeight, 1);
+        const visibleIndex = Math.floor(scrollRatio * processedMessages.length);
+        const safeIndex = Math.min(Math.max(visibleIndex, 0), processedMessages.length - 1);
+        const visibleMessage = processedMessages[safeIndex];
 
-      const visibleMessage = processedMessages[safeIndex];
+        if (visibleMessage) {
+          const messageDate = new Date(visibleMessage.createdAt);
+          const dateText = formatDateForHeader(messageDate);
 
-      if (visibleMessage) {
-        const messageDate = new Date(visibleMessage.createdAt);
-        const dateText = formatDateForHeader(messageDate);
+          if (dateText !== chatState.currentVisibleDate) {
+            setChatState(prev => ({
+              ...prev,
+              currentVisibleDate: dateText,
+              floatingDateText: dateText,
+              showFloatingDate: true
+            }));
 
-        if (dateText !== currentVisibleDate) {
-          setCurrentVisibleDate(dateText);
-          setFloatingDateText(dateText);
+            if (floatingDateTimer.current) {
+              clearTimeout(floatingDateTimer.current);
+            }
+
+            floatingDateTimer.current = setTimeout(() => {
+              setChatState(prev => ({ ...prev, showFloatingDate: false }));
+            }, 1500);
+          }
         }
-
-        setShowFloatingDate(true);
-
-        // Clear existing timer
-        if (floatingDateTimer.current) {
-          clearTimeout(floatingDateTimer.current);
-        }
-
-        // Hide floating date after 1.5 seconds of no scrolling
-        floatingDateTimer.current = setTimeout(() => {
-          setShowFloatingDate(false);
-        }, 1500);
+      } else {
+        setChatState(prev => ({ ...prev, showFloatingDate: false }));
       }
-    } else {
-      setShowFloatingDate(false);
-    }
-  }, [processedMessages, currentVisibleDate]);
+    }, 16), // 60fps
+    [processedMessages, chatState.currentVisibleDate]
+  );
 
-  const renderMessage = useCallback(({ item }: { item: MessageWithDate }) => (
-    <>
-      {item.showDateHeader && (
-        <DateHeader text={item.dateHeaderText!} theme={theme} />
-      )}
-      <MessageItem item={item} />
-    </>
-  ), [theme]);
+  // Render functions
+  const renderMessage = useCallback(({ item }: { item: MessageWithDate }) => {
+    console.log('[ChatScreen] Rendering message:', item.id, item.content, item.createdAt);
+    return (
+      <>
+        {item.showDateHeader && (
+          <DateHeader text={item.dateHeaderText!} theme={theme} />
+        )}
+        <MessageItem item={item} />
+      </>
+    );
+  }, [theme]);
 
-  const keyExtractor = useCallback((item: MessageWithDate, index: number) => {
-    if (item.showDateHeader) {
-      // Use a unique key for date headers
-      return `date-header-${item.dateHeaderText}-${index}`;
-    }
-    // Use id and createdAt for uniqueness
-    return `${item.id}-${item.createdAt}`;
-  }, []);
+  const keyExtractor = useCallback((item: MessageWithDate, index: number) => (
+    item.showDateHeader 
+      ? `date-header-${item.dateHeaderText}-${index}`
+      : `${item.id}-${item.createdAt}`
+  ), []);
+
+  const getItemType = useCallback((item: MessageWithDate) => (
+    item.showDateHeader ? 'messageWithDate' : 'message'
+  ), []);
 
   const renderListHeaderComponent = useCallback(() => {
-    if (!loadingMore) return null;
+    if (!chatState.loadingMore) return null;
     return (
       <View style={{
         alignItems: 'center',
@@ -429,13 +797,36 @@ const ChatScreen = () => {
         </Text>
       </View>
     );
-  }, [loadingMore, theme]);
+  }, [chatState.loadingMore, theme]);
 
-  const getItemType = useCallback((item: MessageWithDate) => {
-    return item.showDateHeader ? 'messageWithDate' : 'message';
+  // Modal handlers with single state update
+  const updateModal = useCallback((modal: keyof UIState['modals'], visible: boolean) => {
+    setUIState(prev => ({
+      ...prev,
+      modals: { ...prev.modals, [modal]: visible }
+    }));
   }, []);
 
-  if (initialLoading) {
+  const handleEmojiSelected = useCallback((emoji: string) => {
+    setUIState(prev => ({ ...prev, message: prev.message + emoji }));
+  }, []);
+
+  const handleViewContact = useCallback(() => {
+    setUIState(prev => ({
+      ...prev,
+      modals: { ...prev.modals, menu: false, userDetails: true }
+    }));
+  }, []);
+
+  // Auto-scroll to bottom (top of inverted list) when a new message arrives
+  useEffect(() => {
+    if (flatListRef.current && processedMessages.length > 0) {
+      flatListRef.current.scrollToIndex({ index: 0, animated: true });
+    }
+  }, [processedMessages.length]);
+
+  // Loading state
+  if (chatState.initialLoading) {
     return (
       <SafeAreaView style={styles.container}>
         <ChatSkeleton />
@@ -443,8 +834,24 @@ const ChatScreen = () => {
     );
   }
 
-  console.log('[CHAT] Rendering ChatHeader with:', { isOnline: chatUserStatus.isOnline, lastSeen: chatUserStatus.lastSeen });
-  console.log('[CHAT] Rendering UserDetailsModal with:', { isOnline: chatUserStatus.isOnline, lastSeen: chatUserStatus.lastSeen });
+  // Error state
+  if (chatState.error) {
+    return (
+      <SafeAreaView style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        <Text style={{ color: theme.error, marginBottom: 20 }}>{chatState.error}</Text>
+        <Text 
+          onPress={() => setChatState(prev => ({ ...prev, error: null, initialLoading: true }))}
+          style={{ color: theme.primary, fontSize: 16 }}
+        >
+          Retry
+        </Text>
+      </SafeAreaView>
+    );
+  }
+
+  // ===============================
+  // RENDER
+  // ===============================
 
   return (
     <SafeAreaView style={styles.container}>
@@ -457,8 +864,8 @@ const ChatScreen = () => {
         }}
         fadeAnim={fadeAnim}
         slideAnim={slideAnim}
-        setIsUserDetailsVisible={setIsUserDetailsVisible}
-        setIsOptionsMenuVisible={setIsOptionsMenuVisible}
+        setIsUserDetailsVisible={(visible) => updateModal('userDetails', visible)}
+        setIsOptionsMenuVisible={(visible) => updateModal('menu', visible)}
       />
 
       <Animated.View
@@ -472,8 +879,8 @@ const ChatScreen = () => {
       >
         <View style={{ backgroundColor: theme.background, flex: 1 }}>
           <FloatingDateIndicator
-            visible={showFloatingDate}
-            text={floatingDateText}
+            visible={chatState.showFloatingDate}
+            text={chatState.floatingDateText}
             theme={theme}
           />
 
@@ -483,9 +890,9 @@ const ChatScreen = () => {
             renderItem={renderMessage}
             keyExtractor={keyExtractor}
             getItemType={getItemType}
-            inverted // This makes the list work like WhatsApp
-            onEndReached={handleScrollToTop} // Trigger function when scrolling up
-            onEndReachedThreshold={0.1}
+            inverted
+            onEndReached={loadMoreMessages}
+            onEndReachedThreshold={0.15}
             onScroll={handleScroll}
             scrollEventThrottle={16}
             showsVerticalScrollIndicator={false}
@@ -493,60 +900,75 @@ const ChatScreen = () => {
             ListFooterComponent={renderListHeaderComponent}
             maintainVisibleContentPosition={{
               minIndexForVisible: 0,
-              autoscrollToTopThreshold: 10,
+              autoscrollToTopThreshold: 8,
             }}
-            estimatedItemSize={80}
             removeClippedSubviews={true}
+            estimatedItemSize={85}
           />
         </View>
       </Animated.View>
 
       <ChatBottomItem
-        message={message}
-        setMessage={setMessage}
-        setIsOptionsModalVisible={setIsOptionsModalVisible}
-        setIsEmojiPickerVisible={setIsEmojiPickerVisible}
+        message={uiState.message}
+        setMessage={(message) => setUIState(prev => ({ ...prev, message }))}
+        setIsOptionsModalVisible={(visible) => updateModal('options', visible)}
+        setIsEmojiPickerVisible={(visible) => updateModal('emoji', visible)}
         sendMessage={sendMessage}
       />
 
-      {/* Modals */}
-      <EmojiPicker
-        isVisible={isEmojiPickerVisible}
-        onClose={() => setIsEmojiPickerVisible(false)}
-        onEmojiSelected={emoji => setMessage(prev => prev + emoji)}
-      />
+      {/* Conditionally render modals to save memory */}
+      {uiState.modals.emoji && (
+        <EmojiPicker
+          isVisible={true}
+          onClose={() => updateModal('emoji', false)}
+          onEmojiSelected={handleEmojiSelected}
+        />
+      )}
 
-      <OptionsModal
-        isVisible={isOptionsModalVisible}
-        onClose={() => setIsOptionsModalVisible(false)}
-        onSelectImage={() => setIsOptionsModalVisible(false)}
-        onSelectVideo={() => setIsOptionsModalVisible(false)}
-        onSelectDocument={() => setIsOptionsModalVisible(false)}
-      />
+      {uiState.modals.options && (
+        <OptionsModal
+          isVisible={true}
+          onClose={() => updateModal('options', false)}
+          onSelectImage={() => updateModal('options', false)}
+          onSelectVideo={() => updateModal('options', false)}
+          onSelectDocument={() => updateModal('options', false)}
+        />
+      )}
 
-      <OptionsMenuModal
-        isVisible={isOptionsMenuVisible}
-        onClose={() => setIsOptionsMenuVisible(false)}
-        onViewContact={() => {
-          setIsOptionsMenuVisible(false);
-          setIsUserDetailsVisible(true);
-        }}
-        onMuteNotifications={() => setIsOptionsMenuVisible(false)}
-        onBlockContact={() => setIsOptionsMenuVisible(false)}
-        onClearChat={() => setIsOptionsMenuVisible(false)}
-      />
+      {uiState.modals.menu && (
+        <OptionsMenuModal
+          isVisible={true}
+          onClose={() => updateModal('menu', false)}
+          onViewContact={handleViewContact}
+          onMuteNotifications={() => updateModal('menu', false)}
+          onBlockContact={() => updateModal('menu', false)}
+          onClearChat={() => updateModal('menu', false)}
+        />
+      )}
 
-      <UserDetailsModal
-        isVisible={isUserDetailsVisible}
-        onClose={() => setIsUserDetailsVisible(false)}
-        user={{
-          ...userDetails,
-          isOnline: chatUserStatus.isOnline,
-          lastSeen: chatUserStatus.lastSeen,
-        }}
-      />
+      {uiState.modals.userDetails && (
+        <UserDetailsModal
+          isVisible={true}
+          onClose={() => updateModal('userDetails', false)}
+          user={{
+            ...userDetails,
+            isOnline: chatUserStatus.isOnline,
+            lastSeen: chatUserStatus.lastSeen,
+          }}
+        />
+      )}
     </SafeAreaView>
   );
 };
 
-export default React.memo(ChatScreen);
+// ===============================
+// EXPORT WITH ERROR BOUNDARY
+// ===============================
+
+const ChatScreenWithErrorBoundary: React.FC = () => (
+  <ChatErrorBoundary>
+    <ChatScreen />
+  </ChatErrorBoundary>
+);
+
+export default memo(ChatScreenWithErrorBoundary);

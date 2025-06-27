@@ -20,31 +20,29 @@ const SOCKET_URL = 'http://192.168.43.134:5050/chat'; // Update if needed
 export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
   const { accessToken } = useSelector((state: RootState) => state.auth);
   const [isConnected, setIsConnected] = useState(false);
-  const socketRef = useRef<Socket | null>(null);
+  const [socket, setSocket] = useState<Socket | null>(null);
   const { setChatStatuses } = useGlobalContext();
 
   useEffect(() => {
     if (!accessToken) {
-      if (socketRef.current) {
-        socketRef.current.disconnect();
-        socketRef.current = null;
+      if (socket) {
+        socket.disconnect();
       }
+      setSocket(null);
       setIsConnected(false);
       return;
     }
-    // Only create socket if not already created or if token changes
-    if (socketRef.current) {
-      socketRef.current.disconnect();
-      socketRef.current = null;
+    if (socket) {
+      socket.disconnect();
     }
-    const socket = io(SOCKET_URL, {
+    const newSocket = io(SOCKET_URL, {
       auth: { token: accessToken },
       transports: ['websocket'],
       forceNew: true,
     });
-    socketRef.current = socket;
-    socket.on('connect', () => setIsConnected(true));
-    socket.on('disconnect', () => setIsConnected(false));
+    setSocket(newSocket);
+    newSocket.on('connect', () => setIsConnected(true));
+    newSocket.on('disconnect', () => setIsConnected(false));
 
     // Global online status event listeners
     const handleOnlineUsers = (data: { users: { userId: number, lastSeen: string | null }[] }) => {
@@ -65,20 +63,20 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
         },
       }));
     };
-    socket.on('onlineUsers', handleOnlineUsers);
-    socket.on('userStatusChanged', handleUserStatusChanged);
+    newSocket.on('onlineUsers', handleOnlineUsers);
+    newSocket.on('userStatusChanged', handleUserStatusChanged);
 
     // Clean up on unmount
     return () => {
-      socket.off('onlineUsers', handleOnlineUsers);
-      socket.off('userStatusChanged', handleUserStatusChanged);
-      socket.disconnect();
+      newSocket.off('onlineUsers', handleOnlineUsers);
+      newSocket.off('userStatusChanged', handleUserStatusChanged);
+      newSocket.disconnect();
       setIsConnected(false);
     };
   }, [accessToken, setChatStatuses]);
 
   return (
-    <SocketContext.Provider value={{ socket: socketRef.current, isConnected }}>
+    <SocketContext.Provider value={{ socket, isConnected }}>
       {children}
     </SocketContext.Provider>
   );
