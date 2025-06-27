@@ -64,8 +64,8 @@ export class MessageService {
       // For the requesting user
       const myStatus = status.find(s => s.userId === requestingUserId) || {};
       // For the sender, get who has read/delivered
-      const deliveredTo = status.filter(s => !s.isRead).map(s => s.userId);
-      const readBy = status.filter(s => s.isRead).map(s => s.userId);
+      const deliveredTo = status.filter(s => s.isRead === false).map(s => s.userId);
+      const readBy = status.filter(s => s.isRead === true).map(s => s.userId);
       return {
         ...msg,
         deliveryStatus: {
@@ -81,12 +81,14 @@ export class MessageService {
   }
 
   async markAsDelivered(messageId: number, userId: number) {
-    // Upsert delivery status (isRead: false)
-    await this.prisma.messageReadStatus.upsert({
-      where: { messageId_userId: { messageId, userId } },
-      update: { isRead: false },
-      create: { messageId, userId, isRead: false },
-    });
+    try {
+      await this.prisma.messageReadStatus.create({
+        data: { messageId, userId, isRead: false }
+      });
+    } catch (err) {
+      // If unique constraint error, do nothing (record already exists)
+      if (err.code !== 'P2002') throw err;
+    }
   }
 
   async markAsRead(messageId: number, userId: number) {
@@ -99,15 +101,14 @@ export class MessageService {
   }
 
   async markAsDeliveredToUsers(messageId: number, userIds: number[]) {
-    // Upsert delivery status for multiple users
-    await Promise.all(
-      userIds.map(userId =>
-        this.prisma.messageReadStatus.upsert({
-          where: { messageId_userId: { messageId, userId } },
-          update: { isRead: false },
-          create: { messageId, userId, isRead: false },
-        })
-      )
-    );
+    await Promise.all(userIds.map(async userId => {
+      try {
+        await this.prisma.messageReadStatus.create({
+          data: { messageId, userId, isRead: false }
+        });
+      } catch (err) {
+        if (err.code !== 'P2002') throw err;
+      }
+    }));
   }
 } 

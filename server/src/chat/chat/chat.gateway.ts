@@ -143,9 +143,9 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   async handleMessageDelivered(@MessageBody() data: { messageId: number, conversationId: number }, @ConnectedSocket() client: Socket) {
     const userId = this.userService.getUserIdBySocket(client.id);
     if (!userId) return;
-    console.log(`[SOCKET] Received messageDelivered: messageId=${data.messageId}, conversationId=${data.conversationId}, userId=${userId}`);
+    this.logger.log(`[SOCKET] [messageDelivered] userId=${userId}, messageId=${data.messageId}, conversationId=${data.conversationId}`);
     await this.messageService.markAsDelivered(data.messageId, userId);
-    console.log(`[SOCKET] Emitting messageDelivered to room: ${data.conversationId}, messageId=${data.messageId}, userId=${userId}`);
+    this.logger.log(`[SOCKET] [messageDelivered] DB updated for userId=${userId}, messageId=${data.messageId}`);
     this.server.to(data.conversationId.toString()).emit('messageDelivered', {
       messageId: data.messageId,
       userId,
@@ -157,9 +157,9 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   async handleMessageRead(@MessageBody() data: { messageId: number, conversationId: number }, @ConnectedSocket() client: Socket) {
     const userId = this.userService.getUserIdBySocket(client.id);
     if (!userId) return;
-    console.log(`[SOCKET] Received messageRead: messageId=${data.messageId}, conversationId=${data.conversationId}, userId=${userId}`);
+    this.logger.log(`[SOCKET] [messageRead] userId=${userId}, messageId=${data.messageId}, conversationId=${data.conversationId}`);
     await this.messageService.markAsRead(data.messageId, userId);
-    console.log(`[SOCKET] Emitting messageRead to room: ${data.conversationId}, messageId=${data.messageId}, userId=${userId}`);
+    this.logger.log(`[SOCKET] [messageRead] DB updated for userId=${userId}, messageId=${data.messageId}`);
     this.server.to(data.conversationId.toString()).emit('messageRead', {
       messageId: data.messageId,
       userId,
@@ -207,6 +207,44 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       this.handleStartTyping({ conversationId: data.conversationId }, client);
     } else {
       this.handleStopTyping({ conversationId: data.conversationId }, client);
+    }
+  }
+
+  @SubscribeMessage('batchMessageRead')
+  async handleBatchMessageRead(
+    @MessageBody() data: { messageIds: number[], conversationId: number },
+    @ConnectedSocket() client: Socket
+  ) {
+    const userId = this.userService.getUserIdBySocket(client.id);
+    if (!userId) return;
+    this.logger.log(`[SOCKET] [batchMessageRead] userId=${userId}, messageIds=${JSON.stringify(data.messageIds)}, conversationId=${data.conversationId}`);
+    for (const messageId of data.messageIds) {
+      await this.messageService.markAsRead(messageId, userId);
+      this.logger.log(`[SOCKET] [batchMessageRead] DB updated for userId=${userId}, messageId=${messageId}`);
+      this.server.to(data.conversationId.toString()).emit('messageRead', {
+        messageId,
+        userId,
+        readAt: new Date()
+      });
+    }
+  }
+
+  @SubscribeMessage('batchMessageDelivered')
+  async handleBatchMessageDelivered(
+    @MessageBody() data: { messageIds: number[], conversationId: number },
+    @ConnectedSocket() client: Socket
+  ) {
+    const userId = this.userService.getUserIdBySocket(client.id);
+    if (!userId) return;
+    this.logger.log(`[SOCKET] [batchMessageDelivered] userId=${userId}, messageIds=${JSON.stringify(data.messageIds)}, conversationId=${data.conversationId}`);
+    for (const messageId of data.messageIds) {
+      await this.messageService.markAsDelivered(messageId, userId);
+      this.logger.log(`[SOCKET] [batchMessageDelivered] DB updated for userId=${userId}, messageId=${messageId}`);
+      this.server.to(data.conversationId.toString()).emit('messageDelivered', {
+        messageId,
+        userId,
+        deliveredAt: new Date()
+      });
     }
   }
 

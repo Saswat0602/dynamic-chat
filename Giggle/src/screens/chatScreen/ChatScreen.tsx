@@ -160,11 +160,17 @@ class EnterpriseChatManager {
     // Single event listener with event delegation
     const eventHandlers = {
       newMessage: (message: Message) => {
-        console.log('[Chat] Received newMessage event:', message);
+        console.log('[Frontend] Received newMessage event:', message);
         this.handleNewMessage(message);
       },
-      messageDelivered: this.handleMessageDelivered.bind(this),
-      messageRead: this.handleMessageRead.bind(this),
+      messageDelivered: (data: any) => {
+        console.log('[Frontend] Received messageDelivered event:', data);
+        this.handleMessageDelivered(data);
+      },
+      messageRead: (data: any) => {
+        console.log('[Frontend] Received messageRead event:', data);
+        this.handleMessageRead(data);
+      },
       userOnline: this.handleUserOnline.bind(this),
       userOffline: this.handleUserOffline.bind(this),
       connect: this.connectionManager.handleConnect.bind(this.connectionManager),
@@ -317,6 +323,7 @@ class EnterpriseChatManager {
   // Public methods
   public emitDeliveryStatus(messageId: number): void {
     if (!this.deliveredSet.has(messageId)) {
+      console.log('[Frontend] Emitting messageDelivered for', messageId);
       this.statusProcessor.addDelivery(messageId);
       this.deliveredSet.add(messageId);
     }
@@ -324,6 +331,7 @@ class EnterpriseChatManager {
 
   public emitReadStatus(messageId: number): void {
     if (!this.readSet.has(messageId)) {
+      console.log('[Frontend] Emitting messageRead for', messageId);
       this.statusProcessor.addRead(messageId);
       this.readSet.add(messageId);
     }
@@ -403,23 +411,46 @@ class EnterpriseChatManager {
 
   public processMessageStatuses(): void {
     if (this.isDestroyed) return;
-    
+
     // Only process recent messages for performance
     const recentMessages = this.messageManager.getRecentMessages(50);
-    
+
     recentMessages.forEach(msg => {
       if (msg.senderId !== this.currentUserId) {
         const deliveredTo = msg.deliveryStatus?.deliveredTo || [];
         const readBy = msg.deliveryStatus?.readBy || [];
-        // Debug logs
-        console.log('[processMessageStatuses] msg', msg.id, 'deliveredTo:', deliveredTo, 'readBy:', readBy, 'currentUserId:', this.currentUserId);
-        if (!deliveredTo.includes(this.currentUserId)) {
-          console.log('[processMessageStatuses] Emitting messageDelivered for msg', msg.id);
+        const isDelivered = msg.deliveryStatus?.isDelivered ?? false;
+        const isRead = msg.deliveryStatus?.isRead ?? false;
+        const myStatus = msg.deliveryStatus?.myStatus;
+        // Only emit delivered if not already delivered or read
+        if (!deliveredTo.includes(this.currentUserId) && !readBy.includes(this.currentUserId)) {
+          console.log('[Frontend] Will emit delivered for', msg.id);
           this.emitDeliveryStatus(msg.id);
+          // Optimistically update local state
+          this.messageManager.updateMessage(msg.id, {
+            deliveryStatus: {
+              isDelivered: true,
+              deliveredTo: [...deliveredTo, this.currentUserId],
+              isRead,
+              readBy,
+              myStatus
+            }
+          });
         }
+        // Only emit read if not already read
         if (!readBy.includes(this.currentUserId)) {
-          console.log('[processMessageStatuses] Emitting messageRead for msg', msg.id);
+          console.log('[Frontend] Will emit read for', msg.id);
           this.emitReadStatus(msg.id);
+          // Optimistically update local state
+          this.messageManager.updateMessage(msg.id, {
+            deliveryStatus: {
+              isDelivered,
+              deliveredTo,
+              isRead: true,
+              readBy: [...readBy, this.currentUserId],
+              myStatus
+            }
+          });
         }
       }
     });
@@ -614,7 +645,6 @@ const ChatScreen: React.FC = () => {
           const updateState = (updates: Partial<ChatState>) => {
             if (isActive) {
               if (updates.messages) {
-                console.log('[ChatScreen] setChatState: messages updated', updates.messages.map(m => m.id));
               }
               setChatState(prev => ({ ...prev, ...updates }));
             }
@@ -765,7 +795,6 @@ const ChatScreen: React.FC = () => {
 
   // Render functions
   const renderMessage = useCallback(({ item }: { item: MessageWithDate }) => {
-    console.log('[ChatScreen] Rendering message:', item.id, item.content, item.createdAt);
     return (
     <>
       {item.showDateHeader && (

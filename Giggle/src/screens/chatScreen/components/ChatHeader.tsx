@@ -34,7 +34,6 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
     setIsUserDetailsVisible,
     setIsOptionsMenuVisible,
 }) => {
-    console.log(userDetails.lastSeen,"userDetails.lastSeen",userDetails.isOnline)
     const theme = useTheme();
     const styles = useMemo(() => createStyles(theme), [theme]);
 

@@ -124,7 +124,6 @@ const ChatDashboardScreen: React.FC = () => {
 
   // Memoized displayed chats
   const displayedChats = React.useMemo(() => {
-    console.log('[DASHBOARD] Current user ID:', auth.user?.id);
     const result = (searchQuery.trim().length > 0 ? searchResults : chatData.filter((chat: Chat) => {
       const matchesTab = activeTab === 'all' || chat.type === activeTab;
       return matchesTab;
@@ -132,7 +131,6 @@ const ChatDashboardScreen: React.FC = () => {
       // For personal chats, update status from chatStatuses
       if (!chat.isGroup && chat.otherUser) {
         const otherUserId = String(chat.otherUser.id);
-        console.log('[DASHBOARD] Chat:', chat.name, 'Other user ID:', otherUserId, 'Status:', chatStatuses[otherUserId]);
         const status = chatStatuses[otherUserId];
         return {
           ...chat,
@@ -146,7 +144,6 @@ const ChatDashboardScreen: React.FC = () => {
       }
       return chat;
     }));
-    console.log('[DASHBOARD] displayedChats:', result);
     return result;
   }, [searchQuery, searchResults, chatData, activeTab, chatStatuses, auth.user?.id]);
 
