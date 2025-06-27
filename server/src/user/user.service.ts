@@ -246,7 +246,7 @@ export class UserService {
       where: { id },
       data: safeUpdate,
     });
-    console.log('UserService.updateUser - updateResult:', updateResult);
+    // console.log('UserService.updateUser - updateResult:', updateResult);
     return updateResult;
   }
   async updateUserOTP(email: string) {

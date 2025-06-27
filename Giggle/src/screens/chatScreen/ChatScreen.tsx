@@ -32,6 +32,7 @@ import { formatDateForHeader, processMessagesWithDates } from './chatHelperFunct
 import { DateHeader, FloatingDateIndicator } from './components/DateComponents';
 import ChatSkeleton from '../../components/loaders/ChatSkeleton';
 import ChatBottomItem from './components/ChatBottom';
+import { useGlobalContext } from '../../context/GlobalContext';
 
 interface Message {
   id: number;
@@ -87,6 +88,7 @@ const ChatScreen = () => {
   const deliveredEmittedRef = useRef<Set<number>>(new Set());
   const readEmittedRef = useRef<Set<number>>(new Set());
   const { socket } = useSocket();
+  const { chatStatuses } = useGlobalContext();
 
   const userDetails = route.params?.user || {
     id: '',
@@ -247,31 +249,33 @@ const ChatScreen = () => {
     };
   }, [conversation?.id]);
 
-  // Listen for real-time user status changes
-  useEffect(() => {
-    if (!socket || !userDetails?.id) return;
-    const handleUserStatusChanged = (data: { userId: string | number; status: 'online' | 'offline'; timestamp: string | null }) => {
-      if (String(data.userId) === String(userDetails.id)) {
-        if (data.status === 'online') {
-          setChatUserStatus({ isOnline: true, lastSeen: null });
-        } else {
-          setChatUserStatus({ isOnline: false, lastSeen: data.timestamp });
-        }
-      }
-    };
-    socket.on('userStatusChanged', handleUserStatusChanged);
-    return () => {
-      socket.off('userStatusChanged', handleUserStatusChanged);
-    };
-  }, [userDetails?.id]);
-
   // Update chatUserStatus when userDetails changes (e.g., on navigation)
   useEffect(() => {
-    setChatUserStatus({
-      isOnline: userDetails.isOnline,
-      lastSeen: userDetails.lastSeen,
-    });
+    const next = { isOnline: userDetails.isOnline, lastSeen: userDetails.lastSeen };
+    setChatUserStatus(next);
+    console.log('[CHAT] chatUserStatus set from userDetails:', next);
   }, [userDetails.isOnline, userDetails.lastSeen]);
+
+  useEffect(() => {
+    // When chat opens, check global online status for this user
+    const currentUserId = String(auth.user?.id);
+    const otherUserId = String(userDetails.id);
+    console.log('[CHAT] Current user ID:', currentUserId, 'Other user ID:', otherUserId);
+    const status = chatStatuses?.[otherUserId];
+    if (status) {
+      setChatUserStatus({
+        isOnline: status.isOnline,
+        lastSeen: status.lastSeen,
+      });
+      console.log('[CHAT] chatUserStatus set from global chatStatuses:', status);
+    } else {
+      setChatUserStatus({
+        isOnline: userDetails.isOnline,
+        lastSeen: userDetails.lastSeen,
+      });
+      console.log('[CHAT] chatUserStatus set from userDetails:', { isOnline: userDetails.isOnline, lastSeen: userDetails.lastSeen });
+    }
+  }, [userDetails.id, chatStatuses, auth.user?.id]);
 
   const handleScrollToTop = useCallback(() => {
     console.log('User scrolled to top - trigger your function here');
@@ -439,6 +443,9 @@ const ChatScreen = () => {
     );
   }
 
+  console.log('[CHAT] Rendering ChatHeader with:', { isOnline: chatUserStatus.isOnline, lastSeen: chatUserStatus.lastSeen });
+  console.log('[CHAT] Rendering UserDetailsModal with:', { isOnline: chatUserStatus.isOnline, lastSeen: chatUserStatus.lastSeen });
+
   return (
     <SafeAreaView style={styles.container}>
       <ChatHeader
@@ -532,7 +539,11 @@ const ChatScreen = () => {
       <UserDetailsModal
         isVisible={isUserDetailsVisible}
         onClose={() => setIsUserDetailsVisible(false)}
-        user={userDetails}
+        user={{
+          ...userDetails,
+          isOnline: chatUserStatus.isOnline,
+          lastSeen: chatUserStatus.lastSeen,
+        }}
       />
     </SafeAreaView>
   );

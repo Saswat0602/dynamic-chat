@@ -79,6 +79,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @SubscribeMessage('userOnline')
   async handleUserOnline(@MessageBody() data: { userId: number }, @ConnectedSocket() client: Socket) {
     const authenticatedUserId = this.userService.getUserIdBySocket(client.id);
+    console.log(`Authenticated user ID: ${authenticatedUserId}, Data user ID: ${data.userId}`);
     if (authenticatedUserId !== data.userId) {
       client.emit('error', { message: 'Unauthorized action' });
       return;
@@ -225,6 +226,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   }
 
   private notifyUserStatusChange(userId: number, status: 'online' | 'offline', timestamp: Date | null) {
+    console.log(`[SOCKET] User status changed: userId=${userId}, status=${status}, timestamp=${timestamp}`);
     this.server.emit('userStatusChanged', { userId, status, timestamp });
   }
 

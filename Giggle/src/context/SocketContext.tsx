@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useRef, useState, ReactNod
 import io, { Socket } from 'socket.io-client';
 import { useSelector } from 'react-redux';
 import { RootState } from '../redux/store';
+import { useGlobalContext } from './GlobalContext';
 
 interface SocketContextType {
   socket: Socket | null;
@@ -20,6 +21,7 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
   const { accessToken } = useSelector((state: RootState) => state.auth);
   const [isConnected, setIsConnected] = useState(false);
   const socketRef = useRef<Socket | null>(null);
+  const { setChatStatuses } = useGlobalContext();
 
   useEffect(() => {
     if (!accessToken) {
@@ -43,12 +45,37 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
     socketRef.current = socket;
     socket.on('connect', () => setIsConnected(true));
     socket.on('disconnect', () => setIsConnected(false));
+
+    // Global online status event listeners
+    const handleOnlineUsers = (data: { users: { userId: number, lastSeen: string | null }[] }) => {
+      setChatStatuses(prev => {
+        const updated = { ...prev };
+        data.users.forEach(u => {
+          updated[String(u.userId)] = { isOnline: true, lastSeen: u.lastSeen };
+        });
+        return updated;
+      });
+    };
+    const handleUserStatusChanged = (data: { userId: string | number; status: 'online' | 'offline'; timestamp: string | null }) => {
+      setChatStatuses(prev => ({
+        ...prev,
+        [String(data.userId)]: {
+          isOnline: data.status === 'online',
+          lastSeen: data.status === 'offline' ? data.timestamp : null,
+        },
+      }));
+    };
+    socket.on('onlineUsers', handleOnlineUsers);
+    socket.on('userStatusChanged', handleUserStatusChanged);
+
     // Clean up on unmount
     return () => {
+      socket.off('onlineUsers', handleOnlineUsers);
+      socket.off('userStatusChanged', handleUserStatusChanged);
       socket.disconnect();
       setIsConnected(false);
     };
-  }, [accessToken]);
+  }, [accessToken, setChatStatuses]);
 
   return (
     <SocketContext.Provider value={{ socket: socketRef.current, isConnected }}>

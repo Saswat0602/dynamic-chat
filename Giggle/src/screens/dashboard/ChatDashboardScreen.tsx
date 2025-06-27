@@ -22,6 +22,9 @@ import { useSearchUsers } from '../../hooks/useSearchUsers';
 import ChatListSkeleton from '../../components/loaders/ChatListSkeleton';
 import { useGetUserConversationsQuery, Chat } from '../../redux/slices/conversationsApi';
 import { useSocket } from '../../context/SocketContext';
+import { useGlobalContext } from '../../context/GlobalContext';
+import { useSelector } from 'react-redux';
+import { RootState } from '../../redux/store';
 
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'chatScreen', 'contactScreen'>;
@@ -99,7 +102,8 @@ const ChatDashboardScreen: React.FC = () => {
   const { data: conversations = [], isLoading: loadingChats, error: conversationsError } = useGetUserConversationsQuery();
   const { results: searchResults, loading: isSearching, error: searchError, search: searchUsers, clear: clearSearch } = useSearchUsers();
   const { socket } = useSocket();
-  const [chatStatuses, setChatStatuses] = useState<Record<string, { isOnline: boolean; lastSeen: string | null }>>({});
+  const { chatStatuses, setChatStatuses } = useGlobalContext();
+  const auth = useSelector((state: RootState) => state.auth);
 
   const tabs: TabType[] = [
     { key: 'all', label: 'All' },
@@ -118,54 +122,18 @@ const ChatDashboardScreen: React.FC = () => {
     }
   }, [searchUsers, clearSearch]);
 
-  // Listen for userStatusChanged events globally
-  React.useEffect(() => {
-    if (!socket) return;
-    const handleUserStatusChanged = (data: { userId: string | number; status: 'online' | 'offline'; timestamp: string | null }) => {
-      setChatStatuses(prev => ({
-        ...prev,
-        [String(data.userId)]: {
-          isOnline: data.status === 'online',
-          lastSeen: data.status === 'offline' ? data.timestamp : null,
-        },
-      }));
-    };
-    socket.on('userStatusChanged', handleUserStatusChanged);
-    return () => {
-      socket.off('userStatusChanged', handleUserStatusChanged);
-    };
-  }, []);
-
-  // Listen for onlineUsers event on connect
-  React.useEffect(() => {
-    if (!socket) return;
-    const handleOnlineUsers = (data: { users: { userId: number, lastSeen: string | null }[] }) => {
-      setChatStatuses(prev => {
-        const updated = { ...prev };
-        data.users.forEach(u => {
-          updated[String(u.userId)] = { isOnline: true, lastSeen: u.lastSeen };
-        });
-        return updated;
-      });
-    };
-    socket.on('onlineUsers', handleOnlineUsers);
-    return () => {
-      socket.off('onlineUsers', handleOnlineUsers);
-    };
-  }, []);
-
   // Memoized displayed chats
   const displayedChats = React.useMemo(() => {
-    if (searchQuery.trim().length > 0) {
-      return searchResults;
-    }
-    return chatData.filter((chat: Chat) => {
+    console.log('[DASHBOARD] Current user ID:', auth.user?.id);
+    const result = (searchQuery.trim().length > 0 ? searchResults : chatData.filter((chat: Chat) => {
       const matchesTab = activeTab === 'all' || chat.type === activeTab;
       return matchesTab;
     }).map(chat => {
       // For personal chats, update status from chatStatuses
       if (!chat.isGroup && chat.otherUser) {
-        const status = chatStatuses[String(chat.otherUser.id)];
+        const otherUserId = String(chat.otherUser.id);
+        console.log('[DASHBOARD] Chat:', chat.name, 'Other user ID:', otherUserId, 'Status:', chatStatuses[otherUserId]);
+        const status = chatStatuses[otherUserId];
         return {
           ...chat,
           status: status?.isOnline ? 'online' : 'offline',
@@ -177,8 +145,10 @@ const ChatDashboardScreen: React.FC = () => {
         };
       }
       return chat;
-    });
-  }, [searchQuery, searchResults, chatData, activeTab, chatStatuses]);
+    }));
+    console.log('[DASHBOARD] displayedChats:', result);
+    return result;
+  }, [searchQuery, searchResults, chatData, activeTab, chatStatuses, auth.user?.id]);
 
   const handleChatPress = (chat: Chat) => {
     // For personal chats, pass the otherUser as the user param
