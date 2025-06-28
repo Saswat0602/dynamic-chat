@@ -47,9 +47,19 @@ export const ChatItem = React.memo(({
   const theme = useTheme();
   const styles = createStyles(theme);
   const auth = useSelector((state: RootState) => state.auth);
+  const { chatStatuses } = useGlobalContext();
 
   const lastMsg = chat.lastMessageObj;
   const lastMessageTime = lastMsg?.createdAt ? formatTime(lastMsg.createdAt) : '';
+
+  // Determine online status for personal chats
+  let isOnline = false;
+  if (!chat.isGroup && chat.otherUser) {
+    isOnline = !!chatStatuses?.[String(chat.otherUser.id)]?.isOnline;
+  } else if (chat.isGroup) {
+    // Optionally, group logic here
+    isOnline = false;
+  }
 
   let tickIcon = null;
   if (lastMsg?.sender?.id === auth.user.id) {
@@ -72,7 +82,7 @@ export const ChatItem = React.memo(({
         <View style={styles.avatarContainer}>
           <ContactAvatar
             name={chat.name}
-            isOnline={chat.status === 'online'}
+            isOnline={isOnline}
             imageUrl={chat.avatar}
           />
         </View>

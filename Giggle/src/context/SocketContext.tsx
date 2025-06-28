@@ -19,6 +19,7 @@ const SOCKET_URL = 'http://192.168.43.134:5050/chat'; // Update if needed
 
 export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
   const { accessToken } = useSelector((state: RootState) => state.auth);
+  const auth = useSelector((state: RootState) => state.auth);
   const [isConnected, setIsConnected] = useState(false);
   const [socket, setSocket] = useState<Socket | null>(null);
   const { chatStatuses, setChatStatuses } = useGlobalContext();
@@ -90,8 +91,10 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
         unread: typeof data.unread === 'number' ? data.unread : 0,
         deliveryStatus: data.deliveryStatus || {},
       }));
-      // Optionally, if you have a global message bus or chat screen manager, add the message to the chat if open
-      // Example: window.dispatchEvent(new CustomEvent('addMessageToChat', { detail: data }));
+      // Emit messageDelivered if not from current user
+      if (auth?.user?.id && data.senderId !== auth.user.id) {
+        newSocket.emit('messageDelivered', { messageId: data.id, conversationId: data.conversationId });
+      }
     });
 
     // Listen for messageRead
@@ -122,7 +125,7 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
       newSocket.disconnect();
       setIsConnected(false);
     };
-  }, [accessToken, setChatStatuses]);
+  }, [accessToken, setChatStatuses, auth?.user?.id]);
 
   return (
     <SocketContext.Provider value={{ socket, isConnected }}>
