@@ -1,10 +1,13 @@
 import React from 'react';
 import { View } from 'react-native';
 import SkeletonLoader from './SkeletonLoader';
+import { useTheme } from '../../utils/themeHelper';
 
 const CallLogSkeleton: React.FC = () => {
+  const theme = useTheme();
+  
   return (
-    <View style={{ padding: 16 }}>
+    <View style={{ padding: 16, backgroundColor: theme.background }}>
       {[...Array(8)].map((_, i) => (
         <View key={i} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 24 }}>
           <SkeletonLoader width={44} height={44} borderRadius={22} style={{ marginRight: 16 }} />

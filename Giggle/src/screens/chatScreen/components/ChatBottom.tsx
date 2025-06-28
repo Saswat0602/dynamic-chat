@@ -58,7 +58,8 @@ const ChatBottomItem: React.FC<ChatBottomItemProps> = ({
                             {
                                 backgroundColor: 'transparent',
                                 maxHeight: 100,
-                                textAlignVertical: 'top'
+                                textAlignVertical: 'top',
+                                color: theme.onSurface
                             }
                         ]}
                         placeholder="Type a message..."
@@ -67,6 +68,16 @@ const ChatBottomItem: React.FC<ChatBottomItemProps> = ({
                         onChangeText={setMessage}
                         multiline
                         maxLength={1000}
+                        theme={{
+                            colors: {
+                                primary: theme.primary,
+                                onSurface: theme.onSurface,
+                                placeholder: theme.placeholder,
+                                background: 'transparent',
+                                surface: 'transparent',
+                                onSurfaceVariant: theme.onSurfaceVariant,
+                            }
+                        }}
                     />
                     <TouchableOpacity
                         style={styles.emojiButton}

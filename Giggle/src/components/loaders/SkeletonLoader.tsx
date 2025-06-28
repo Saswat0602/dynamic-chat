@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, View, StyleSheet, ViewStyle } from 'react-native';
+import { useTheme } from '../../utils/themeHelper';
 
 interface SkeletonLoaderProps {
   width?: number;
@@ -9,6 +10,7 @@ interface SkeletonLoaderProps {
 }
 
 const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({ width = 200, height = 20, borderRadius = 8, style }) => {
+  const theme = useTheme();
   const shimmerAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -34,7 +36,16 @@ const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({ width = 200, height = 2
   });
 
   return (
-    <View style={[styles.container, { width, height, borderRadius }, style]}>
+    <View style={[
+      styles.container, 
+      { 
+        width, 
+        height, 
+        borderRadius,
+        backgroundColor: theme.skeleton 
+      }, 
+      style
+    ]}>
       <Animated.View
         style={[
           styles.shimmer,
@@ -42,6 +53,7 @@ const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({ width = 200, height = 2
             borderRadius,
             transform: [{ translateX }],
             height,
+            backgroundColor: theme.skeletonShimmer,
           },
         ]}
       />
@@ -51,7 +63,6 @@ const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({ width = 200, height = 2
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: '#e0e0e0',
     overflow: 'hidden',
     position: 'relative',
   },
@@ -61,7 +72,6 @@ const styles = StyleSheet.create({
     top: 0,
     width: 120,
     height: '100%',
-    backgroundColor: '#f5f5f5',
     opacity: 0.6,
   },
 });

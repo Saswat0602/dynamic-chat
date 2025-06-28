@@ -68,6 +68,10 @@ export const LIGHT_THEME = {
   selected: 'rgba(0, 122, 255, 0.15)',
   disabled: '#D1D1D6',
   onDisabled: '#8E8E93',
+  
+  // Skeleton colors
+  skeleton: '#E0E0E0',
+  skeletonShimmer: '#F5F5F5',
 };
 
 export const DARK_THEME = {
@@ -139,6 +143,10 @@ export const DARK_THEME = {
   selected: 'rgba(100, 181, 246, 0.2)',
   disabled: '#404040',
   onDisabled: '#A0A0A0',
+  
+  // Skeleton colors
+  skeleton: '#404040',
+  skeletonShimmer: '#2D2D2D',
 };
 
 export const useTheme = () => {
