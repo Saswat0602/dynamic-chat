@@ -146,13 +146,15 @@ export const createStyles = (theme: any) => StyleSheet.create({
   },
   chatItem: {
     flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 16,
+    alignItems: 'flex-start',
+    paddingVertical: 12,
     paddingHorizontal: 20,
+    minHeight: 72,
   },
   avatarContainer: {
     position: 'relative',
     marginRight: 16,
+    marginTop: 2,
   },
   avatar: {
     width: 56,
@@ -181,11 +183,13 @@ export const createStyles = (theme: any) => StyleSheet.create({
   },
   chatInfo: {
     flex: 1,
+    justifyContent: 'center',
+    paddingVertical: 4,
   },
   chatHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     marginBottom: 4,
   },
   chatName: {
@@ -195,14 +199,42 @@ export const createStyles = (theme: any) => StyleSheet.create({
     flex: 1,
     marginRight: 8,
   },
+  chatContentRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  chatLeftColumn: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  chatRightColumn: {
+    width: '20%',
+    minWidth: 60,
+    alignItems: 'flex-end',
+    justifyContent: 'flex-start',
+    paddingLeft: 8,
+  },
+  chatHeaderRight: {
+    flexDirection: 'column',
+    alignItems: 'flex-end',
+    justifyContent: 'flex-start',
+  },
   chatTime: {
     fontSize: 12,
     color: theme.onSurfaceVariant,
+    marginBottom: 4,
+  },
+  lastMessageContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
   },
   lastMessage: {
     fontSize: 14,
     color: theme.onSurfaceVariant,
     lineHeight: 18,
+    flex: 1,
   },
   unreadMessage: {
     color: theme.onSurface,
@@ -210,13 +242,13 @@ export const createStyles = (theme: any) => StyleSheet.create({
   },
   unreadBadge: {
     backgroundColor: theme.primary,
-    minWidth: 24,
-    height: 24,
-    borderRadius: 12,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 8,
-    marginLeft: 12,
+    paddingHorizontal: 6,
+    marginTop: 2,
   },
   unreadText: {
     fontSize: 12,

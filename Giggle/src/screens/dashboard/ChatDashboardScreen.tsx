@@ -25,6 +25,7 @@ import { useSocket } from '../../context/SocketContext';
 import { useGlobalContext } from '../../context/GlobalContext';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../redux/store';
+import { formatTime } from '../../utils/helperUtils';
 
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'chatScreen', 'contactScreen'>;
@@ -34,7 +35,7 @@ interface TabType {
   label: string;
 }
 
-const ChatItem = React.memo(({
+export const ChatItem = React.memo(({
   chat,
   onPress,
   isLastItem
@@ -47,25 +48,17 @@ const ChatItem = React.memo(({
   const styles = createStyles(theme);
   const auth = useSelector((state: RootState) => state.auth);
 
-  // Tick icon logic for last message
-  let tickIcon = null;
   const lastMsg = chat.lastMessageObj;
-  if (lastMsg && lastMsg.sender && lastMsg.sender.id === auth.user.id) {
-    if (lastMsg.deliveryStatus?.isRead && lastMsg.deliveryStatus.readBy && lastMsg.deliveryStatus.readBy.length > 0) {
-      // Two blue ticks for read
-      tickIcon = (
-        <Text style={{ color: '#2196F3', fontSize: 12, marginLeft: 4, opacity: 0.9 }}>✓✓</Text>
-      );
-    } else if (lastMsg.deliveryStatus?.isDelivered && lastMsg.deliveryStatus.deliveredTo && lastMsg.deliveryStatus.deliveredTo.length > 0) {
-      // Two gray ticks for delivered
-      tickIcon = (
-        <Text style={{ color: '#888', fontSize: 12, marginLeft: 4, opacity: 0.8 }}>✓✓</Text>
-      );
+  const lastMessageTime = lastMsg?.createdAt ? formatTime(lastMsg.createdAt) : '';
+
+  let tickIcon = null;
+  if (lastMsg?.sender?.id === auth.user.id) {
+    if (lastMsg.deliveryStatus?.isRead && lastMsg.deliveryStatus.readBy?.length) {
+      tickIcon = <Text style={{ color: '#2196F3', fontSize: 12, marginRight: 4, opacity: 0.9 }}>✓✓</Text>;
+    } else if (lastMsg.deliveryStatus?.isDelivered && lastMsg.deliveryStatus.deliveredTo?.length) {
+      tickIcon = <Text style={{ color: '#888', fontSize: 12, marginRight: 4, opacity: 0.8 }}>✓✓</Text>;
     } else {
-      // One tick for sent
-      tickIcon = (
-        <Text style={{ color: theme.onPrimary, fontSize: 12, marginLeft: 4, opacity: 0.8 }}>✓</Text>
-      );
+      tickIcon = <Text style={{ color: theme.onPrimary, fontSize: 12, marginRight: 4, opacity: 0.8 }}>✓</Text>;
     }
   }
 
@@ -84,34 +77,41 @@ const ChatItem = React.memo(({
           />
         </View>
 
-        <View style={styles.chatInfo}>
-          <View style={styles.chatHeader}>
+        {/* Main content: left (name/message) and right (time/badge) */}
+        <View style={styles.chatContentRow}>
+          {/* Left: name and message */}
+          <View style={styles.chatLeftColumn}>
             <Text style={styles.chatName} numberOfLines={1}>
               {chat.name}
             </Text>
-            <Text style={styles.chatTime}>{chat.time}</Text>
+            <View style={styles.lastMessageContainer}>
+              {tickIcon}
+              <Text
+                style={[
+                  styles.lastMessage,
+                  chat.unread > 0 && styles.unreadMessage
+                ]}
+                numberOfLines={1}
+              >
+                {chat.lastMessage}
+              </Text>
+            </View>
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Text
-              style={[
-                styles.lastMessage,
-                chat.unread > 0 && styles.unreadMessage
-              ]}
-              numberOfLines={1}
-            >
-              {chat.lastMessage}
-            </Text>
-            {tickIcon}
+
+          {/* Right: time and unread badge */}
+          <View style={styles.chatRightColumn}>
+            {lastMessageTime !== '' && (
+              <Text style={styles.chatTime}>{lastMessageTime}</Text>
+            )}
+            {chat.unread > 0 && (
+              <View style={styles.unreadBadge}>
+                <Text style={styles.unreadText}>
+                  {chat.unread > 99 ? '99+' : chat.unread.toString()}
+                </Text>
+              </View>
+            )}
           </View>
         </View>
-
-        {chat.unread > 0 && (
-          <View style={styles.unreadBadge}>
-            <Text style={styles.unreadText}>
-              {chat.unread > 99 ? '99+' : chat.unread.toString()}
-            </Text>
-          </View>
-        )}
       </TouchableOpacity>
 
       {!isLastItem && <View style={styles.divider} />}
