@@ -36,83 +36,17 @@ import { useSocket } from '../../context/SocketContext';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../redux/store';
 import MessageItem from './components/MessageItem';
-import { createThrottle, formatDateForHeader, processMessagesWithDates } from './chatHelperFunction';
+import { createOptimizedScrollHandler, PERFORMANCE_CONFIG, processMessagesWithDates, VISIBLE_CONTENT_CONFIG } from './chatHelperFunction';
 import { DateHeader, FloatingDateIndicator } from './components/DateComponents';
 import ChatSkeleton from '../../components/loaders/ChatSkeleton';
 import ChatBottomItem from './components/ChatBottom';
 import { useGlobalContext } from '../../context/GlobalContext';
 import { useChatManager } from '../../hooks/useChatManager';
 import useChatUserStatus from '../../hooks/useChatUserStatus';
-import { ChatState, MessageWithDate, UIState, UserDetails } from '../../types/chatScreenTypes';
-
-// Performance constants
-const PERFORMANCE_CONFIG = {
-  THROTTLE_SCROLL_MS: 16, // 60fps
-  FLOATING_DATE_HIDE_DELAY: 2000,
-  MESSAGE_LOAD_THRESHOLD: 0.1,
-  ESTIMATED_MESSAGE_HEIGHT: 85,
-  STATUS_PROCESS_INTERVAL: 2000, // Reduced frequency
-  SCROLL_DEBOUNCE_MS: 100,
-  MAX_VISIBLE_MESSAGES: 100, // Virtual scrolling optimization
-} as const;
-
-const VISIBLE_CONTENT_CONFIG = {
-  minIndexForVisible: 0,
-  autoscrollToTopThreshold: 10,
-} as const;
+import { MessageWithDate, UserDetails } from '../../types/chatScreenTypes';
 
 type ChatScreenNavigationProp = NativeStackNavigationProp<RootStackParamList, 'chatScreen'>;
 type ChatScreenRouteProp = RouteProp<RootStackParamList, 'chatScreen'>;
-
-// Optimized scroll handler with better performance
-const createOptimizedScrollHandler = (
-  processedMessages: MessageWithDate[],
-  currentVisibleDate: string,
-  onDateChange: (dateText: string) => void,
-  onShowFloatingDate: (show: boolean) => void
-) => {
-  let lastProcessedIndex = -1;
-  let hideTimeout: NodeJS.Timeout | null = null;
-
-  return createThrottle((info: any) => {
-    const { contentOffset, layoutMeasurement, contentSize } = info.nativeEvent;
-    const scrollY = contentOffset.y;
-
-    // Only process if we have messages and significant scroll
-    if (scrollY < 50 || processedMessages.length === 0) {
-      onShowFloatingDate(false);
-      return;
-    }
-
-    // Calculate visible index more efficiently
-    const viewHeight = layoutMeasurement.height;
-    const contentHeight = contentSize.height;
-    const scrollRatio = Math.min(scrollY / Math.max(contentHeight - viewHeight, 1), 1);
-    const visibleIndex = Math.floor(scrollRatio * processedMessages.length);
-    const safeIndex = Math.min(Math.max(visibleIndex, 0), processedMessages.length - 1);
-
-    // Skip if same index to reduce processing
-    if (safeIndex === lastProcessedIndex) return;
-    lastProcessedIndex = safeIndex;
-
-    const visibleMessage = processedMessages[safeIndex];
-    if (visibleMessage?.createdAt) {
-      const messageDate = new Date(visibleMessage.createdAt);
-      const dateText = formatDateForHeader(messageDate);
-
-      if (dateText !== currentVisibleDate) {
-        onDateChange(dateText);
-        onShowFloatingDate(true);
-
-        // Clear previous timeout
-        if (hideTimeout) clearTimeout(hideTimeout);
-        
-        // Set new timeout
-        hideTimeout = setTimeout(() => onShowFloatingDate(false), PERFORMANCE_CONFIG.FLOATING_DATE_HIDE_DELAY);
-      }
-    }
-  }, PERFORMANCE_CONFIG.THROTTLE_SCROLL_MS);
-};
 
 const ChatScreen: React.FC = () => {
   const theme = useTheme();
@@ -428,7 +362,6 @@ const ChatScreen: React.FC = () => {
     return item.showDateHeader ? 'dateHeader' : 'message';
   }, []);
 
-  // Loading state
   if (state.initialLoading) {
     return (
       <SafeAreaView style={styles.container}>
@@ -437,7 +370,6 @@ const ChatScreen: React.FC = () => {
     );
   }
 
-  // Error state
   if (state.error) {
     return (
       <SafeAreaView style={[styles.container, styles.errorContainer]}>
