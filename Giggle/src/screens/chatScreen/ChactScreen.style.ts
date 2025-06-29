@@ -239,4 +239,38 @@ export const createStyles = (theme: any) => StyleSheet.create({
         fontSize: 12,
         fontWeight: '600',
     },
+    // Loading component styles
+    loadingContainer: {
+        alignItems: 'center',
+        paddingVertical: 16,
+        backgroundColor: theme.background,
+    },
+    loadingText: {
+        color: theme.onSurfaceVariant,
+        fontSize: 12,
+        marginTop: 8,
+    },
+    // Error state styles
+    errorContainer: {
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    errorText: {
+        color: theme.error,
+        marginBottom: 20,
+    },
+    retryButton: {
+        color: theme.primary,
+        fontSize: 16,
+    },
+    // Messages container background
+    messagesBackground: {
+        backgroundColor: theme.background,
+        flex: 1,
+    },
+    // Animated container with keyboard adjustment
+    animatedContainer: {
+        opacity: 1,
+        transform: [{ translateY: 0 }],
+    },
 })

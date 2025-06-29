@@ -1,5 +1,34 @@
 import { Message, MessageWithDate } from "../../types/chatScreenTypes";
 
+export const createThrottle = <T extends (...args: any[]) => any>(
+    func: T,
+    limit: number
+): T & { cancel: () => void } => {
+    let inThrottle = false;
+    let lastResult: ReturnType<T>;
+    let timeoutId: NodeJS.Timeout;
+
+    const throttled = ((...args: Parameters<T>): ReturnType<T> => {
+        if (!inThrottle) {
+            lastResult = func(...args);
+            inThrottle = true;
+            timeoutId = setTimeout(() => {
+                inThrottle = false;
+            }, limit);
+        }
+        return lastResult;
+    }) as T & { cancel: () => void };
+
+    throttled.cancel = () => {
+        if (timeoutId) clearTimeout(timeoutId);
+        inThrottle = false;
+    };
+
+    return throttled;
+};
+
+
+
 export const formatLastSeen = (lastSeen: string) => {
     if (!lastSeen) return '';
 
