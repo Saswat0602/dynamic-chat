@@ -45,20 +45,74 @@ import { useChatManager } from '../../hooks/useChatManager';
 import useChatUserStatus from '../../hooks/useChatUserStatus';
 import { ChatState, MessageWithDate, UIState, UserDetails } from '../../types/chatScreenTypes';
 
-// Performance optimizations
-const THROTTLE_SCROLL_MS = 16; // 60fps
-const FLOATING_DATE_HIDE_DELAY = 2000;
-const MESSAGE_LOAD_THRESHOLD = 0.1;
-const ESTIMATED_MESSAGE_HEIGHT = 85;
-const VISIBLE_CONTENT_POSITION_CONFIG = {
+// Performance constants
+const PERFORMANCE_CONFIG = {
+  THROTTLE_SCROLL_MS: 16, // 60fps
+  FLOATING_DATE_HIDE_DELAY: 2000,
+  MESSAGE_LOAD_THRESHOLD: 0.1,
+  ESTIMATED_MESSAGE_HEIGHT: 85,
+  STATUS_PROCESS_INTERVAL: 2000, // Reduced frequency
+  SCROLL_DEBOUNCE_MS: 100,
+  MAX_VISIBLE_MESSAGES: 100, // Virtual scrolling optimization
+} as const;
+
+const VISIBLE_CONTENT_CONFIG = {
   minIndexForVisible: 0,
   autoscrollToTopThreshold: 10,
-};
-
-
+} as const;
 
 type ChatScreenNavigationProp = NativeStackNavigationProp<RootStackParamList, 'chatScreen'>;
 type ChatScreenRouteProp = RouteProp<RootStackParamList, 'chatScreen'>;
+
+// Optimized scroll handler with better performance
+const createOptimizedScrollHandler = (
+  processedMessages: MessageWithDate[],
+  currentVisibleDate: string,
+  onDateChange: (dateText: string) => void,
+  onShowFloatingDate: (show: boolean) => void
+) => {
+  let lastProcessedIndex = -1;
+  let hideTimeout: NodeJS.Timeout | null = null;
+
+  return createThrottle((info: any) => {
+    const { contentOffset, layoutMeasurement, contentSize } = info.nativeEvent;
+    const scrollY = contentOffset.y;
+
+    // Only process if we have messages and significant scroll
+    if (scrollY < 50 || processedMessages.length === 0) {
+      onShowFloatingDate(false);
+      return;
+    }
+
+    // Calculate visible index more efficiently
+    const viewHeight = layoutMeasurement.height;
+    const contentHeight = contentSize.height;
+    const scrollRatio = Math.min(scrollY / Math.max(contentHeight - viewHeight, 1), 1);
+    const visibleIndex = Math.floor(scrollRatio * processedMessages.length);
+    const safeIndex = Math.min(Math.max(visibleIndex, 0), processedMessages.length - 1);
+
+    // Skip if same index to reduce processing
+    if (safeIndex === lastProcessedIndex) return;
+    lastProcessedIndex = safeIndex;
+
+    const visibleMessage = processedMessages[safeIndex];
+    if (visibleMessage?.createdAt) {
+      const messageDate = new Date(visibleMessage.createdAt);
+      const dateText = formatDateForHeader(messageDate);
+
+      if (dateText !== currentVisibleDate) {
+        onDateChange(dateText);
+        onShowFloatingDate(true);
+
+        // Clear previous timeout
+        if (hideTimeout) clearTimeout(hideTimeout);
+        
+        // Set new timeout
+        hideTimeout = setTimeout(() => onShowFloatingDate(false), PERFORMANCE_CONFIG.FLOATING_DATE_HIDE_DELAY);
+      }
+    }
+  }, PERFORMANCE_CONFIG.THROTTLE_SCROLL_MS);
+};
 
 const ChatScreen: React.FC = () => {
   const theme = useTheme();
@@ -69,16 +123,18 @@ const ChatScreen: React.FC = () => {
   const { chatStatuses } = useGlobalContext();
   const { socket, isConnected } = useSocket();
 
-  // Stable refs
-  const flatListRef = useRef<any>(null);
-  const fadeAnim = useRef(new Animated.Value(1)).current;
-  const slideAnim = useRef(new Animated.Value(0)).current;
-  const floatingDateTimer = useRef<NodeJS.Timeout | null>(null);
-  const scrollPositionRef = useRef(0);
-  const isActiveRef = useRef(true);
-  const throttledScrollHandler = useRef<any>(null);
+  // Consolidated refs for better performance
+  const refs = useRef({
+    flatList: null as any,
+    fadeAnim: new Animated.Value(1),
+    slideAnim: new Animated.Value(0),
+    scrollPosition: 0,
+    isActive: true,
+    statusProcessInterval: null as NodeJS.Timeout | null,
+    scrollHandler: null as any,
+  });
 
-  // User details - memoized and stable
+  // Memoized user details - single source of truth
   const userDetails: UserDetails = useMemo(() => ({
     id: route.params?.user?.id || '',
     name: route.params?.user?.name || 'Unknown User',
@@ -90,63 +146,75 @@ const ChatScreen: React.FC = () => {
     about: route.params?.user?.about || '',
   }), [route.params?.user]);
 
-  // Optimized state structure
-  const [chatState, setChatState] = useState<ChatState>(() => ({
-    conversation: null,
-    messages: [],
+  // Optimized state structure - single state object
+  const [state, setState] = useState(() => ({
+    // Chat state
+    conversation: null as any,
+    messages: [] as any[],
     hasMore: true,
-    nextCursor: undefined,
+    nextCursor: undefined as any,
     loadingMore: false,
     initialLoading: true,
-    showFloatingDate: false,
-    floatingDateText: '',
-    currentVisibleDate: '',
-    error: null,
-  }));
-
-  const [uiState, setUIState] = useState<UIState>(() => ({
+    error: null as string | null,
+    
+    // UI state
     message: '',
+    keyboardHeight: 0,
     modals: {
       emoji: false,
       options: false,
       menu: false,
       userDetails: false,
     },
+    
+    // Floating date state
+    showFloatingDate: false,
+    floatingDateText: '',
+    currentVisibleDate: '',
   }));
-
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
 
   // User status hook
   const chatUserStatus = useChatUserStatus(userDetails, chatStatuses);
 
-  // Initialize chat manager only after conversation is ready
+  // Optimized state updater
+  const updateState = useCallback((updates: Partial<typeof state>) => {
+    setState(prev => ({ ...prev, ...updates }));
+  }, []);
+
+  // Chat manager with optimized callbacks
   const chatManager = useChatManager({
     socket,
-    conversationId: chatState.conversation?.id || 0,
+    conversationId: state.conversation?.id || 0,
     currentUserId: auth?.user?.id || 0,
-    onStateUpdate: useCallback((updates: Partial<ChatState>) => {
-      if (!isActiveRef.current) return;
-
+    onStateUpdate: useCallback((updates: any) => {
+      if (!refs.current.isActive) return;
+      
       startTransition(() => {
-        setChatState(prev => ({ ...prev, ...updates }));
+        updateState(updates);
       });
-    }, [])
+    }, [updateState])
   });
 
-  // Processed messages with proper memoization
+  // Memoized processed messages with virtual scrolling optimization
   const processedMessages = useMemo(() => {
-    if (!chatState.messages.length) return [];
+    if (!state.messages.length) return [];
 
-    const sorted = [...chatState.messages].sort((a, b) =>
+    const sorted = [...state.messages].sort((a, b) =>
       new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
-    return processMessagesWithDates(sorted);
-  }, [chatState.messages]);
+    
+    // Apply virtual scrolling for large message lists
+    const messages = sorted.length > PERFORMANCE_CONFIG.MAX_VISIBLE_MESSAGES 
+      ? sorted.slice(0, PERFORMANCE_CONFIG.MAX_VISIBLE_MESSAGES)
+      : sorted;
+      
+    return processMessagesWithDates(messages);
+  }, [state.messages]);
 
-  // Chat initialization effect
+  // Single initialization effect
   useEffect(() => {
     const initializeChat = async () => {
-      if (!userDetails.id || !isActiveRef.current) return;
+      if (!userDetails.id || !refs.current.isActive) return;
 
       try {
         const targetUserId = typeof userDetails.id === 'string'
@@ -159,238 +227,209 @@ const ChatScreen: React.FC = () => {
 
         const conversation = await conversationApi.createOrGetPersonalConversation(targetUserId);
 
-        if (isActiveRef.current) {
-          setChatState(prev => ({
-            ...prev,
+        if (refs.current.isActive) {
+          updateState({
             conversation,
             initialLoading: false
-          }));
+          });
         }
       } catch (error) {
         console.error('[ChatScreen] Initialization failed:', error);
-        if (isActiveRef.current) {
-          setChatState(prev => ({
-            ...prev,
+        if (refs.current.isActive) {
+          updateState({
             initialLoading: false,
             error: 'Failed to initialize chat. Please try again.'
-          }));
+          });
         }
       }
     };
 
     initializeChat();
-  }, [userDetails.id]);
+  }, [userDetails.id, updateState]);
 
-
-  // Process message statuses when screen is focused
-  useFocusEffect(
-    useCallback(() => {
-      if (!chatManager || !chatState.conversation?.id) return;
-
-      const processStatuses = () => {
-        InteractionManager.runAfterInteractions(() => {
-          chatManager.processMessageStatuses();
-        });
-      };
-
-      // Process immediately and set up interval
-      processStatuses();
-      const intervalId = setInterval(processStatuses, 1000);
-
-      return () => {
-        clearInterval(intervalId);
-      };
-    }, [chatManager, chatState.conversation?.id])
-  );
-
-  // App state handling
+  // Optimized scroll handler creation
   useEffect(() => {
-    const handleAppStateChange = (nextAppState: string) => {
-      if (nextAppState === 'active' && chatManager && chatState.conversation?.id) {
-        // Refresh message statuses when app becomes active
-        InteractionManager.runAfterInteractions(() => {
-          chatManager.processMessageStatuses();
-        });
-      }
-    };
-
-    const subscription = AppState.addEventListener('change', handleAppStateChange);
-
-    return () => subscription?.remove();
-  }, [chatManager, chatState.conversation?.id]);
-
-  // Load more messages with proper error handling
-  const loadMoreMessages = useCallback(async () => {
-    if (!chatManager || !chatState.hasMore || chatState.loadingMore || chatState.initialLoading) {
-      return;
-    }
-
-    setChatState(prev => ({ ...prev, loadingMore: true }));
-
-    try {
-      const result = await chatManager.loadMoreMessages();
-
-      if (!result.success && isActiveRef.current) {
-        setChatState(prev => ({
-          ...prev,
-          loadingMore: false,
-          error: result.error || 'Failed to load messages'
-        }));
-      }
-    } catch (error) {
-      console.error('[ChatScreen] Load more failed:', error);
-      if (isActiveRef.current) {
-        setChatState(prev => ({
-          ...prev,
-          loadingMore: false,
-          error: 'Failed to load messages'
-        }));
-      }
-    }
-  }, [chatManager, chatState.hasMore, chatState.loadingMore, chatState.initialLoading]);
-
-  // Send message with optimistic updates
-  const sendMessage = useCallback(async () => {
-    const messageText = uiState.message.trim();
-    if (!messageText || !chatManager || !isConnected) {
-      if (!isConnected) {
-        Alert.alert('Connection Error', 'Please check your internet connection and try again.');
-      }
-      return;
-    }
-
-    // Clear input immediately for better UX
-    setUIState(prev => ({ ...prev, message: '' }));
-
-    try {
-      const success = await chatManager.sendMessage(messageText);
-
-      if (!success) {
-        // Restore message on failure
-        setUIState(prev => ({ ...prev, message: messageText }));
-        Alert.alert('Send Failed', 'Failed to send message. Please try again.');
-      }
-    } catch (error) {
-      console.error('[ChatScreen] Send message error:', error);
-      setUIState(prev => ({ ...prev, message: messageText }));
-      Alert.alert('Send Failed', 'Failed to send message. Please try again.');
-    }
-  }, [uiState.message, chatManager, isConnected]);
-
-  // Optimized scroll handler
-  useEffect(() => {
-    throttledScrollHandler.current = createThrottle((info: any) => {
-      if (!isActiveRef.current) return;
-
-      const { contentOffset, layoutMeasurement, contentSize } = info.nativeEvent;
-      const scrollY = contentOffset.y;
-      scrollPositionRef.current = scrollY;
-
-      if (scrollY > 50 && processedMessages.length > 0) {
-        const viewHeight = layoutMeasurement.height;
-        const contentHeight = contentSize.height;
-        const scrollRatio = scrollY / Math.max(contentHeight - viewHeight, 1);
-        const visibleIndex = Math.floor(scrollRatio * processedMessages.length);
-        const safeIndex = Math.min(Math.max(visibleIndex, 0), processedMessages.length - 1);
-        const visibleMessage = processedMessages[safeIndex];
-
-        if (visibleMessage && visibleMessage.createdAt) {
-          const messageDate = new Date(visibleMessage.createdAt);
-          const dateText = formatDateForHeader(messageDate);
-
-          if (dateText !== chatState.currentVisibleDate) {
-            setChatState(prev => ({
-              ...prev,
-              currentVisibleDate: dateText,
-              floatingDateText: dateText,
-              showFloatingDate: true
-            }));
-
-            // Clear previous timer
-            if (floatingDateTimer.current) {
-              clearTimeout(floatingDateTimer.current);
-            }
-
-            // Set new timer
-            floatingDateTimer.current = setTimeout(() => {
-              if (isActiveRef.current) {
-                setChatState(prev => ({ ...prev, showFloatingDate: false }));
-              }
-            }, FLOATING_DATE_HIDE_DELAY);
-          }
-        }
-      } else {
-        setChatState(prev => ({ ...prev, showFloatingDate: false }));
-      }
-    }, THROTTLE_SCROLL_MS);
+    refs.current.scrollHandler = createOptimizedScrollHandler(
+      processedMessages,
+      state.currentVisibleDate,
+      (dateText: string) => updateState({ 
+        currentVisibleDate: dateText, 
+        floatingDateText: dateText 
+      }),
+      (show: boolean) => updateState({ showFloatingDate: show })
+    );
 
     return () => {
-      throttledScrollHandler.current?.cancel();
+      refs.current.scrollHandler?.cancel();
     };
-  }, [processedMessages, chatState.currentVisibleDate]);
+  }, [processedMessages, state.currentVisibleDate, updateState]);
 
-  const handleScroll = useCallback((info: any) => {
-    throttledScrollHandler.current?.(info);
-  }, []);
+  // Consolidated focus effect for better performance
+  useFocusEffect(
+    useCallback(() => {
+      refs.current.isActive = true;
+
+      if (!chatManager || !state.conversation?.id) return;
+
+      // Process message statuses with reduced frequency
+      const processStatuses = () => {
+        if (refs.current.isActive) {
+          InteractionManager.runAfterInteractions(() => {
+            chatManager.processMessageStatuses();
+          });
+        }
+      };
+
+      // Process immediately
+      processStatuses();
+      
+      // Set up interval with reduced frequency
+      refs.current.statusProcessInterval = setInterval(
+        processStatuses, 
+        PERFORMANCE_CONFIG.STATUS_PROCESS_INTERVAL
+      );
+
+      // App state handler
+      const handleAppStateChange = (nextAppState: string) => {
+        if (nextAppState === 'active' && refs.current.isActive) {
+          processStatuses();
+        }
+      };
+
+      const subscription = AppState.addEventListener('change', handleAppStateChange);
+
+      return () => {
+        refs.current.isActive = false;
+        if (refs.current.statusProcessInterval) {
+          clearInterval(refs.current.statusProcessInterval);
+          refs.current.statusProcessInterval = null;
+        }
+        subscription?.remove();
+      };
+    }, [chatManager, state.conversation?.id])
+  );
+
+  // Optimized message operations
+  const messageOperations = useMemo(() => ({
+    loadMore: async () => {
+      if (!chatManager || !state.hasMore || state.loadingMore || state.initialLoading) {
+        return;
+      }
+
+      updateState({ loadingMore: true });
+
+      try {
+        const result = await chatManager.loadMoreMessages();
+        if (!result.success && refs.current.isActive) {
+          updateState({
+            loadingMore: false,
+            error: result.error || 'Failed to load messages'
+          });
+        }
+      } catch (error) {
+        console.error('[ChatScreen] Load more failed:', error);
+        if (refs.current.isActive) {
+          updateState({
+            loadingMore: false,
+            error: 'Failed to load messages'
+          });
+        }
+      }
+    },
+
+    send: async () => {
+      const messageText = state.message.trim();
+      if (!messageText || !chatManager || !isConnected) {
+        if (!isConnected) {
+          Alert.alert('Connection Error', 'Please check your internet connection and try again.');
+        }
+        return;
+      }
+
+      // Clear input immediately for better UX
+      updateState({ message: '' });
+
+      try {
+        const success = await chatManager.sendMessage(messageText);
+        if (!success) {
+          updateState({ message: messageText });
+          Alert.alert('Send Failed', 'Failed to send message. Please try again.');
+        }
+      } catch (error) {
+        console.error('[ChatScreen] Send message error:', error);
+        updateState({ message: messageText });
+        Alert.alert('Send Failed', 'Failed to send message. Please try again.');
+      }
+    }
+  }), [chatManager, state.hasMore, state.loadingMore, state.initialLoading, state.message, isConnected, updateState]);
+
+  // Optimized event handlers
+  const eventHandlers = useMemo(() => ({
+    scroll: (info: any) => {
+      refs.current.scrollPosition = info.nativeEvent.contentOffset.y;
+      refs.current.scrollHandler?.(info);
+    },
+
+    updateModal: (modal: keyof typeof state.modals, visible: boolean) => {
+      updateState({
+        modals: { ...state.modals, [modal]: visible }
+      });
+    },
+
+    emojiSelected: (emoji: string) => {
+      updateState({ message: state.message + emoji });
+    },
+
+    viewContact: () => {
+      updateState({
+        modals: { 
+          ...state.modals, 
+          menu: false, 
+          userDetails: true 
+        }
+      });
+    },
+
+    messageChange: (message: string) => {
+      updateState({ message });
+    }
+  }), [state.modals, state.message, updateState]);
 
   // Memoized render functions
-  const renderMessage = useCallback(({ item }: { item: MessageWithDate }) => {
-    return (
+  const renderFunctions = useMemo(() => ({
+    message: ({ item }: { item: MessageWithDate }) => (
       <>
         {item.showDateHeader && (
           <DateHeader text={item.dateHeaderText!} theme={theme} />
         )}
         <MessageItem item={item} />
       </>
-    );
-  }, [theme]);
+    ),
 
-  const keyExtractor = useCallback((item: MessageWithDate, index: number) => {
-    if (item.showDateHeader) {
-      return `date-header-${item.dateHeaderText}-${index}`;
+    listHeader: () => {
+      if (!state.loadingMore) return null;
+      return (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="small" color={theme.primary} />
+          <Text style={styles.loadingText}>Loading...</Text>
+        </View>
+      );
     }
-    return `message-${item.id}-${item.createdAt}`;
+  }), [theme, styles, state.loadingMore]);
+
+  // Optimized key extractor
+  const keyExtractor = useCallback((item: MessageWithDate, index: number) => {
+    return item.showDateHeader 
+      ? `date-header-${item.dateHeaderText}-${index}`
+      : `message-${item.id}-${item.createdAt}`;
   }, []);
 
   const getItemType = useCallback((item: MessageWithDate) => {
     return item.showDateHeader ? 'dateHeader' : 'message';
   }, []);
 
-  const renderListHeaderComponent = useCallback(() => {
-    if (!chatState.loadingMore) return null;
-
-    return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="small" color={theme.primary} />
-        <Text style={styles.loadingText}>
-          Loading...
-        </Text>
-      </View>
-    );
-  }, [chatState.loadingMore, theme, styles]);
-
-  // Modal handlers
-  const updateModal = useCallback((modal: keyof UIState['modals'], visible: boolean) => {
-    setUIState(prev => ({
-      ...prev,
-      modals: { ...prev.modals, [modal]: visible }
-    }));
-  }, []);
-
-  const handleEmojiSelected = useCallback((emoji: string) => {
-    setUIState(prev => ({ ...prev, message: prev.message + emoji }));
-  }, []);
-
-  const handleViewContact = useCallback(() => {
-    setUIState(prev => ({
-      ...prev,
-      modals: { ...prev.modals, menu: false, userDetails: true }
-    }));
-  }, []);
-
-
   // Loading state
-  if (chatState.initialLoading) {
+  if (state.initialLoading) {
     return (
       <SafeAreaView style={styles.container}>
         <ChatSkeleton />
@@ -399,12 +438,12 @@ const ChatScreen: React.FC = () => {
   }
 
   // Error state
-  if (chatState.error) {
+  if (state.error) {
     return (
       <SafeAreaView style={[styles.container, styles.errorContainer]}>
-        <Text style={styles.errorText}>{chatState.error}</Text>
+        <Text style={styles.errorText}>{state.error}</Text>
         <Text
-          onPress={() => setChatState(prev => ({ ...prev, error: null, initialLoading: true }))}
+          onPress={() => updateState({ error: null, initialLoading: true })}
           style={styles.retryButton}
         >
           Retry
@@ -412,7 +451,6 @@ const ChatScreen: React.FC = () => {
       </SafeAreaView>
     );
   }
-
 
   return (
     <SafeAreaView style={styles.container}>
@@ -423,10 +461,10 @@ const ChatScreen: React.FC = () => {
           isOnline: chatUserStatus.isOnline,
           lastSeen: chatUserStatus.lastSeen,
         }}
-        fadeAnim={fadeAnim}
-        slideAnim={slideAnim}
-        setIsUserDetailsVisible={(visible) => updateModal('userDetails', visible)}
-        setIsOptionsMenuVisible={(visible) => updateModal('menu', visible)}
+        fadeAnim={refs.current.fadeAnim}
+        slideAnim={refs.current.slideAnim}
+        setIsUserDetailsVisible={(visible) => eventHandlers.updateModal('userDetails', visible)}
+        setIsOptionsMenuVisible={(visible) => eventHandlers.updateModal('menu', visible)}
       />
 
       <Animated.View
@@ -434,35 +472,35 @@ const ChatScreen: React.FC = () => {
           styles.messagesContainer,
           styles.animatedContainer,
           {
-            opacity: fadeAnim,
-            transform: [{ translateY: slideAnim }],
-            marginBottom: keyboardHeight > 0 ? keyboardHeight : 0
+            opacity: refs.current.fadeAnim,
+            transform: [{ translateY: refs.current.slideAnim }],
+            marginBottom: state.keyboardHeight > 0 ? state.keyboardHeight : 0
           }
         ]}
       >
         <View style={styles.messagesBackground}>
           <FloatingDateIndicator
-            visible={chatState.showFloatingDate}
-            text={chatState.floatingDateText}
+            visible={state.showFloatingDate}
+            text={state.floatingDateText}
             theme={theme}
           />
 
           <FlashList
-            ref={flatListRef}
+            ref={refs.current.flatList}
             data={processedMessages}
-            renderItem={renderMessage}
+            renderItem={renderFunctions.message}
             keyExtractor={keyExtractor}
             getItemType={getItemType}
             inverted
-            onEndReached={loadMoreMessages}
-            onEndReachedThreshold={MESSAGE_LOAD_THRESHOLD}
-            onScroll={handleScroll}
-            scrollEventThrottle={THROTTLE_SCROLL_MS}
+            onEndReached={messageOperations.loadMore}
+            onEndReachedThreshold={PERFORMANCE_CONFIG.MESSAGE_LOAD_THRESHOLD}
+            onScroll={eventHandlers.scroll}
+            scrollEventThrottle={PERFORMANCE_CONFIG.THROTTLE_SCROLL_MS}
             showsVerticalScrollIndicator={false}
-            ListFooterComponent={renderListHeaderComponent}
-            maintainVisibleContentPosition={VISIBLE_CONTENT_POSITION_CONFIG}
+            ListFooterComponent={renderFunctions.listHeader}
+            maintainVisibleContentPosition={VISIBLE_CONTENT_CONFIG}
             removeClippedSubviews={Platform.OS === 'android'}
-            estimatedItemSize={ESTIMATED_MESSAGE_HEIGHT}
+            estimatedItemSize={PERFORMANCE_CONFIG.ESTIMATED_MESSAGE_HEIGHT}
             keyboardDismissMode="interactive"
             keyboardShouldPersistTaps="handled"
           />
@@ -470,40 +508,40 @@ const ChatScreen: React.FC = () => {
       </Animated.View>
 
       <ChatBottomItem
-        message={uiState.message}
-        setMessage={(message) => setUIState(prev => ({ ...prev, message }))}
-        setIsOptionsModalVisible={(visible) => updateModal('options', visible)}
-        setIsEmojiPickerVisible={(visible) => updateModal('emoji', visible)}
-        sendMessage={sendMessage}
+        message={state.message}
+        setMessage={eventHandlers.messageChange}
+        setIsOptionsModalVisible={(visible) => eventHandlers.updateModal('options', visible)}
+        setIsEmojiPickerVisible={(visible) => eventHandlers.updateModal('emoji', visible)}
+        sendMessage={messageOperations.send}
       />
 
       {/* Modals */}
       <EmojiPicker
-        isVisible={uiState.modals.emoji}
-        onClose={() => updateModal('emoji', false)}
-        onEmojiSelected={handleEmojiSelected}
+        isVisible={state.modals.emoji}
+        onClose={() => eventHandlers.updateModal('emoji', false)}
+        onEmojiSelected={eventHandlers.emojiSelected}
       />
 
       <OptionsModal
-        isVisible={uiState.modals.options}
-        onClose={() => updateModal('options', false)}
-        onSelectImage={() => updateModal('options', false)}
-        onSelectVideo={() => updateModal('options', false)}
-        onSelectDocument={() => updateModal('options', false)}
+        isVisible={state.modals.options}
+        onClose={() => eventHandlers.updateModal('options', false)}
+        onSelectImage={() => eventHandlers.updateModal('options', false)}
+        onSelectVideo={() => eventHandlers.updateModal('options', false)}
+        onSelectDocument={() => eventHandlers.updateModal('options', false)}
       />
 
       <OptionsMenuModal
-        isVisible={uiState.modals.menu}
-        onClose={() => updateModal('menu', false)}
-        onViewContact={handleViewContact}
-        onMuteNotifications={() => updateModal('menu', false)}
-        onBlockContact={() => updateModal('menu', false)}
-        onClearChat={() => updateModal('menu', false)}
+        isVisible={state.modals.menu}
+        onClose={() => eventHandlers.updateModal('menu', false)}
+        onViewContact={eventHandlers.viewContact}
+        onMuteNotifications={() => eventHandlers.updateModal('menu', false)}
+        onBlockContact={() => eventHandlers.updateModal('menu', false)}
+        onClearChat={() => eventHandlers.updateModal('menu', false)}
       />
 
       <UserDetailsModal
-        isVisible={uiState.modals.userDetails}
-        onClose={() => updateModal('userDetails', false)}
+        isVisible={state.modals.userDetails}
+        onClose={() => eventHandlers.updateModal('userDetails', false)}
         user={{
           ...userDetails,
           isOnline: chatUserStatus.isOnline,
