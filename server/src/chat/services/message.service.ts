@@ -4,7 +4,7 @@ import { MessageType } from '@prisma/client';
 
 @Injectable()
 export class MessageService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   async createMessage(messageData: any) {
     // Persist message to database
@@ -122,6 +122,15 @@ export class MessageService {
             userId,
           }
         }
+      }
+    });
+  }
+  async findById(messageId: number) {
+    return await this.prisma.message.findUnique({
+      where: { id: messageId },
+      include: {
+        sender: true,
+        // include other relations as needed
       }
     });
   }

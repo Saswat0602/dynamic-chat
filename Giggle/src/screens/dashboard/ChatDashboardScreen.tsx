@@ -137,7 +137,6 @@ const ChatDashboardScreen: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const { data: conversations = [], isLoading: loadingChats, error: conversationsError } = useGetUserConversationsQuery();
   const { results: searchResults, loading: isSearching, error: searchError, search: searchUsers, clear: clearSearch } = useSearchUsers();
-  const { socket } = useSocket();
   const { chatStatuses } = useGlobalContext();
   const auth = useSelector((state: RootState) => state.auth);
 
