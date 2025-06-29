@@ -10,7 +10,7 @@ export class AuthService {
   ) {}
 
   async validateUser(email: string, password: string) {
-    return this.userService.validateUser({ email, password });
+    return this.userService.validateUser({ identifier: email, password });
   }
 
   async login(user: any) {
@@ -18,12 +18,12 @@ export class AuthService {
 
     const accessToken = this.jwtService.sign(payload, {
       secret: process.env.JWT_SECRET,
-      expiresIn: '15m', 
+      expiresIn: process.env.JWT_ACCESS_TOKEN_EXPIRES_IN || '60m',
     });
 
     const refreshToken = this.jwtService.sign(payload, {
       secret: process.env.JWT_REFRESH_SECRET,
-      expiresIn: '7d', 
+      expiresIn: process.env.JWT_REFRESH_TOKEN_EXPIRES_IN || '30d',
     });
 
     return {
@@ -47,12 +47,12 @@ export class AuthService {
       
       const newAccessToken = this.jwtService.sign(newPayload, {
         secret: process.env.JWT_SECRET,
-        expiresIn: '15m',
+        expiresIn: process.env.JWT_ACCESS_TOKEN_EXPIRES_IN || '60m',
       });
 
       const newRefreshToken = this.jwtService.sign(newPayload, {
         secret: process.env.JWT_REFRESH_SECRET,
-        expiresIn: '7d',
+        expiresIn: process.env.JWT_REFRESH_TOKEN_EXPIRES_IN || '30d',
       });
 
       return {
