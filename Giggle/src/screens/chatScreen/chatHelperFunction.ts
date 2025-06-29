@@ -1,24 +1,4 @@
-export interface Message {
-  id: number;
-  content: string;
-  senderId: number;
-  conversationId: number;
-  createdAt: string;
-  type: string;
-  sender?: any;
-  deliveryStatus?: {
-    isDelivered: boolean;
-    deliveredTo: number[];
-    isRead: boolean;
-    readBy: number[];
-    myStatus?: any;
-  };
-}
-export interface MessageWithDate extends Message {
-  showDateHeader?: boolean;
-  dateHeaderText?: string;
-}
-
+import { Message, MessageWithDate } from "../../types/chatScreenTypes";
 
 export const formatLastSeen = (lastSeen: string) => {
     if (!lastSeen) return '';
@@ -26,33 +6,41 @@ export const formatLastSeen = (lastSeen: string) => {
     const date = new Date(lastSeen);
     const now = new Date();
 
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const stripTime = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+    const today = stripTime(now);
     const yesterday = new Date(today);
     yesterday.setDate(today.getDate() - 1);
 
-    const messageDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-    const messageTime = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const messageDate = stripTime(date);
+
+    // AM/PM time
+    const time = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
 
     const daysOfWeek = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const months = ['January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'];
+
+    const prefix = 'last seen';
 
     if (messageDate.getTime() === today.getTime()) {
-        // Today: show only time
-        return `last seen today at ${messageTime}`;
-    } else if (messageDate.getTime() === yesterday.getTime()) {
-        // Yesterday: show 'Yesterday' and time
-        return `last seen yesterday at ${messageTime}`;
-    } else if (now.getTime() - messageDate.getTime() < 7 * 24 * 60 * 60 * 1000) {
-        // Within this week: show day of week and time
-        return `last seen ${daysOfWeek[date.getDay()]} at ${messageTime}`;
-    } else {
-        // Else: show date and time (e.g., 26 June 2026 at 14:30)
-        const months = [
-            'January', 'February', 'March', 'April', 'May', 'June',
-            'July', 'August', 'September', 'October', 'November', 'December'
-        ];
-        return `last seen ${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()} at ${messageTime}`;
+        return `${prefix} today at ${time}`;
     }
+
+    if (messageDate.getTime() === yesterday.getTime()) {
+        return `${prefix} yesterday at ${time}`;
+    }
+
+    const diffMs = today.getTime() - messageDate.getTime();
+    const diffDays = diffMs / (1000 * 60 * 60 * 24);
+
+    if (diffDays < 7) {
+        return `${prefix} ${daysOfWeek[date.getDay()]} at ${time}`;
+    }
+
+    return `${prefix} ${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()} at ${time}`;
 };
+
 
 export const getUserInitials = (name: string) => {
     if (!name) return 'U';
@@ -60,8 +48,8 @@ export const getUserInitials = (name: string) => {
 };
 
 export const getDateKey = (date: Date): string => {
-  const d = new Date(date);
-  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+    const d = new Date(date);
+    return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 };
 
 
@@ -94,7 +82,6 @@ export const processMessagesWithDates = (messages: Message[]): MessageWithDate[]
         });
     }
 
-    // Reverse back for inverted list (newest first)
     return processedMessages.reverse();
 };
 

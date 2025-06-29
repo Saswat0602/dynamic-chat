@@ -21,7 +21,6 @@ export interface MessageWithDate extends Message {
   showDateHeader?: boolean;
   dateHeaderText?: string;
 }
-
 export interface UserDetails {
   id: string | number;
   name: string;
@@ -37,7 +36,7 @@ export interface ChatState {
   conversation: any | null;
   messages: Message[];
   hasMore: boolean;
-  nextCursor: number | null;
+  nextCursor?: string;
   loadingMore: boolean;
   initialLoading: boolean;
   showFloatingDate: boolean;
