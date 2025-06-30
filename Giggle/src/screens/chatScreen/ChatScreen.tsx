@@ -355,9 +355,7 @@ const ChatScreen: React.FC = () => {
 
   // Optimized key extractor
   const keyExtractor = useCallback((item: MessageWithDate, index: number) => {
-    return item.showDateHeader 
-      ? `date-header-${item.dateHeaderText}-${index}`
-      : `message-${item.id}-${item.createdAt}`;
+    return item.clientMessageId || String(item.id);
   }, []);
 
   const getItemType = useCallback((item: MessageWithDate) => {
