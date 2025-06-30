@@ -23,13 +23,14 @@ export const conversationApi = {
       return { messages: [], hasMore: false, nextCursor: null };
     }
   },
-  sendMessage: async (conversationId: number, content: string, messageType: string = 'TEXT', replyToId?: number) => {
+  sendMessage: async (conversationId: number, content: string, messageType: string = 'TEXT', clientMessageId?: string, replyToId?: number) => {
     try {
       let type = (typeof messageType === 'string' ? messageType : String(messageType)).toUpperCase();
       const response = await api.post(`/conversations/${conversationId}/messages`, {
         content,
         messageType: type,
         replyToId,
+        clientMessageId,
       });
       return response.data;
     } catch (error) {

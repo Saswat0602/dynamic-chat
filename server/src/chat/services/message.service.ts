@@ -8,7 +8,7 @@ export class MessageService {
 
   async createMessage(messageData: any) {
     // Persist message to database
-    const { conversationId, senderId, content, messageType = 'TEXT', replyToId } = messageData;
+    const { conversationId, senderId, content, messageType = 'TEXT', replyToId, clientMessageId } = messageData;
     // Ensure type is a valid enum value
     const allowedTypes = ['TEXT', 'IMAGE', 'FILE'];
     let type = (typeof messageType === 'string' ? messageType : String(messageType)).toUpperCase();
@@ -20,6 +20,7 @@ export class MessageService {
         content,
         type: type as MessageType,
         replyToId,
+        clientMessageId,
       },
       include: {
         sender: true,
@@ -30,6 +31,7 @@ export class MessageService {
       where: { id: conversationId },
       data: { lastMessageId: message.id },
     });
+    console.log('[MessageService] Created message:', message.id, 'clientMessageId:', message.clientMessageId);
     return message;
   }
 

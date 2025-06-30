@@ -15,6 +15,7 @@ export interface Message {
     readBy: number[];
     myStatus?: any;
   };
+  clientMessageId?: string;
 }
 
 export interface MessageWithDate extends Message {

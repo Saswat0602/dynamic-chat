@@ -22,6 +22,7 @@ interface MessageData {
   content: string;
   messageType?: 'text' | 'image' | 'file';
   replyToId?: number;
+  clientMessageId?: string;
 }
 
 @WebSocketGateway({ 
@@ -152,26 +153,24 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       client.emit('error', { message: 'Unauthorized: Cannot send message as another user' });
       return;
     }
-    
     try {
       // Save the message first
       const savedMessage = await this.messageService.createMessage(messageData);
       this.clearTypingIndicator(client.id);
-      
       // Update unread counts for all participants except sender
       await this.conversationService.incrementUnread(messageData.conversationId, messageData.senderId);
-      
-      // Get all conversation participants
       const participants = await this.conversationService.getConversationMembers(messageData.conversationId);
-      
       // Send confirmation to sender immediately
-      client.emit('messageSent', { messageId: savedMessage.id, status: 'sent' });
-      
+      client.emit('messageSent', { messageId: savedMessage.id, status: 'sent', clientMessageId: savedMessage.clientMessageId });
+      // Emit newMessage to the sender as well, so they can replace the optimistic message
+      this.server.to(client.id).emit('newMessage', {
+        ...savedMessage,
+        conversationId: messageData.conversationId,
+        unread: 0, // Sender has no unread
+      });
       // Process delivery for each participant
       await this.processMessageDelivery(savedMessage, messageData.conversationId, participants);
-      
       this.broadcastTypingUsers(messageData.conversationId);
-      
     } catch (error) {
       this.logger.error('Error sending message:', error);
       client.emit('error', { message: 'Failed to send message' });
@@ -202,12 +201,13 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
           conversationId,
           unread,
         });
+        this.logger.log(`[ChatGateway] Emitting newMessage: id=${savedMessage.id}, clientMessageId=${savedMessage.clientMessageId}`);
         
         // Mark as delivered immediately for online users
         await this.messageService.markAsDelivered(savedMessage.id, participantId);
         
         // Notify sender about delivery
-        await this.notifyMessageDelivered(savedMessage.id, participantId, conversationId, senderId);
+        await this.notifyMessageDelivered(savedMessage.id, participantId, conversationId, senderId, savedMessage.clientMessageId);
         
         this.logger.log(`Message ${savedMessage.id} delivered to online user ${participantId}`);
       } else {
@@ -221,7 +221,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   /**
    * Helper method to notify sender about message delivery
    */
-  private async notifyMessageDelivered(messageId: number, recipientId: number, conversationId: number, senderId: number) {
+  private async notifyMessageDelivered(messageId: number, recipientId: number, conversationId: number, senderId: number, clientMessageId?: string) {
     const senderSocketId = this.userService.getSocketIdByUser(senderId);
     if (senderSocketId) {
       const { unread, lastMessage } = await this.conversationService.getUnreadAndLastMessage(conversationId, senderId);
@@ -233,6 +233,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
         conversationId,
         unread,
         lastMessage,
+        clientMessageId,
       });
     }
   }
@@ -271,7 +272,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
           await this.messageService.markAsDelivered(message.id, userId);
           
           // Notify the sender
-          await this.notifyMessageDelivered(message.id, userId, conversationId, message.senderId);
+          await this.notifyMessageDelivered(message.id, userId, conversationId, message.senderId, message.clientMessageId);
         }
       }
       
@@ -310,7 +311,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     // Get the message to find the sender
     const message = await this.messageService.findById(data.messageId);
     if (message) {
-      await this.notifyMessageDelivered(data.messageId, userId, data.conversationId, message.senderId);
+      await this.notifyMessageDelivered(data.messageId, userId, data.conversationId, message.senderId, message.clientMessageId);
     }
   }
 
@@ -322,12 +323,14 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const userId = this.userService.getUserIdBySocket(client.id);
     if (!userId) return;
     
-    this.logger.log(`[messageRead] userId=${userId}, messageId=${data.messageId}`);
+    this.logger.log(`[messageRead] userId=${userId}, messageId=${data.messageId}============`);
     await this.messageService.markAsRead(data.messageId, userId);
     await this.conversationService.resetUnread(data.conversationId, userId);
     
     const { unread, lastMessage } = await this.conversationService.getUnreadAndLastMessage(data.conversationId, userId);
     
+    // Fetch message to get clientMessageId
+    const message = await this.messageService.findById(data.messageId);
     this.server.to(data.conversationId.toString()).emit('messageRead', {
       messageId: data.messageId,
       userId,
@@ -335,6 +338,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       conversationId: data.conversationId,
       unread,
       lastMessage,
+      clientMessageId: message?.clientMessageId,
     });
   }
 
@@ -434,7 +438,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       // Get message to find sender
       const message = await this.messageService.findById(messageId);
       if (message) {
-        await this.notifyMessageDelivered(messageId, userId, data.conversationId, message.senderId);
+        await this.notifyMessageDelivered(messageId, userId, data.conversationId, message.senderId, message.clientMessageId);
       }
     }
   }
@@ -482,7 +486,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
           await this.messageService.markAsDelivered(msg.id, userId);
           
           // Notify the sender about delivery
-          await this.notifyMessageDelivered(msg.id, userId, conv.id, msg.senderId);
+          await this.notifyMessageDelivered(msg.id, userId, conv.id, msg.senderId, msg.clientMessageId);
           
           // Send the message to this user
           const { unread } = await this.conversationService.getUnreadAndLastMessage(conv.id, userId);

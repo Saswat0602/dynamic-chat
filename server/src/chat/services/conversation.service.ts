@@ -125,7 +125,9 @@ export class ConversationService {
             isRead: readBy.length > 0,
             readBy,
           },
+          clientMessageId: conv.lastMessage.clientMessageId, // Always include clientMessageId
         };
+        console.log('[ConversationService] lastMessage:', lastMessage.id, 'clientMessageId:', lastMessage.clientMessageId);
       }
       return {
         id: conv.id,
@@ -404,7 +406,9 @@ export class ConversationService {
           isRead: readBy.length > 0,
           readBy,
         },
+        clientMessageId: conversation.lastMessage.clientMessageId, // Always include clientMessageId
       };
+      console.log('[ConversationService] lastMessage:', lastMessage.id, 'clientMessageId:', lastMessage.clientMessageId);
     }
     return {
       unread: participant?.unread || 0,

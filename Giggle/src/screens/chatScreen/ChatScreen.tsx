@@ -112,6 +112,7 @@ const ChatScreen: React.FC = () => {
 
   // Optimized state updater
   const updateState = useCallback((updates: Partial<typeof state>) => {
+    console.log(updates,"updates======")
     setState(prev => ({ ...prev, ...updates }));
   }, []);
 
@@ -121,6 +122,7 @@ const ChatScreen: React.FC = () => {
     conversationId: state.conversation?.id || 0,
     currentUserId: auth?.user?.id || 0,
     onStateUpdate: useCallback((updates: any) => {
+      console.log(updates, "updates in chatManager======",refs.current.isActive)
       if (!refs.current.isActive) return;
       
       startTransition(() => {

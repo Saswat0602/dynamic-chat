@@ -4,6 +4,7 @@ import { InteractionManager } from 'react-native';
 import { conversationApi } from '../api/conversationApi';
 import { processMessagesWithDates } from '../screens/chatScreen/chatHelperFunction';
 import { ChatState, Message } from '../types/chatScreenTypes';
+import uuid from 'react-native-uuid';
 
 
 interface UseChatManagerProps {
@@ -49,12 +50,14 @@ export function useChatManager({
     
     updateMessage: (messageId: number, updates: Partial<Message>) => {
       const existing = messagesRef.current.get(messageId);
+      console.log(existing,"existing message=======")
       if (existing) {
         messagesRef.current.set(messageId, { ...existing, ...updates });
       }
     },
     
     replaceMessage: (oldId: number, newMessage: Message) => {
+      console.log('[useChatManager] Replacing optimistic message with real message:', oldId, '->', newMessage.id);
       messagesRef.current.delete(oldId);
       messagesRef.current.set(newMessage.id, newMessage);
     },
@@ -78,48 +81,61 @@ export function useChatManager({
     }
   }), []);
 
+  console.log(messageUtils,"messageUtils in useChatManager=======")
+
   // Memoized event handlers to prevent unnecessary re-renders
   const handleNewMessage = useCallback((message: Message) => {
     if (isDestroyedRef.current || message.conversationId !== conversationId) {
       return;
     }
-
-    console.log('[useChatManager] handleNewMessage:', message.id);
-    
+    console.log('[handleNewMessage] Incoming message object:', message);
     // Use InteractionManager for non-blocking updates
     InteractionManager.runAfterInteractions(() => {
       const existingMessages = messageUtils.getMessages();
-      const optimisticIndex = existingMessages.findIndex(
-        msg => msg.senderId === currentUserId && 
-               msg.content === message.content && 
-               msg.id !== message.id &&
-               Math.abs(new Date(msg.createdAt).getTime() - new Date(message.createdAt).getTime()) < 5000
-      );
-      
-      if (optimisticIndex !== -1) {
-        console.log('[useChatManager] Replacing optimistic message');
-        messageUtils.replaceMessage(existingMessages[optimisticIndex].id, message);
+      console.log('[handleNewMessage] Local optimistic IDs:', existingMessages.map(m => m.clientMessageId));
+      // Try to match by clientMessageId first
+      let optimisticMsg = null;
+      if (message.clientMessageId) {
+        optimisticMsg = existingMessages.find(
+          msg => msg.clientMessageId && msg.clientMessageId === message.clientMessageId
+        );
+      }
+      // Fallback: match by content, sender, and timestamp proximity if clientMessageId is missing
+      if (!optimisticMsg) {
+        optimisticMsg = existingMessages.find(
+          msg => msg.senderId === currentUserId &&
+                 msg.content === message.content &&
+                 msg.id !== message.id &&
+                 Math.abs(new Date(msg.createdAt).getTime() - new Date(message.createdAt).getTime()) < 5000
+        );
+      }
+      if (optimisticMsg) {
+        messageUtils.replaceMessage(optimisticMsg.id, message);
+        console.log('[handleNewMessage] Replaced optimistic message', optimisticMsg.id, 'with real message', message.id);
       } else {
         messageUtils.addMessage(message);
       }
-      
       // Check for buffered delivery events
       const bufferedEvent = deliveryBufferRef.current.get(message.id);
       if (bufferedEvent) {
         handleMessageDelivered(bufferedEvent);
         deliveryBufferRef.current.delete(message.id);
       }
-      
       onStateUpdate({ messages: messageUtils.getMessages() });
+      console.log('[useChatManager] Current message IDs after add:', Array.from(messagesRef.current.keys()));
     });
   }, [conversationId, currentUserId, messageUtils, onStateUpdate]);
 
   const handleMessageDelivered = useCallback((data: { messageId: number; userId: number; deliveredAt: string }) => {
     if (isDestroyedRef.current) return;
-    
+    console.log(messageUtils, "messageUtils in handleMessageDelivered=======");
+    console.log('[useChatManager] handleMessageDelivered: looking for messageId', data.messageId);
+    console.log('[useChatManager] Current message IDs:', Array.from(messagesRef.current.keys()));
     const message = messageUtils.findMessage(data.messageId);
-    if (message && message.senderId === currentUserId) {
+    console.log(message, "message in handleMessageDelivered=======", currentUserId);
+    if (message) {
       const currentDeliveredTo = message.deliveryStatus?.deliveredTo || [];
+      console.log(currentDeliveredTo, "currentDeliveredTo=======");
       if (!currentDeliveredTo.includes(data.userId)) {
         messageUtils.updateMessage(data.messageId, {
           deliveryStatus: {
@@ -130,13 +146,15 @@ export function useChatManager({
             myStatus: message.deliveryStatus?.myStatus
           }
         });
+        console.log(messageUtils, "messageUtils=======");
+        console.log(messageUtils.getMessages(), "messageUtils.getMessages()=======");
         onStateUpdate({ messages: messageUtils.getMessages() });
       }
-    } else if (!message) {
+    } else {
       // Buffer the event
       deliveryBufferRef.current.set(data.messageId, data);
     }
-  }, [currentUserId, messageUtils, onStateUpdate]);
+  }, [messageUtils, onStateUpdate, currentUserId]);
 
   const handleMessageRead = useCallback((data: { messageId: number; userId: number; readAt: string }) => {
     if (isDestroyedRef.current) return;
@@ -275,6 +293,7 @@ export function useChatManager({
     try {
       if (socket) {
         // Create optimistic message
+        const clientMessageId = uuid.v4();
         const optimisticMessage: Message = {
           id: Date.now(),
           content: content.trim(),
@@ -282,6 +301,7 @@ export function useChatManager({
           conversationId,
           createdAt: new Date().toISOString(),
           type: messageType,
+          clientMessageId: clientMessageId as string,
           sender: {
             id: currentUserId,
             name: 'You',
@@ -305,12 +325,14 @@ export function useChatManager({
           senderId: currentUserId,
           content: content.trim(),
           messageType,
+          clientMessageId,
         });
         
         return true;
       } else {
         // Fallback to REST API
-        const sentMsg = await conversationApi.sendMessage(conversationId, content.trim(), messageType);
+        const clientMessageId = uuid.v4();
+        const sentMsg = await conversationApi.sendMessage(conversationId, content.trim(), messageType, clientMessageId as string);
         messageUtils.addMessage(sentMsg);
         onStateUpdate({ messages: messageUtils.getMessages() });
         return true;
