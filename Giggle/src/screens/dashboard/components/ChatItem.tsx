@@ -24,8 +24,9 @@ export const ChatItem = React.memo(({
     const auth = useSelector((state: RootState) => state.auth);
     const { chatStatuses } = useGlobalContext();
 
-    const lastMsg: any = chat.lastMessage;
+    const lastMsg = chat.lastMessageObj;
     const lastMessageTime = lastMsg?.createdAt ? formatTime(lastMsg.createdAt) : '';
+
 
     // Determine online status for personal chats
     let isOnline = false;
@@ -45,37 +46,6 @@ export const ChatItem = React.memo(({
         } else {
             tickIcon = <Text style={{ color: theme.onPrimary, fontSize: 12, marginRight: 4, opacity: 0.8 }}>✓</Text>;
         }
-    }
-
-    let lastMessage = null;
-    if (lastMsg && typeof lastMsg === 'object' && 'id' in lastMsg) {
-        // Defensive: check for sender
-        const sender = lastMsg.sender && typeof lastMsg.sender === 'object'
-            ? {
-                id: lastMsg.sender.id,
-                name: lastMsg.sender.name,
-                profilePicture: lastMsg.sender.profilePicture,
-            }
-            : undefined;
-        // Defensive: check for readStatus
-        const status: any[] = Array.isArray(lastMsg.readStatus)
-            ? lastMsg.readStatus
-            : [];
-        const deliveredTo = status.filter((s: any) => s.isRead === false).map((s: any) => s.userId);
-        const readBy = status.filter((s: any) => s.isRead === true).map((s: any) => s.userId);
-        lastMessage = {
-            id: lastMsg.id,
-            content: lastMsg.content,
-            createdAt: lastMsg.createdAt,
-            sender,
-            deliveryStatus: {
-                isDelivered: deliveredTo.length > 0,
-                deliveredTo,
-                isRead: readBy.length > 0,
-                readBy,
-            },
-            clientMessageId: lastMsg.clientMessageId,
-        };
     }
 
     return (
@@ -107,7 +77,7 @@ export const ChatItem = React.memo(({
                                 ]}
                                 numberOfLines={1}
                             >
-                                {chat.lastMessage}
+                                {lastMsg?.content || ''}
                             </Text>
                         </View>
                     </View>

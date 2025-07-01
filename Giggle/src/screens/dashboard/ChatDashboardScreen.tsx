@@ -67,49 +67,66 @@ const ChatDashboardScreen: React.FC = () => {
       const matchesTab = activeTab === 'all' || chat.type === activeTab;
       return matchesTab;
     }).map(chat => {
-      // For personal chats, update status and unread/tick from chatStatuses
       const statusObj = chatStatuses[chat.id];
-      let lastMessage = null;
-      const lastMsg: any = chat.lastMessage;
-      if (lastMsg && typeof lastMsg === 'object' && 'id' in lastMsg) {
-        // Defensive: check for sender
-        const sender = lastMsg.sender && typeof lastMsg.sender === 'object'
-          ? {
-              id: lastMsg.sender.id,
-              name: lastMsg.sender.name,
-              profilePicture: lastMsg.sender.profilePicture,
-            }
-          : undefined;
-        // Defensive: check for readStatus
-        const status: any[] = Array.isArray(lastMsg.readStatus)
-          ? lastMsg.readStatus
-          : [];
-        const deliveredTo = status.filter((s: any) => s.isRead === false).map((s: any) => s.userId);
-        const readBy = status.filter((s: any) => s.isRead === true).map((s: any) => s.userId);
-        lastMessage = {
-          id: lastMsg.id,
-          content: lastMsg.content,
-          createdAt: lastMsg.createdAt,
-          sender,
-          deliveryStatus: {
-            isDelivered: deliveredTo.length > 0,
-            deliveredTo,
-            isRead: readBy.length > 0,
-            readBy,
-          },
-          clientMessageId: lastMsg.clientMessageId,
-        };
+      let lastMessageObj = null;
+
+      // Use lastMessageObj if it exists and is an object
+      if (chat.lastMessageObj && typeof chat.lastMessageObj === 'object') {
+        lastMessageObj = chat.lastMessageObj;
+      } else {
+        const lastMsg: any = chat.lastMessage;
+        if (lastMsg && typeof lastMsg === 'object' && 'id' in lastMsg) {
+          const sender = lastMsg.sender && typeof lastMsg.sender === 'object'
+            ? {
+                id: lastMsg.sender.id,
+                name: lastMsg.sender.name,
+                profilePicture: lastMsg.sender.profilePicture,
+              }
+            : undefined;
+          const status: any[] = Array.isArray(lastMsg.readStatus)
+            ? lastMsg.readStatus
+            : [];
+          const deliveredTo = status.filter((s: any) => s.isRead === false).map((s: any) => s.userId);
+          const readBy = status.filter((s: any) => s.isRead === true).map((s: any) => s.userId);
+          lastMessageObj = {
+            id: lastMsg.id,
+            content: lastMsg.content,
+            createdAt: lastMsg.createdAt,
+            sender,
+            deliveryStatus: {
+              isDelivered: deliveredTo.length > 0,
+              deliveredTo,
+              isRead: readBy.length > 0,
+              readBy,
+            },
+            clientMessageId: lastMsg.clientMessageId,
+          };
+        } else if (typeof lastMsg === 'string' && lastMsg.length > 0) {
+          lastMessageObj = {
+            id: null,
+            content: lastMsg,
+            createdAt: chat.time || null,
+            sender: chat.otherUser || null,
+            deliveryStatus: {
+              isDelivered: false,
+              deliveredTo: [],
+              isRead: false,
+              readBy: [],
+            },
+            clientMessageId: null,
+          };
+        }
       }
+
       return {
         ...chat,
         unread: (statusObj && typeof statusObj.unread === 'number') ? statusObj.unread : chat.unread,
-        lastMessageObj: lastMessage,
-        lastMessage: (statusObj && statusObj.lastMessage && statusObj.lastMessage.content) ? statusObj.lastMessage.content : chat.lastMessage,
-        // Optionally, update deliveryStatus if needed
+        lastMessageObj,
+        lastMessage: (statusObj && statusObj.lastMessage && statusObj.lastMessage.content) ? statusObj.lastMessage.content : (lastMessageObj ? lastMessageObj.content : ''),
       };
     }));
     return result;
-  }, [searchQuery, searchResults, chatData,chatStatuses,]);
+  }, [searchQuery, searchResults, chatData, chatStatuses, activeTab]);
   const handleChatPress = (chat: Chat) => {
     if (!chat.isGroup && chat.otherUser) {
       navigation.navigate('chatScreen', { user: chat.otherUser });
@@ -117,6 +134,8 @@ const ChatDashboardScreen: React.FC = () => {
       navigation.navigate('chatScreen', { user: chat });
     }
   };
+
+  console.log(displayedChats,"displayedChats====")
 
   const renderChatItem = useCallback(({ item, index }: { item: Chat; index: number }) => (
     <ChatItem
