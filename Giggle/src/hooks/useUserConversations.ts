@@ -1,18 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import api from '../api/api';
-
-export interface Chat {
-  id: number;
-  name: string;
-  lastMessage: string;
-  lastMessageObj?: any;
-  time: string;
-  unread: number;
-  avatar?: string;
-  status: 'online' | 'offline' | 'away';
-  type: 'personal' | 'group';
-  isGroup?: boolean;
-}
+import { Chat } from '../types/chatDashBoardTypes';
 
 export function useUserConversations() {
   const [data, setData] = useState<Chat[]>([]);
