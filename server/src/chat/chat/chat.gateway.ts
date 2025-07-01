@@ -204,10 +204,10 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
         this.logger.log(`[ChatGateway] Emitting newMessage: id=${savedMessage.id}, clientMessageId=${savedMessage.clientMessageId}`);
         
         // Mark as delivered immediately for online users
-        await this.messageService.markAsDelivered(savedMessage.id, participantId);
+        await this.messageService.markAsDeliveredByClientId(savedMessage.clientMessageId, participantId);
         
         // Notify sender about delivery
-        await this.notifyMessageDelivered(savedMessage.id, participantId, conversationId, senderId, savedMessage.clientMessageId);
+        await this.notifyMessageDelivered(savedMessage.clientMessageId, participantId, conversationId, senderId);
         
         this.logger.log(`Message ${savedMessage.id} delivered to online user ${participantId}`);
       } else {
@@ -221,19 +221,17 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   /**
    * Helper method to notify sender about message delivery
    */
-  private async notifyMessageDelivered(messageId: number, recipientId: number, conversationId: number, senderId: number, clientMessageId?: string) {
+  private async notifyMessageDelivered(clientMessageId: string, recipientId: number, conversationId: number, senderId: number) {
     const senderSocketId = this.userService.getSocketIdByUser(senderId);
     if (senderSocketId) {
       const { unread, lastMessage } = await this.conversationService.getUnreadAndLastMessage(conversationId, senderId);
-      
       this.server.to(senderSocketId).emit('messageDelivered', {
-        messageId,
+        clientMessageId,
         userId: recipientId,
         deliveredAt: new Date(),
         conversationId,
         unread,
-        lastMessage,
-        clientMessageId,
+        lastMessage
       });
     }
   }
@@ -269,10 +267,10 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       
       for (const message of undeliveredMessages) {
         if (message.senderId !== userId) { // Don't mark own messages as delivered to self
-          await this.messageService.markAsDelivered(message.id, userId);
+          await this.messageService.markAsDeliveredByClientId(message.clientMessageId, userId);
           
           // Notify the sender
-          await this.notifyMessageDelivered(message.id, userId, conversationId, message.senderId, message.clientMessageId);
+          await this.notifyMessageDelivered(message.clientMessageId, userId, conversationId, message.senderId);
         }
       }
       
@@ -297,48 +295,52 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   @SubscribeMessage('messageDelivered')
   async handleMessageDelivered(
-    @MessageBody() data: { messageId: number, conversationId: number },
+    @MessageBody() data: { clientMessageId: string, conversationId: number },
     @ConnectedSocket() client: Socket
   ) {
     const userId = this.userService.getUserIdBySocket(client.id);
     if (!userId) return;
-    
-    this.logger.log(`[messageDelivered] userId=${userId}, messageId=${data.messageId}`);
-    await this.messageService.markAsDelivered(data.messageId, userId);
-    
+    this.logger.log(`[messageDelivered] userId=${userId}, clientMessageId=${data.clientMessageId}`);
+    await this.messageService.markAsDeliveredByClientId(data.clientMessageId, userId);
     const { unread, lastMessage } = await this.conversationService.getUnreadAndLastMessage(data.conversationId, userId);
-    
     // Get the message to find the sender
-    const message = await this.messageService.findById(data.messageId);
+    const message = await this.messageService.findByClientMessageId(data.clientMessageId);
     if (message) {
-      await this.notifyMessageDelivered(data.messageId, userId, data.conversationId, message.senderId, message.clientMessageId);
+      await this.notifyMessageDelivered(
+        data.clientMessageId,
+        userId,
+        data.conversationId,
+        message.senderId
+      );
     }
   }
 
   @SubscribeMessage('messageRead')
   async handleMessageRead(
-    @MessageBody() data: { messageId: number, conversationId: number },
+    @MessageBody() data: { clientMessageId: string, conversationId: number },
     @ConnectedSocket() client: Socket
   ) {
     const userId = this.userService.getUserIdBySocket(client.id);
     if (!userId) return;
-    
-    this.logger.log(`[messageRead] userId=${userId}, messageId=${data.messageId}============`);
-    await this.messageService.markAsRead(data.messageId, userId);
+    this.logger.log(`[messageRead] userId=${userId}, clientMessageId=${data.clientMessageId}`);
+    const wasUpdated = await this.messageService.markAsReadByClientId(data.clientMessageId, userId);
+    if (!wasUpdated) {
+      // Already read, do not emit again
+      return;
+    }
+    this.logger.log(`[messageRead] DB updated for clientMessageId=${data.clientMessageId}, userId=${userId}`);
     await this.conversationService.resetUnread(data.conversationId, userId);
-    
     const { unread, lastMessage } = await this.conversationService.getUnreadAndLastMessage(data.conversationId, userId);
-    
     // Fetch message to get clientMessageId
-    const message = await this.messageService.findById(data.messageId);
-    this.server.to(data.conversationId.toString()).emit('messageRead', {
-      messageId: data.messageId,
+    const message = await this.messageService.findByClientMessageId(data.clientMessageId);
+    this.logger.log(`[messageRead] Emitting messageRead event for clientMessageId=${data.clientMessageId}, userId=${userId}`);
+    client.broadcast.to(data.conversationId.toString()).emit('messageRead', {
+      clientMessageId: data.clientMessageId,
       userId,
       readAt: new Date(),
       conversationId: data.conversationId,
       unread,
       lastMessage,
-      clientMessageId: message?.clientMessageId,
     });
   }
 
@@ -404,7 +406,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     this.logger.log(`[batchMessageRead] userId=${userId}, messageIds=${JSON.stringify(data.messageIds)}`);
     
     for (const messageId of data.messageIds) {
-      await this.messageService.markAsRead(messageId, userId);
+      await this.messageService.markAsReadByClientId(messageId.toString(), userId);
     }
     
     await this.conversationService.resetUnread(data.conversationId, userId);
@@ -431,14 +433,14 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     this.logger.log(`[batchMessageDelivered] userId=${userId}, messageIds=${JSON.stringify(data.messageIds)}`);
     
     for (const messageId of data.messageIds) {
-      await this.messageService.markAsDelivered(messageId, userId);
+      await this.messageService.markAsDeliveredByClientId(messageId.toString(), userId);
       
       const { unread, lastMessage } = await this.conversationService.getUnreadAndLastMessage(data.conversationId, userId);
       
       // Get message to find sender
       const message = await this.messageService.findById(messageId);
       if (message) {
-        await this.notifyMessageDelivered(messageId, userId, data.conversationId, message.senderId, message.clientMessageId);
+        await this.notifyMessageDelivered(message.clientMessageId, userId, data.conversationId, message.senderId);
       }
     }
   }
@@ -483,10 +485,10 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
           if (msg.senderId === userId) continue;
           
           // Mark as delivered in DB
-          await this.messageService.markAsDelivered(msg.id, userId);
+          await this.messageService.markAsDeliveredByClientId(msg.clientMessageId, userId);
           
           // Notify the sender about delivery
-          await this.notifyMessageDelivered(msg.id, userId, conv.id, msg.senderId, msg.clientMessageId);
+          await this.notifyMessageDelivered(msg.clientMessageId, userId, conv.id, msg.senderId);
           
           // Send the message to this user
           const { unread } = await this.conversationService.getUnreadAndLastMessage(conv.id, userId);

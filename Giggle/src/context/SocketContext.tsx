@@ -94,7 +94,7 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
       }));
       // Emit messageDelivered if not from current user
       if (auth?.user?.id && data.senderId !== auth.user.id) {
-        newSocket.emit('messageDelivered', { messageId: data.id, conversationId: data.conversationId });
+        newSocket.emit('messageDelivered', { clientMessageId: data.clientMessageId, conversationId: data.conversationId });
       }
     });
 

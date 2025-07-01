@@ -82,31 +82,56 @@ export class MessageService {
     return { messages: messagesWithStatus, hasMore, nextCursor };
   }
 
-  async markAsDelivered(messageId: number, userId: number) {
+  // --- NEW: Find message by clientMessageId (UUID) ---
+  async findByClientMessageId(clientMessageId: string) {
+    return await this.prisma.message.findUnique({
+      where: { clientMessageId },
+      include: { sender: true },
+    });
+  }
+
+  // --- UPDATED: Mark as delivered using clientMessageId ---
+  async markAsDeliveredByClientId(clientMessageId: string, userId: number) {
+    const message = await this.findByClientMessageId(clientMessageId);
+    if (!message) throw new Error('Message not found');
     try {
       await this.prisma.messageReadStatus.create({
-        data: { messageId, userId, isRead: false }
+        data: { messageId: message.id, userId, isRead: false }
       });
     } catch (err) {
-      // If unique constraint error, do nothing (record already exists)
       if (err.code !== 'P2002') throw err;
     }
   }
 
-  async markAsRead(messageId: number, userId: number) {
-    // Upsert read status (isRead: true, readAt: now)
-    await this.prisma.messageReadStatus.upsert({
-      where: { messageId_userId: { messageId, userId } },
-      update: { isRead: true, readAt: new Date() },
-      create: { messageId, userId, isRead: true, readAt: new Date() },
+  // --- UPDATED: Mark as read using clientMessageId ---
+  async markAsReadByClientId(clientMessageId: string, userId: number): Promise<boolean> {
+    const message = await this.findByClientMessageId(clientMessageId);
+    if (!message) throw new Error('Message not found');
+    // Check if already read
+    const existing = await this.prisma.messageReadStatus.findUnique({
+      where: { messageId_userId: { messageId: message.id, userId } },
     });
+    if (existing && existing.isRead) {
+      console.log('[MessageService] Already read:', clientMessageId, userId);
+      return false;
+    }
+    await this.prisma.messageReadStatus.upsert({
+      where: { messageId_userId: { messageId: message.id, userId } },
+      update: { isRead: true, readAt: new Date() },
+      create: { messageId: message.id, userId, isRead: true, readAt: new Date() },
+    });
+    console.log('[MessageService] Marked as read:', clientMessageId, userId);
+    return true;
   }
 
-  async markAsDeliveredToUsers(messageId: number, userIds: number[]) {
+  // --- UPDATED: Mark as delivered to users using clientMessageId ---
+  async markAsDeliveredToUsersByClientId(clientMessageId: string, userIds: number[]) {
+    const message = await this.findByClientMessageId(clientMessageId);
+    if (!message) throw new Error('Message not found');
     await Promise.all(userIds.map(async userId => {
       try {
         await this.prisma.messageReadStatus.create({
-          data: { messageId, userId, isRead: false }
+          data: { messageId: message.id, userId, isRead: false }
         });
       } catch (err) {
         if (err.code !== 'P2002') throw err;
@@ -127,6 +152,8 @@ export class MessageService {
       }
     });
   }
+
+  // --- UPDATED: Find by clientMessageId for chat logic ---
   async findById(messageId: number) {
     return await this.prisma.message.findUnique({
       where: { id: messageId },
