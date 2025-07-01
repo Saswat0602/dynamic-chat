@@ -25,8 +25,6 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
   const { chatStatuses, setChatStatuses } = useGlobalContext();
 
   useEffect(() => {
-
-    console.log("starting socket connection with accessToken:", accessToken);
     if (!accessToken) {
       if (socket) {
         socket.disconnect();
@@ -35,7 +33,6 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
       setIsConnected(false);
       return;
     }
-    console.log(socket,"socket========")
     if (socket) {
       console.log("cloing the socket connection");
       socket.disconnect();
@@ -87,7 +84,6 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
         };
       });
     };
-    console.log(newSocket,"newSocket=======")
     // Listen for newMessage
     newSocket.on('newMessage', (data) => {
       console.log(data,"data=======")

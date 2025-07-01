@@ -26,11 +26,7 @@ export const conversationsApi = createApi({
     getUserConversations: builder.query<Chat[], void>({
       query: () => ({ url: '/conversations', method: 'get' }),
       transformResponse: (conversations: any[]) => {
-        console.log('📦 All Conversations:', conversations);
-
         return conversations.map((conv: any, index: number) => {
-          console.log(`🔍 Conversation #${index + 1}:`, conv);
-
           return {
             id: conv.id,
             name: conv.isGroup ? conv.name : (conv.otherUser?.name || 'Unknown'),
