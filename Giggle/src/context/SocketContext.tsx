@@ -86,6 +86,7 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
 
     // Listen for newMessage
     newSocket.on('newMessage', (data) => {
+      console.log(data,"data=======")
       updateChatStatus(data.conversationId, (prevStatus: any) => ({
         lastMessage: data,
         unread: typeof data.unread === 'number' ? data.unread : 0,

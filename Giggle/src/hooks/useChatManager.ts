@@ -39,30 +39,56 @@ export function useChatManager({
   // Memoized message utilities
   const messageUtils = useMemo(() => ({
     addMessage: (message: Message) => {
-      messagesRef.current.set(message.id, message);
+      if (typeof message.id === 'number') {
+        messagesRef.current.set(message.id, message);
+      } else if (message.clientMessageId) {
+        // Use a negative hash of the clientMessageId as a temporary key, or just skip adding to the map by id
+        // For simplicity, use clientMessageId as a string key in a separate map if needed
+        // But for now, skip adding to the map by id if id is not a number
+        // Optionally, you could maintain a separate map for string ids if needed
+        // messagesRef.current.set(message.clientMessageId, message);
+        // For now, do nothing
+      }
       messageCount.value = messagesRef.current.size;
     },
     
     addMessages: (messages: Message[]) => {
-      messages.forEach(msg => messagesRef.current.set(msg.id, msg));
+      messages.forEach(msg => {
+        if (typeof msg.id === 'number') {
+          messagesRef.current.set(msg.id, msg);
+        } else if (msg.clientMessageId) {
+          // Skip adding to the map by id if id is not a number
+        }
+      });
       messageCount.value = messagesRef.current.size;
     },
     
-    updateMessage: (messageId: number, updates: Partial<Message>) => {
-      const existing = messagesRef.current.get(messageId);
-      console.log(existing,"existing message=======")
-      if (existing) {
-        messagesRef.current.set(messageId, { ...existing, ...updates });
+    updateMessage: (messageId: number | string, updates: Partial<Message>) => {
+      if (typeof messageId === 'number') {
+        const existing = messagesRef.current.get(messageId);
+        console.log(existing, "existing message=======");
+        if (existing) {
+          messagesRef.current.set(messageId, { ...existing, ...updates });
+        }
       }
     },
     
-    replaceMessage: (oldId: number, newMessage: Message) => {
-      console.log('[useChatManager] Replacing optimistic message with real message:', oldId, '->', newMessage.id);
-      messagesRef.current.delete(oldId);
-      messagesRef.current.set(newMessage.id, newMessage);
+    replaceMessage: (oldId: number | string, newMessage: Message) => {
+      if (typeof oldId === 'number') {
+        console.log('[useChatManager] Replacing optimistic message with real message:', oldId, '->', newMessage.id);
+        messagesRef.current.delete(oldId);
+        if (typeof newMessage.id === 'number') {
+          messagesRef.current.set(newMessage.id, newMessage);
+        }
+      }
     },
     
-    findMessage: (messageId: number) => messagesRef.current.get(messageId),
+    findMessage: (messageId: number | string) => {
+      if (typeof messageId === 'number') {
+        return messagesRef.current.get(messageId);
+      }
+      return undefined;
+    },
     
     getMessages: () => Array.from(messagesRef.current.values()).sort((a, b) => 
       new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
@@ -89,24 +115,14 @@ export function useChatManager({
       return;
     }
     console.log('[handleNewMessage] Incoming message object:', message);
-    // Use InteractionManager for non-blocking updates
     InteractionManager.runAfterInteractions(() => {
       const existingMessages = messageUtils.getMessages();
       console.log('[handleNewMessage] Local optimistic IDs:', existingMessages.map(m => m.clientMessageId));
-      // Try to match by clientMessageId first
+      // Only match by clientMessageId
       let optimisticMsg = null;
       if (message.clientMessageId) {
         optimisticMsg = existingMessages.find(
           msg => msg.clientMessageId && msg.clientMessageId === message.clientMessageId
-        );
-      }
-      // Fallback: match by content, sender, and timestamp proximity if clientMessageId is missing
-      if (!optimisticMsg) {
-        optimisticMsg = existingMessages.find(
-          msg => msg.senderId === currentUserId &&
-                 msg.content === message.content &&
-                 msg.id !== message.id &&
-                 Math.abs(new Date(msg.createdAt).getTime() - new Date(message.createdAt).getTime()) < 5000
         );
       }
       if (optimisticMsg) {
@@ -115,11 +131,13 @@ export function useChatManager({
       } else {
         messageUtils.addMessage(message);
       }
-      // Check for buffered delivery events
-      const bufferedEvent = deliveryBufferRef.current.get(message.id);
-      if (bufferedEvent) {
-        handleMessageDelivered(bufferedEvent);
-        deliveryBufferRef.current.delete(message.id);
+      // Only check for buffered delivery events if id is a number
+      if (typeof message.id === 'number') {
+        const bufferedEvent = deliveryBufferRef.current.get(message.id);
+        if (bufferedEvent) {
+          handleMessageDelivered(bufferedEvent);
+          deliveryBufferRef.current.delete(message.id);
+        }
       }
       onStateUpdate({ messages: messageUtils.getMessages() });
       console.log('[useChatManager] Current message IDs after add:', Array.from(messagesRef.current.keys()));
@@ -131,7 +149,8 @@ export function useChatManager({
     console.log(messageUtils, "messageUtils in handleMessageDelivered=======");
     console.log('[useChatManager] handleMessageDelivered: looking for messageId', data.messageId);
     console.log('[useChatManager] Current message IDs:', Array.from(messagesRef.current.keys()));
-    const message = messageUtils.findMessage(data.messageId);
+    // Only look up by number id
+    const message = typeof data.messageId === 'number' ? messageUtils.findMessage(data.messageId) : undefined;
     console.log(message, "message in handleMessageDelivered=======", currentUserId);
     if (message) {
       const currentDeliveredTo = message.deliveryStatus?.deliveredTo || [];
@@ -158,8 +177,8 @@ export function useChatManager({
 
   const handleMessageRead = useCallback((data: { messageId: number; userId: number; readAt: string }) => {
     if (isDestroyedRef.current) return;
-    
-    const message = messageUtils.findMessage(data.messageId);
+    // Only look up by number id
+    const message = typeof data.messageId === 'number' ? messageUtils.findMessage(data.messageId) : undefined;
     if (message) {
       const currentReadBy = message.deliveryStatus?.readBy || [];
       if (!currentReadBy.includes(data.userId)) {
@@ -293,15 +312,15 @@ export function useChatManager({
     try {
       if (socket) {
         // Create optimistic message
-        const clientMessageId = uuid.v4();
+        const clientMessageId = uuid.v4() as string;
         const optimisticMessage: Message = {
-          id: Date.now(),
+          id: clientMessageId,
           content: content.trim(),
           senderId: currentUserId,
           conversationId,
           createdAt: new Date().toISOString(),
           type: messageType,
-          clientMessageId: clientMessageId as string,
+          clientMessageId,
           sender: {
             id: currentUserId,
             name: 'You',
@@ -331,8 +350,8 @@ export function useChatManager({
         return true;
       } else {
         // Fallback to REST API
-        const clientMessageId = uuid.v4();
-        const sentMsg = await conversationApi.sendMessage(conversationId, content.trim(), messageType, clientMessageId as string);
+        const clientMessageId = uuid.v4() as string;
+        const sentMsg = await conversationApi.sendMessage(conversationId, content.trim(), messageType, clientMessageId);
         messageUtils.addMessage(sentMsg);
         onStateUpdate({ messages: messageUtils.getMessages() });
         return true;
@@ -343,15 +362,17 @@ export function useChatManager({
     }
   }, [socket, currentUserId, conversationId, messageUtils, onStateUpdate]);
 
-  const emitDeliveryStatus = useCallback((messageId: number) => {
-    if (!deliveredSetRef.current.has(messageId) && socket) {
+  const emitDeliveryStatus = useCallback((messageId: number | string) => {
+    // Only emit and track delivery status for real messages (number id)
+    if (typeof messageId === 'number' && !deliveredSetRef.current.has(messageId) && socket) {
       deliveredSetRef.current.add(messageId);
       socket.emit('messageDelivered', { messageId, conversationId });
     }
   }, [socket, conversationId]);
 
-  const emitReadStatus = useCallback((messageId: number) => {
-    if (!readSetRef.current.has(messageId) && socket) {
+  const emitReadStatus = useCallback((messageId: number | string) => {
+    // Only emit and track read status for real messages (number id)
+    if (typeof messageId === 'number' && !readSetRef.current.has(messageId) && socket) {
       readSetRef.current.add(messageId);
       socket.emit('messageRead', { messageId, conversationId });
     }
@@ -361,7 +382,7 @@ export function useChatManager({
     if (isDestroyedRef.current) return;
 
     const recentMessages = messageUtils.getRecentMessages(50);
-    
+
     recentMessages.forEach(msg => {
       if (msg.senderId !== currentUserId) {
         const deliveredTo = msg.deliveryStatus?.deliveredTo || [];
@@ -369,9 +390,9 @@ export function useChatManager({
         const isDelivered = msg.deliveryStatus?.isDelivered ?? false;
         const isRead = msg.deliveryStatus?.isRead ?? false;
         const myStatus = msg.deliveryStatus?.myStatus;
-        
-        // Emit delivery status
-        if (!deliveredTo.includes(currentUserId) && !readBy.includes(currentUserId)) {
+
+        // Emit delivery status only for real messages (number id)
+        if (typeof msg.id === 'number' && !deliveredTo.includes(currentUserId) && !readBy.includes(currentUserId)) {
           emitDeliveryStatus(msg.id);
           // Optimistically update
           messageUtils.updateMessage(msg.id, {
@@ -384,9 +405,9 @@ export function useChatManager({
             }
           });
         }
-        
-        // Emit read status
-        if (!readBy.includes(currentUserId)) {
+
+        // Emit read status only for real messages (number id)
+        if (typeof msg.id === 'number' && !readBy.includes(currentUserId)) {
           emitReadStatus(msg.id);
           // Optimistically update
           messageUtils.updateMessage(msg.id, {

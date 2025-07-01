@@ -338,7 +338,7 @@ const ChatScreen: React.FC = () => {
         {item.showDateHeader && (
           <DateHeader text={item.dateHeaderText!} theme={theme} />
         )}
-        <MessageItem item={item} />
+        <MessageItem item={item as any} />
       </>
     ),
 

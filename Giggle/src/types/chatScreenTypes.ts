@@ -1,7 +1,7 @@
 import { Animated } from "react-native";
 
 export interface Message {
-  id: number;
+  id: number | string;
   content: string;
   senderId: number;
   conversationId: number;
