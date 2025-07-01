@@ -28,21 +28,20 @@ const MessageItem = React.memo(({ item }: { item: Message }) => {
     const theme = useTheme();
     const styles = useMemo(() => createStyles(theme), [theme]);
     const isSent = item.senderId === auth.user.id;
-    // Determine tick status
+
     let tickIcon = null;
     if (isSent) {
         if (item.deliveryStatus?.isRead && item.deliveryStatus.readBy && item.deliveryStatus.readBy.length > 0) {
-            // Two blue ticks for read
             tickIcon = (
-                <Text style={[styles.statusIcon, { color: '#2196F3', fontSize: 12, marginLeft: 4, opacity: 0.9 }]}>✓✓</Text>
+                <Text style={[styles.statusIcon, { color: '#0e31e3', fontSize: 12, marginLeft: 4, opacity: 0.9 }]}>✓✓</Text>
             );
         } else if (item.deliveryStatus?.isDelivered && item.deliveryStatus.deliveredTo && item.deliveryStatus.deliveredTo.length > 0) {
-            // Two gray ticks for delivered
+            console.log("Message is delivered to recipient");
             tickIcon = (
-                <Text style={[styles.statusIcon, { color: '#888', fontSize: 12, marginLeft: 4, opacity: 0.8 }]}>✓✓</Text>
+                <Text style={[styles.statusIcon, { color: '#a8a8a8', fontSize: 12, marginLeft: 4, opacity: 0.8 }]}>✓✓</Text>
             );
         } else {
-            // One tick for sent
+            console.log("Message is sent but not delivered or read");
             tickIcon = (
                 <Text style={[styles.statusIcon, { color: theme.onPrimary, fontSize: 12, marginLeft: 4, opacity: 0.8 }]}>✓</Text>
             );

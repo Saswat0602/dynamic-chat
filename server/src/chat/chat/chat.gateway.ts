@@ -109,6 +109,11 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       client.emit('onlineUsers', { users: onlineUsers });
       
       this.logger.log(`User ${userId} connected with socket ${client.id}`);
+      // Log the user-socket mapping using the onlineUsers map
+      if (this.userService['onlineUsers']) {
+        const userSocketArr = Array.from(this.userService['onlineUsers'].entries()).map(([uid, info]) => ({ userId: uid, socketId: info.socketId }));
+        this.logger.log('[ChatGateway] Current user-socket map:', JSON.stringify(userSocketArr));
+      }
       client.emit('connected', { message: 'Successfully connected to chat server' });
       
       // Deliver undelivered messages immediately when user connects
@@ -184,6 +189,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   private async processMessageDelivery(savedMessage: any, conversationId: number, participants: number[]) {
     const senderId = savedMessage.senderId;
     
+    this.logger.log(`[ChatGateway] processMessageDelivery participants:`, participants, 'senderId:', senderId);
     for (const participantId of participants) {
       // Skip the sender
       if (participantId === senderId) continue;
@@ -193,15 +199,16 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       // Check if user is online (has active socket connection)
       const isUserOnline = this.userService.isUserOnline(participantId);
       const participantSocketId = this.userService.getSocketIdByUser(participantId);
-      
+      this.logger.log(`[ChatGateway] Checking participantId: ${participantId}, isUserOnline: ${isUserOnline}, participantSocketId: ${participantSocketId}`);
       if (isUserOnline && participantSocketId) {
         // User is online - deliver message immediately
+        this.logger.log(`[ChatGateway] Emitting newMessage to user ${participantId} (socket: ${participantSocketId}): id=${savedMessage.id}, clientMessageId=${savedMessage.clientMessageId}`);
         this.server.to(participantSocketId).emit('newMessage', {
           ...savedMessage,
           conversationId,
           unread,
         });
-        this.logger.log(`[ChatGateway] Emitting newMessage: id=${savedMessage.id}, clientMessageId=${savedMessage.clientMessageId}`);
+        this.logger.log(`[ChatGateway] Emitted newMessage: id=${savedMessage.id}, clientMessageId=${savedMessage.clientMessageId}`);
         
         // Mark as delivered immediately for online users
         await this.messageService.markAsDeliveredByClientId(savedMessage.clientMessageId, participantId);
@@ -515,8 +522,8 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     return this.userService.getOnlineUsers();
   }
 
-  getConversationMembers(conversationId: number): number[] {
-    return this.conversationService.getConversationMembers(conversationId);
+  async getConversationMembers(conversationId: number): Promise<number[]> {
+    return await this.conversationService.getConversationMembers(conversationId);
   }
 
   getTypingUsers(conversationId: number): number[] {
