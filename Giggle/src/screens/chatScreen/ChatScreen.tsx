@@ -429,7 +429,7 @@ const ChatScreen: React.FC = () => {
             onScroll={eventHandlers.scroll}
             scrollEventThrottle={PERFORMANCE_CONFIG.THROTTLE_SCROLL_MS}
             showsVerticalScrollIndicator={false}
-            ListFooterComponent={renderFunctions.listHeader}
+            // ListFooterComponent={renderFunctions.listHeader}
             maintainVisibleContentPosition={VISIBLE_CONTENT_CONFIG}
             removeClippedSubviews={Platform.OS === 'android'}
             estimatedItemSize={PERFORMANCE_CONFIG.ESTIMATED_MESSAGE_HEIGHT}

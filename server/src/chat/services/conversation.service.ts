@@ -27,9 +27,13 @@ export class ConversationService {
     }
   }
 
-  getConversationMembers(conversationId: number): number[] {
-    const members = this.conversationMembers.get(conversationId);
-    return members ? Array.from(members) : [];
+  async getConversationMembers(conversationId: number): Promise<number[]> {
+    // Fetch all participants from the database
+    const participants = await this.prisma.conversationParticipant.findMany({
+      where: { conversationId },
+      select: { userId: true },
+    });
+    return participants.map(p => p.userId);
   }
 
   addTypingUser(conversationId: number, userId: number) {
