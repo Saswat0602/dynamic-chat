@@ -111,7 +111,6 @@ const ChatDashboardScreen: React.FC = () => {
     return result;
   }, [searchQuery, searchResults, chatData, activeTab, chatStatuses, auth.user?.id]);
   const handleChatPress = (chat: Chat) => {
-    // For personal chats, pass the otherUser as the user param
     if (!chat.isGroup && chat.otherUser) {
       navigation.navigate('chatScreen', { user: chat.otherUser });
     } else {

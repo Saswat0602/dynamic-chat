@@ -25,6 +25,8 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
   const { chatStatuses, setChatStatuses } = useGlobalContext();
 
   useEffect(() => {
+
+    console.log("starting socket connection with accessToken:", accessToken);
     if (!accessToken) {
       if (socket) {
         socket.disconnect();
@@ -33,7 +35,9 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
       setIsConnected(false);
       return;
     }
+    console.log(socket,"socket========")
     if (socket) {
+      console.log("cloing the socket connection");
       socket.disconnect();
     }
     const newSocket = io(SOCKET_URL, {
@@ -83,7 +87,7 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
         };
       });
     };
-
+    console.log(newSocket,"newSocket=======")
     // Listen for newMessage
     newSocket.on('newMessage', (data) => {
       console.log(data,"data=======")
@@ -118,12 +122,13 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
 
     // Clean up on unmount
     return () => {
+      console.log("clean upppppp")
       newSocket.off('onlineUsers', handleOnlineUsers);
       newSocket.off('userStatusChanged', handleUserStatusChanged);
       newSocket.off('newMessage');
       newSocket.off('messageRead');
       newSocket.off('messageDelivered');
-      newSocket.disconnect();
+      // newSocket.disconnect();
       setIsConnected(false);
     };
   }, [accessToken, setChatStatuses, auth?.user?.id]);

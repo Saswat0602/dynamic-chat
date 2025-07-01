@@ -159,21 +159,20 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       return;
     }
     try {
-      // Save the message first
       const savedMessage = await this.messageService.createMessage(messageData);
       this.clearTypingIndicator(client.id);
-      // Update unread counts for all participants except sender
       await this.conversationService.incrementUnread(messageData.conversationId, messageData.senderId);
       const participants = await this.conversationService.getConversationMembers(messageData.conversationId);
       // Send confirmation to sender immediately
+      console.log(participants,"participants=======")
       client.emit('messageSent', { messageId: savedMessage.id, status: 'sent', clientMessageId: savedMessage.clientMessageId });
-      // Emit newMessage to the sender as well, so they can replace the optimistic message
       this.server.to(client.id).emit('newMessage', {
         ...savedMessage,
         conversationId: messageData.conversationId,
         unread: 0, // Sender has no unread
       });
       // Process delivery for each participant
+      this.logger.log(`[ChatGateway] Sending message ${savedMessage.id} to conversation ${messageData.conversationId} participants:`, participants);
       await this.processMessageDelivery(savedMessage, messageData.conversationId, participants);
       this.broadcastTypingUsers(messageData.conversationId);
     } catch (error) {
@@ -191,12 +190,10 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     
     this.logger.log(`[ChatGateway] processMessageDelivery participants:`, participants, 'senderId:', senderId);
     for (const participantId of participants) {
-      // Skip the sender
       if (participantId === senderId) continue;
       
       const { unread } = await this.conversationService.getUnreadAndLastMessage(conversationId, participantId);
       
-      // Check if user is online (has active socket connection)
       const isUserOnline = this.userService.isUserOnline(participantId);
       const participantSocketId = this.userService.getSocketIdByUser(participantId);
       this.logger.log(`[ChatGateway] Checking participantId: ${participantId}, isUserOnline: ${isUserOnline}, participantSocketId: ${participantSocketId}`);

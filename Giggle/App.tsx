@@ -9,6 +9,7 @@ import { setupFCMListeners } from './src/utils/fcm';
 import { requestAllPermissions } from './src/utils/permissions';
 import { useTheme } from './src/utils/themeHelper';
 import { updateUserOnlineStatus } from './src/api/userDataUpdate';
+// import { Socket } from 'socket.io-client';
 
 const theme = {
   ...MD3LightTheme,
@@ -64,3 +65,20 @@ const styles = StyleSheet.create({
 });
 
 export default App;
+
+
+
+
+// // In your main app component
+// useEffect(() => {
+//   const handleAppStateChange = (nextAppState) => {
+//     if (nextAppState === 'background' || nextAppState === 'inactive') {
+//       socket?.disconnect();
+//     } else if (nextAppState === 'active') {
+//       Socket?.connect();
+//     }
+//   };
+
+//   AppState.addEventListener('change', handleAppStateChange);
+//   return () => AppState.removeEventListener('change', handleAppStateChange);
+// }, []);

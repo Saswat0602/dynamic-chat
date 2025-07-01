@@ -33,14 +33,8 @@ const AppNavigator = () => {
   const [loading, setLoading] = useState(true);
   const dispatch = useDispatch<AppDispatch>();
   
-  // Get auth state from Redux with proper type checking
   const auth = useSelector((state: RootState) => state.auth);
-  console.log(auth);
   const isAuthenticated = auth?.isAuthenticated ?? false;
-  const user = auth?.user ?? null;
-  const accessToken = auth?.accessToken ?? null;
-
-  console.log('Auth State:', { isAuthenticated, user, accessToken });
 
   useEffect(() => {
     const checkAuth = async () => {
