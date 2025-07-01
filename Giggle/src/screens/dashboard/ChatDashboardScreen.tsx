@@ -109,7 +109,7 @@ const ChatDashboardScreen: React.FC = () => {
       };
     }));
     return result;
-  }, [searchQuery, searchResults, chatData, activeTab, chatStatuses, auth.user?.id]);
+  }, [searchQuery, searchResults, chatData,chatStatuses,]);
   const handleChatPress = (chat: Chat) => {
     if (!chat.isGroup && chat.otherUser) {
       navigation.navigate('chatScreen', { user: chat.otherUser });

@@ -1,3 +1,5 @@
+
+// Fixed useChatManager.ts
 import { useEffect, useRef, useCallback, useMemo } from 'react';
 import { useSharedValue } from 'react-native-reanimated';
 import { InteractionManager } from 'react-native';
@@ -27,6 +29,16 @@ export function useChatManager({
   const currentUserIdRef = useRef(currentUserId);
   const conversationIdRef = useRef(conversationId);
   const onStateUpdateRef = useRef(onStateUpdate);
+
+  // Store handler references for proper cleanup
+  const handlersRef = useRef<{
+    handleNewMessage?: (message: Message) => void;
+    handleMessageDelivered?: (data: any) => void;
+    handleMessageRead?: (data: any) => void;
+    handleConnect?: () => void;
+    handleDisconnect?: () => void;
+    handleReconnect?: () => void;
+  }>({});
 
   // Update refs when props change (avoids stale closures)
   currentUserIdRef.current = currentUserId;
@@ -93,14 +105,17 @@ export function useChatManager({
       messagesRef.current.clear();
       messageCount.value = 0;
     }
-  }), []); // No dependencies!
+  }), []);
 
   // Stable event handlers using refs to avoid stale closures
   const eventHandlers = useMemo(() => ({
     handleNewMessage: (message: Message) => {
+      // Only handle messages for THIS conversation
       if (isDestroyedRef.current || message.conversationId !== conversationIdRef.current) {
         return;
       }
+
+      console.log('[useChatManager] Received message for conversation:', message.conversationId);
 
       InteractionManager.runAfterInteractions(() => {
         const existingMessages = messageUtils.getMessages();
@@ -131,8 +146,8 @@ export function useChatManager({
       });
     },
 
-    handleMessageDelivered: (data: { messageId: number; userId: number; deliveredAt: string }) => {
-      if (isDestroyedRef.current) return;
+    handleMessageDelivered: (data: { messageId: number; userId: number; deliveredAt: string; conversationId: number }) => {
+      if (isDestroyedRef.current || data.conversationId !== conversationIdRef.current) return;
 
       const message = typeof data.messageId === 'number' ? messageUtils.findMessage(data.messageId) : undefined;
 
@@ -155,8 +170,8 @@ export function useChatManager({
       }
     },
 
-    handleMessageRead: (data: { clientMessageId: string; userId: number; readAt: string }) => {
-      if (isDestroyedRef.current) return;
+    handleMessageRead: (data: { clientMessageId: string; userId: number; readAt: string; conversationId: number }) => {
+      if (isDestroyedRef.current || data.conversationId !== conversationIdRef.current) return;
 
       const existingMessages = messageUtils.getMessages();
       const message = existingMessages.find(
@@ -197,45 +212,93 @@ export function useChatManager({
         socket.emit('joinConversation', { conversationId: conversationIdRef.current });
       }
     }
-  }), [messageUtils]); // Only messageUtils as dependency
+  }), [messageUtils]);
 
   // Socket setup effect - MINIMAL dependencies
   useEffect(() => {
     if (!socket || isDestroyedRef.current) return;
 
-    const socketEventHandlers = {
-      newMessage: eventHandlers.handleNewMessage,
-      messageDelivered: (data: any) => {
-        if (data.conversationId === conversationId) {
-          eventHandlers.handleMessageDelivered(data);
-        }
-      },
-      messageRead: (data: any) => {
-        if (data.conversationId === conversationId) {
-          eventHandlers.handleMessageRead(data);
-        }
-      },
-      connect: eventHandlers.handleConnect,
-      disconnect: eventHandlers.handleDisconnect,
-      reconnect: eventHandlers.handleReconnect
+    console.log('[useChatManager] Setting up socket listeners for conversation:', conversationId);
+
+    // Create conversation-specific handlers
+    const handleNewMessage = (message: Message) => {
+      eventHandlers.handleNewMessage(message);
+    };
+
+    const handleMessageDelivered = (data: any) => {
+      if (data.conversationId === conversationId) {
+        eventHandlers.handleMessageDelivered(data);
+      }
+    };
+
+    const handleMessageRead = (data: any) => {
+      if (data.conversationId === conversationId) {
+        eventHandlers.handleMessageRead(data);
+      }
+    };
+
+    const handleConnect = () => {
+      eventHandlers.handleConnect();
+    };
+
+    const handleDisconnect = () => {
+      eventHandlers.handleDisconnect();
+    };
+
+    const handleReconnect = () => {
+      eventHandlers.handleReconnect();
+    };
+
+    // Store handler references for cleanup
+    handlersRef.current = {
+      handleNewMessage,
+      handleMessageDelivered,
+      handleMessageRead,
+      handleConnect,
+      handleDisconnect,
+      handleReconnect
     };
 
     // Register listeners
-    Object.entries(socketEventHandlers).forEach(([event, handler]) => {
-      socket.on(event, handler);
-    });
+    socket.on('newMessage', handleNewMessage);
+    socket.on('messageDelivered', handleMessageDelivered);
+    socket.on('messageRead', handleMessageRead);
+    socket.on('connect', handleConnect);
+    socket.on('disconnect', handleDisconnect);
+    socket.on('reconnect', handleReconnect);
 
     // Join conversation
     socket.emit('joinConversation', { conversationId });
 
     // Cleanup function
     return () => {
-      Object.keys(socketEventHandlers).forEach(event => {
-        socket.off(event);
-      });
+      console.log('[useChatManager] Cleaning up socket listeners for conversation:', conversationId);
+      
+      const handlers = handlersRef.current;
+      
+      // Remove specific handler references instead of all handlers
+      if (handlers.handleNewMessage) {
+        socket.off('newMessage', handlers.handleNewMessage);
+      }
+      if (handlers.handleMessageDelivered) {
+        socket.off('messageDelivered', handlers.handleMessageDelivered);
+      }
+      if (handlers.handleMessageRead) {
+        socket.off('messageRead', handlers.handleMessageRead);
+      }
+      if (handlers.handleConnect) {
+        socket.off('connect', handlers.handleConnect);
+      }
+      if (handlers.handleDisconnect) {
+        socket.off('disconnect', handlers.handleDisconnect);
+      }
+      if (handlers.handleReconnect) {
+        socket.off('reconnect', handlers.handleReconnect);
+      }
+      
       socket.emit('leaveConversation', { conversationId });
     };
-  }, [socket, conversationId]); // Only socket and conversationId
+  }, [socket, conversationId, eventHandlers]);
 
   // Initialize chat data - separate effect
   useEffect(() => {
@@ -262,7 +325,7 @@ export function useChatManager({
     };
 
     initializeChat();
-  }, [conversationId]); // Only conversationId
+  }, [conversationId, messageUtils]);
 
   // Public API methods - stable references
   const api = useMemo(() => ({
@@ -417,7 +480,7 @@ export function useChatManager({
       messageCount: messageCount.value,
       bufferSize: deliveryBufferRef.current.size
     })
-  }), []); // No dependencies - all stable!
+  }), [messageUtils]);
 
   // Cleanup effect
   useEffect(() => {
@@ -426,7 +489,7 @@ export function useChatManager({
       messageUtils.clear();
       deliveryBufferRef.current.clear();
     };
-  }, []);
+  }, [messageUtils]);
 
   return api;
 }

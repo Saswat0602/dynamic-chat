@@ -1,3 +1,4 @@
+// Fixed SocketContext.tsx
 import React, { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import io, { Socket } from 'socket.io-client';
 import { useSelector } from 'react-redux';
@@ -15,7 +16,7 @@ interface SocketProviderProps {
   children: ReactNode;
 }
 
-const SOCKET_URL = 'http://192.168.43.134:5050/chat'; // Update if needed
+const SOCKET_URL = 'http://192.168.43.134:5050/chat';
 
 export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
   const { accessToken } = useSelector((state: RootState) => state.auth);
@@ -23,6 +24,15 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
   const [isConnected, setIsConnected] = useState(false);
   const [socket, setSocket] = useState<Socket | null>(null);
   const { chatStatuses, setChatStatuses } = useGlobalContext();
+  
+  // Store handler references to ensure proper cleanup
+  const handlersRef = useRef<{
+    handleOnlineUsers?: (data: any) => void;
+    handleUserStatusChanged?: (data: any) => void;
+    handleGlobalNewMessage?: (data: any) => void;
+    handleGlobalMessageRead?: (data: any) => void;
+    handleGlobalMessageDelivered?: (data: any) => void;
+  }>({});
 
   useEffect(() => {
     if (!accessToken) {
@@ -33,40 +43,22 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
       setIsConnected(false);
       return;
     }
+
     if (socket) {
-      console.log("cloing the socket connection");
+      console.log("closing the socket connection");
       socket.disconnect();
     }
+
     const newSocket = io(SOCKET_URL, {
       auth: { token: accessToken },
       transports: ['websocket'],
       forceNew: true,
     });
+
     setSocket(newSocket);
+
     newSocket.on('connect', () => setIsConnected(true));
     newSocket.on('disconnect', () => setIsConnected(false));
-
-    // Global online status event listeners
-    const handleOnlineUsers = (data: { users: { userId: number, lastSeen: string | null }[] }) => {
-      setChatStatuses(prev => {
-        const updated = { ...prev };
-        data.users.forEach(u => {
-          updated[String(u.userId)] = { isOnline: true, lastSeen: u.lastSeen };
-        });
-        return updated;
-      });
-    };
-    const handleUserStatusChanged = (data: { userId: string | number; status: 'online' | 'offline'; timestamp: string | null }) => {
-      setChatStatuses(prev => ({
-        ...prev,
-        [String(data.userId)]: {
-          isOnline: data.status === 'online',
-          lastSeen: data.status === 'offline' ? data.timestamp : null,
-        },
-      }));
-    };
-    newSocket.on('onlineUsers', handleOnlineUsers);
-    newSocket.on('userStatusChanged', handleUserStatusChanged);
 
     // Helper to update chatStatuses
     const updateChatStatus = (
@@ -84,47 +76,100 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
         };
       });
     };
-    // Listen for newMessage
-    newSocket.on('newMessage', (data) => {
-      console.log(data,"data=======")
+
+    // Global online status event listeners
+    const handleOnlineUsers = (data: { users: { userId: number, lastSeen: string | null }[] }) => {
+      setChatStatuses(prev => {
+        const updated = { ...prev };
+        data.users.forEach(u => {
+          updated[String(u.userId)] = { isOnline: true, lastSeen: u.lastSeen };
+        });
+        return updated;
+      });
+    };
+
+    const handleUserStatusChanged = (data: { userId: string | number; status: 'online' | 'offline'; timestamp: string | null }) => {
+      setChatStatuses(prev => ({
+        ...prev,
+        [String(data.userId)]: {
+          isOnline: data.status === 'online',
+          lastSeen: data.status === 'offline' ? data.timestamp : null,
+        },
+      }));
+    };
+
+    // GLOBAL message handlers - only for updating chat list/status
+    const handleGlobalNewMessage = (data: any) => {
+      console.log(data, "global new message=======");
       updateChatStatus(data.conversationId, (prevStatus: any) => ({
         lastMessage: data,
         unread: typeof data.unread === 'number' ? data.unread : 0,
         deliveryStatus: data.deliveryStatus || {},
       }));
+      
       // Emit messageDelivered if not from current user
       if (auth?.user?.id && data.senderId !== auth.user.id) {
-        newSocket.emit('messageDelivered', { clientMessageId: data.clientMessageId, conversationId: data.conversationId });
+        newSocket.emit('messageDelivered', { 
+          clientMessageId: data.clientMessageId, 
+          conversationId: data.conversationId 
+        });
       }
-    });
+    };
 
-    // Listen for messageRead
-    newSocket.on('messageRead', (data) => {
+    const handleGlobalMessageRead = (data: any) => {
       updateChatStatus(data.conversationId, (prevStatus: any) => ({
         unread: typeof data.unread === 'number' ? data.unread : 0,
         lastMessage: data.lastMessage || prevStatus.lastMessage,
         deliveryStatus: data.lastMessage?.deliveryStatus || prevStatus.deliveryStatus || {},
       }));
-    });
+    };
 
-    // Listen for messageDelivered
-    newSocket.on('messageDelivered', (data) => {
+    const handleGlobalMessageDelivered = (data: any) => {
       updateChatStatus(data.conversationId, (prevStatus: any) => ({
         lastMessage: data.lastMessage || prevStatus.lastMessage,
         deliveryStatus: data.lastMessage?.deliveryStatus || prevStatus.deliveryStatus || {},
         unread: typeof data.unread === 'number' ? data.unread : prevStatus.unread,
       }));
-    });
+    };
+
+    // Store handler references
+    handlersRef.current = {
+      handleOnlineUsers,
+      handleUserStatusChanged,
+      handleGlobalNewMessage,
+      handleGlobalMessageRead,
+      handleGlobalMessageDelivered,
+    };
+
+    // Register global listeners
+    newSocket.on('onlineUsers', handleOnlineUsers);
+    newSocket.on('userStatusChanged', handleUserStatusChanged);
+    newSocket.on('newMessage', handleGlobalNewMessage);
+    newSocket.on('messageRead', handleGlobalMessageRead);
+    newSocket.on('messageDelivered', handleGlobalMessageDelivered);
 
     // Clean up on unmount
     return () => {
-      console.log("clean upppppp")
-      newSocket.off('onlineUsers', handleOnlineUsers);
-      newSocket.off('userStatusChanged', handleUserStatusChanged);
-      newSocket.off('newMessage');
-      newSocket.off('messageRead');
-      newSocket.off('messageDelivered');
-      // newSocket.disconnect();
+      console.log("clean up socket context");
+      const handlers = handlersRef.current;
+      
+      // Remove specific handler references
+      if (handlers.handleOnlineUsers) {
+        newSocket.off('onlineUsers', handlers.handleOnlineUsers);
+      }
+      if (handlers.handleUserStatusChanged) {
+        newSocket.off('userStatusChanged', handlers.handleUserStatusChanged);
+      }
+      if (handlers.handleGlobalNewMessage) {
+        newSocket.off('newMessage', handlers.handleGlobalNewMessage);
+      }
+      if (handlers.handleGlobalMessageRead) {
+        newSocket.off('messageRead', handlers.handleGlobalMessageRead);
+      }
+      if (handlers.handleGlobalMessageDelivered) {
+        newSocket.off('messageDelivered', handlers.handleGlobalMessageDelivered);
+      }
+      
       setIsConnected(false);
     };
   }, [accessToken, setChatStatuses, auth?.user?.id]);
@@ -142,4 +187,4 @@ export const useSocket = (): SocketContextType => {
     throw new Error('useSocket must be used within a SocketProvider');
   }
   return context;
-}; 
+};
