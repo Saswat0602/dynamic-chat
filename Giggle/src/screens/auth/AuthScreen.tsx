@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useCallback, useMemo } from 'react';
 import {
   Text,
   View,
@@ -22,12 +22,23 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
 type AuthScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Auth'>;
 
-interface AuthScreenProps { }
+interface FormData {
+  fullName: string;
+  email: string;
+  password: string;
+  phoneNumber: string;
+  identifier: string;
+}
+
+interface AuthScreenProps {}
 
 const AuthScreen: React.FC<AuthScreenProps> = () => {
   const navigation = useNavigation<AuthScreenNavigationProp>();
+  const theme = useTheme();
+  
+  // State management
   const [isSignUp, setIsSignUp] = useState(false);
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<FormData>({
     fullName: '',
     email: '',
     password: '',
@@ -38,66 +49,149 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const theme = useTheme();
   
   const shakeAnimation = useRef(new Animated.Value(0)).current;
 
-  const triggerButtonShake = () => {
+  // Animation function
+  const triggerButtonShake = useCallback(() => {
     shakeAnimation.setValue(0);
     Animated.sequence([
-      Animated.timing(shakeAnimation, {
-        toValue: 10,
-        duration: 50,
-        useNativeDriver: true,
-      }),
-      Animated.timing(shakeAnimation, {
-        toValue: -10,
-        duration: 50,
-        useNativeDriver: true,
-      }),
-      Animated.timing(shakeAnimation, {
-        toValue: 10,
-        duration: 50,
-        useNativeDriver: true,
-      }),
-      Animated.timing(shakeAnimation, {
-        toValue: 0,
-        duration: 50,
-        useNativeDriver: true,
-      }),
+      Animated.timing(shakeAnimation, { toValue: 10, duration: 50, useNativeDriver: true }),
+      Animated.timing(shakeAnimation, { toValue: -10, duration: 50, useNativeDriver: true }),
+      Animated.timing(shakeAnimation, { toValue: 10, duration: 50, useNativeDriver: true }),
+      Animated.timing(shakeAnimation, { toValue: 0, duration: 50, useNativeDriver: true }),
     ]).start();
-  };
+  }, [shakeAnimation]);
 
-  const handleInputChange = (field: string, value: string) => {
-    setFormData(prev => ({
-      ...prev,
-      [field]: value,
-    }));
+  // Clear specific field error when user starts typing
+  const clearFieldError = useCallback((field: string) => {
+    setErrors(prev => {
+      if (prev[field as keyof FormErrors]) {
+        const newErrors = { ...prev };
+        delete newErrors[field as keyof FormErrors];
+        return newErrors;
+      }
+      return prev;
+    });
+  }, []);
 
-    if (errors[field as keyof FormErrors]) {
-      setErrors(prev => ({
-        ...prev,
-        [field]: undefined,
-      }));
+  // Handle input changes
+  const handleInputChange = useCallback((field: string, value: string) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+    // Clear error for this field when user starts typing
+    clearFieldError(field);
+  }, [clearFieldError]);
+
+  // Handle focus
+  const handleFocus = useCallback((field: string) => {
+    setFocusedField(field);
+    // Also clear error when field is focused
+    clearFieldError(field);
+  }, [clearFieldError]);
+
+  // Handle blur
+  const handleBlur = useCallback(() => {
+    setFocusedField(null);
+  }, []);
+
+  // Toggle password visibility
+  const togglePasswordVisibility = useCallback(() => {
+    setShowPassword(prev => !prev);
+  }, []);
+
+  // Map backend errors to form fields
+  const mapBackendError = useCallback((errorMessage: string): Partial<FormErrors> => {
+    const message = errorMessage.toLowerCase();
+    
+    if (isSignUp) {
+      // Email related errors
+      if (message.includes('email')) {
+        if (message.includes('already exists') || message.includes('already registered')) {
+          return { email: 'This email is already registered' };
+        }
+        if (message.includes('invalid') || message.includes('not found')) {
+          return { email: 'Invalid email address' };
+        }
+        return { email: errorMessage };
+      }
+      // Phone number related errors
+      if (message.includes('phone')) {
+        if (message.includes('already exists') || message.includes('already registered')) {
+          return { phoneNumber: 'This phone number is already registered' };
+        }
+        if (message.includes('invalid')) {
+          return { phoneNumber: 'Invalid phone number' };
+        }
+        return { phoneNumber: errorMessage };
+      }
+      // Password related errors
+      if (message.includes('password')) {
+        if (message.includes('incorrect') || message.includes('wrong') || message.includes('invalid')) {
+          return { password: 'Incorrect password' };
+        }
+        return { password: errorMessage };
+      }
+      // Account status errors
+      if (message.includes('not verified') || message.includes('verification')) {
+        return { email: 'Please verify your account first' };
+      }
+      if (message.includes('blocked') || message.includes('suspended')) {
+        return { email: 'Your account has been suspended' };
+      }
+      // Default to email field for general errors
+      return { email: errorMessage };
+    } else {
+      // For sign in, map identifier errors to 'identifier'
+      if (message.includes('identifier') || message.includes('user not found') || message.includes('account not found')) {
+        return { identifier: 'Account not found with this email/phone' };
+      }
+      // Password related errors
+      if (message.includes('password')) {
+        if (message.includes('incorrect') || message.includes('wrong') || message.includes('invalid')) {
+          return { password: 'Incorrect password' };
+        }
+        return { password: errorMessage };
+      }
+      // Account status errors
+      if (message.includes('not verified') || message.includes('verification')) {
+        return { identifier: 'Please verify your account first' };
+      }
+      if (message.includes('blocked') || message.includes('suspended')) {
+        return { identifier: 'Your account has been suspended' };
+      }
+      // Default to identifier field for general errors
+      return { identifier: errorMessage };
     }
-  };
+  }, [isSignUp]);
 
-  const handleSubmit = async () => {
+  // Handle form submission
+  const handleSubmit = useCallback(async () => {
     if (isSubmitting) return;
 
-    const newErrors = validateForm(formData, isSignUp);
-    setErrors(newErrors);
+    console.log('Form submission started');
+    console.log('Current form data:', formData);
     
-    if (Object.keys(newErrors).length > 0) {
-      Vibration.vibrate([0, 200, 50, 200]); 
+    // Clear all previous errors first
+    setErrors({});
+    
+    // Validate form
+    const validationErrors = validateForm(formData, isSignUp);
+    console.log('Validation errors:', validationErrors);
+    
+    if (Object.keys(validationErrors).length > 0) {
+      console.log('Setting validation errors:', validationErrors);
+      setErrors(validationErrors);
+      Vibration.vibrate([0, 200, 50, 200]);
       triggerButtonShake();
       return;
     }
 
+    console.log('Form validation passed, proceeding with API call');
+    setIsSubmitting(true);
+
     try {
-      setIsSubmitting(true);
-      
       if (isSignUp) {
+        console.log('Attempting registration...');
         // Handle registration
         await authApi.register({
           name: formData.fullName,
@@ -105,46 +199,59 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
           password: formData.password,
           phoneNumber: formData.phoneNumber || null,
         });
-        // Navigate to OTP verification screen only for new registrations
+        
+        console.log('Registration successful');
+        // Navigate to OTP verification screen
         navigation.navigate('VerifyOTP', { email: formData.email });
+        Vibration.vibrate(50); // Success vibration
+        
       } else {
+        console.log('Attempting login...');
         // Handle login
         await authApi.login({
           identifier: formData.identifier,
           password: formData.password,
         });
-        // Navigate directly to Dashboard after successful login
+        
+        console.log('Login successful');
         navigation.navigate('Dashboard');
+        Vibration.vibrate(50); // Success vibration
       }
-      
-      // Add a small success vibration
-      Vibration.vibrate(50);
       
     } catch (error: any) {
-      console.error('Error during authentication:', error);
+      console.error('Authentication error:', error);
+      console.error('Error response:', error.response?.data);
       
-      // Handle error message from backend
-      const errorMessage = error.response?.data?.message || error.message;
+      let errorMessage = 'An unexpected error occurred. Please try again.';
       
-      if (errorMessage) {
-        setErrors(prev => ({ ...prev, email: errorMessage }));
-      } else {
-        setErrors(prev => ({ 
-          ...prev, 
-          email: 'An unexpected error occurred. Please try again.' 
-        }));
+      // Extract error message from different possible structures
+      if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error.response?.data?.error) {
+        errorMessage = error.response.data.error;
+      } else if (error.message) {
+        errorMessage = error.message;
       }
       
-      // Error vibration
+      console.log('Extracted error message:', errorMessage);
+      
+      // Map backend error to specific form fields
+      const mappedErrors = mapBackendError(errorMessage);
+      console.log('Mapped errors:', mappedErrors);
+      setErrors(mappedErrors);
+      
+      // Error feedback
       Vibration.vibrate([0, 200, 100, 200]);
       triggerButtonShake();
+      
     } finally {
       setIsSubmitting(false);
     }
-  };
+  }, [formData, isSignUp, isSubmitting, navigation, triggerButtonShake, mapBackendError]);
 
-  const toggleAuthMode = () => {
-    setIsSignUp(!isSignUp);
+  // Toggle between sign up and sign in
+  const toggleAuthMode = useCallback(() => {
+    setIsSignUp(prev => !prev);
     setFormData({
       fullName: '',
       email: '',
@@ -153,27 +260,42 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
       identifier: '',
     });
     setErrors({});
-  };
+    setFocusedField(null);
+    setShowPassword(false);
+  }, []);
 
-  const renderInput = (
+  // Navigate to forgot password
+  const navigateToForgotPassword = useCallback(() => {
+    navigation.navigate('ForgotPassword');
+  }, [navigation]);
+
+  // Memoized input renderer
+  const renderInput = useCallback((
     field: string,
     placeholder: string,
     label: string,
     keyboardType: any = 'default',
     secureTextEntry = false
   ) => {
-    const hasError = errors[field as keyof FormErrors];
+    const hasError = !!errors[field as keyof FormErrors];
+    const errorMessage = errors[field as keyof FormErrors];
+    const isFocused = focusedField === field;
+    const currentValue = formData[field as keyof FormData];
+    
+    console.log(`Rendering ${field} - hasError: ${hasError}, errorMessage: ${errorMessage}`);
     
     return (
       <View style={styles.inputContainer}>
-        <Text style={[styles.inputLabel, { color: theme.onSurfaceVariant }]}>{label}</Text>
+        <Text style={[styles.inputLabel, { color: theme.onSurfaceVariant }]}>
+          {label}
+        </Text>
         <View style={[
           styles.inputWrapper,
           {
             backgroundColor: theme.inputBackground,
             borderColor: hasError 
               ? '#FF5252' 
-              : focusedField === field 
+              : isFocused 
                 ? theme.primary 
                 : theme.border,
             borderWidth: hasError ? 1.5 : 1,
@@ -184,18 +306,27 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
             placeholder={placeholder}
             placeholderTextColor={theme.placeholder}
             keyboardType={keyboardType}
-            autoCapitalize={secureTextEntry ? 'none' : field === 'email' ? 'none' : 'words'}
+            autoCapitalize={secureTextEntry ? 'none' : field === 'email' || field === 'identifier' ? 'none' : 'words'}
             secureTextEntry={secureTextEntry && !showPassword}
-            value={formData[field as keyof typeof formData]}
-            onChangeText={(text) => handleInputChange(field, text)}
-            onFocus={() => setFocusedField(field)}
-            onBlur={() => setFocusedField(null)}
+            value={currentValue}
+            onChangeText={(text) => {
+              console.log(`Input change for ${field}:`, text);
+              handleInputChange(field, text);
+            }}
+            onFocus={() => {
+              console.log(`Field focused: ${field}`);
+              handleFocus(field);
+            }}
+            onBlur={handleBlur}
             editable={!isSubmitting}
+            returnKeyType={secureTextEntry ? 'done' : 'next'}
+            autoCorrect={false}
           />
           {secureTextEntry && (
             <TouchableOpacity
               style={styles.eyeIcon}
-              onPress={() => setShowPassword(!showPassword)}
+              onPress={togglePasswordVisibility}
+              disabled={isSubmitting}
             >
               <Icon
                 name={showPassword ? 'eye-off' : 'eye'}
@@ -205,14 +336,44 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
             </TouchableOpacity>
           )}
         </View>
-        {hasError && (
+        {hasError && errorMessage && (
           <Text style={[styles.errorText, { color: '#FF5252' }]}>
-            {hasError}
+            {errorMessage}
           </Text>
         )}
       </View>
     );
-  };
+  }, [
+    errors,
+    focusedField,
+    formData,
+    theme,
+    showPassword,
+    isSubmitting,
+    handleInputChange,
+    handleFocus,
+    handleBlur,
+    togglePasswordVisibility
+  ]);
+
+  // Memoized button text
+  const buttonText = useMemo(() => {
+    if (isSubmitting) {
+      return isSignUp ? 'Creating Account...' : 'Signing In...';
+    }
+    return isSignUp ? 'Create Account' : 'Sign In';
+  }, [isSubmitting, isSignUp]);
+
+  // Memoized button style
+  const buttonStyle = useMemo(() => [
+    styles.submitButton,
+    {
+      backgroundColor: isSubmitting 
+        ? (theme.primaryVariant || theme.primary + '80') 
+        : theme.primary,
+      opacity: isSubmitting ? 0.8 : 1,
+    }
+  ], [isSubmitting, theme]);
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
@@ -223,6 +384,7 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
         <ScrollView
           contentContainerStyle={styles.scrollContainer}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
         >
           <View style={styles.headerSection}>
             <View style={styles.logoContainer}>
@@ -245,48 +407,44 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
 
             <View style={styles.form}>
               {isSignUp && renderInput('fullName', 'John Doe', 'Full Name')}
+              
               {isSignUp
-                ? renderInput('email', 'your@email.com', 'Email Address ', 'email-address')
-                : renderInput('identifier', 'Email or Phone Number', 'Email or Phone Number', 'default')}
-              {isSignUp && renderInput('phoneNumber', '1234567890', 'Phone Number', 'phone-pad')}
+                ? renderInput('email', 'your@email.com', 'Email Address', 'email-address')
+                : renderInput('identifier', 'Email or Phone Number', 'Email or Phone Number', 'default')
+              }
+              
+              {isSignUp && renderInput('phoneNumber', '1234567890', 'Phone Number (Optional)', 'phone-pad')}
+              
               {renderInput('password', '••••••••', 'Password', 'default', true)}
 
               {!isSignUp && (
                 <TouchableOpacity 
                   style={styles.forgotPassword}
-                  onPress={() => navigation.navigate('ForgotPassword')}
+                  onPress={navigateToForgotPassword}
+                  disabled={isSubmitting}
                 >
-                  <Text style={[styles.forgotPasswordText, { color: theme.primary }]}>
+                  <Text style={[
+                    styles.forgotPasswordText, 
+                    { 
+                      color: theme.primary,
+                      opacity: isSubmitting ? 0.5 : 1 
+                    }
+                  ]}>
                     Forgot Password?
                   </Text>
                 </TouchableOpacity>
               )}
             </View>
 
-            <Animated.View
-              style={{
-                transform: [{ translateX: shakeAnimation }],
-              }}
-            >
+            <Animated.View style={{ transform: [{ translateX: shakeAnimation }] }}>
               <TouchableOpacity
-                style={[
-                  styles.submitButton, 
-                  { 
-                    backgroundColor: isSubmitting 
-                      ? (theme.primaryVariant || theme.primary + '80') 
-                      : theme.primary,
-                    opacity: isSubmitting ? 0.8 : 1,
-                  }
-                ]}
+                style={buttonStyle}
                 onPress={handleSubmit}
                 activeOpacity={0.9}
                 disabled={isSubmitting}
               >
                 <Text style={[styles.submitButtonText, { color: theme.onPrimary }]}>
-                  {isSubmitting 
-                    ? (isSignUp ? 'Creating Account...' : 'Signing In...') 
-                    : (isSignUp ? 'Create Account' : 'Sign In')
-                  }
+                  {buttonText}
                 </Text>
               </TouchableOpacity>
             </Animated.View>
@@ -295,8 +453,17 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
               <Text style={[styles.toggleText, { color: theme.onSurfaceVariant }]}>
                 {isSignUp ? 'Already have an account?' : "Don't have an account?"}
               </Text>
-              <TouchableOpacity onPress={toggleAuthMode} disabled={isSubmitting}>
-                <Text style={[styles.toggleButton, { color: theme.primary, opacity: isSubmitting ? 0.5 : 1 }]}>
+              <TouchableOpacity 
+                onPress={toggleAuthMode} 
+                disabled={isSubmitting}
+              >
+                <Text style={[
+                  styles.toggleButton, 
+                  { 
+                    color: theme.primary, 
+                    opacity: isSubmitting ? 0.5 : 1 
+                  }
+                ]}>
                   {isSignUp ? 'Sign In' : 'Sign Up'}
                 </Text>
               </TouchableOpacity>

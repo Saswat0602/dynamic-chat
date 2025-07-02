@@ -4,14 +4,17 @@ export interface FormErrors {
   password?: string;
   phoneNumber?: string;
   otp?: string;
+  identifier?: string;
 }
 
 export const validateEmail = (email: string): string | null => {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!email.trim()) {
+  const trimmedEmail = email.trim();
+
+  if (!trimmedEmail) {
     return 'Email is required';
   }
-  if (!emailRegex.test(email)) {
+  if (!emailRegex.test(trimmedEmail)) {
     return 'Please enter a valid email address';
   }
   return null;
@@ -27,6 +30,9 @@ export const validatePassword = (password: string): string | null => {
   if (!/(?=.*[A-Z])/.test(password)) {
     return 'Password must contain at least one uppercase letter';
   }
+  if (!/(?=.*[a-z])/.test(password)) {
+    return 'Password must contain at least one lowercase letter';
+  }
   if (!/(?=.*\d)/.test(password)) {
     return 'Password must contain at least one number';
   }
@@ -38,24 +44,38 @@ export const validatePassword = (password: string): string | null => {
 
 export const validatePhoneNumber = (phoneNumber: string): string | null => {
   const cleanPhone = phoneNumber.replace(/\D/g, '');
-  if (!phoneNumber.trim()) {
-    return 'Phone number is required';
+  const trimmedPhone = phoneNumber.trim();
+
+  if (!trimmedPhone) {
+    return null; // Phone number is optional in signup
   }
   if (cleanPhone.length !== 10) {
     return 'Phone number must be exactly 10 digits';
+  }
+  if (!/^[6-9]/.test(cleanPhone)) {
+    return 'Please enter a valid Indian mobile number';
   }
   return null;
 };
 
 export const validateFullName = (fullName: string): string | null => {
-  if (!fullName.trim()) {
+  const trimmedName = fullName.trim();
+
+  if (!trimmedName) {
     return 'Full name is required';
   }
-  if (fullName.trim().length < 2) {
+  if (trimmedName.length < 2) {
     return 'Full name must be at least 2 characters long';
   }
-  if (!/^[a-zA-Z\s]+$/.test(fullName.trim())) {
-    return 'Full name can only contain letters and spaces';
+  if (trimmedName.length > 50) {
+    return 'Full name cannot exceed 50 characters';
+  }
+  if (!/^[a-zA-Z\s.'-]+$/.test(trimmedName)) {
+    return 'Full name can only contain letters, spaces, dots, hyphens, and apostrophes';
+  }
+  // Check for consecutive spaces
+  if (/\s{2,}/.test(trimmedName)) {
+    return 'Full name cannot contain consecutive spaces';
   }
   return null;
 };
@@ -72,23 +92,35 @@ export const validateOTP = (otp: string[]): string | null => {
 };
 
 export const validateForgotPasswordEmail = (email: string): string | null => {
-  const emailError = validateEmail(email);
-  if (emailError) {
-    return emailError;
-  }
-  return null;
+  return validateEmail(email);
 };
 
 export const validateIdentifier = (identifier: string): string | null => {
-  if (!identifier.trim()) {
+  const trimmedIdentifier = identifier.trim();
+
+  if (!trimmedIdentifier) {
     return 'Email or phone number is required';
   }
+
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  const phoneRegex = /^\d{10}$/;
-  if (!emailRegex.test(identifier) && !phoneRegex.test(identifier)) {
-    return 'Enter a valid email or 10-digit phone number';
+  const phoneRegex = /^\d{10}$/; // Accept any 10-digit number
+
+  // Check if it's a valid email
+  if (emailRegex.test(trimmedIdentifier)) {
+    return null;
   }
-  return null;
+
+  // Check if it's a valid phone number
+  if (phoneRegex.test(trimmedIdentifier)) {
+    return null;
+  }
+
+  // If neither email nor phone format is valid
+  if (trimmedIdentifier.includes('@')) {
+    return 'Please enter a valid email address';
+  } else {
+    return 'Please enter a valid 10-digit mobile number or valid email address';
+  }
 };
 
 export const validateForm = (formData: {
@@ -98,29 +130,56 @@ export const validateForm = (formData: {
   phoneNumber: string;
   identifier?: string;
 }, isSignUp: boolean): FormErrors => {
-  const newErrors: FormErrors = {};
+  const errors: FormErrors = {};
 
   if (isSignUp) {
-    const emailError = validateEmail(formData.email);
-    if (emailError) newErrors.email = emailError;
-
-    const passwordError = validatePassword(formData.password);
-    if (passwordError) newErrors.password = passwordError;
-
+    // Full Name validation
     const fullNameError = validateFullName(formData.fullName);
-    if (fullNameError) newErrors.fullName = fullNameError;
+    if (fullNameError) errors.fullName = fullNameError;
 
-    if (formData.phoneNumber) {
+    // Email validation
+    const emailError = validateEmail(formData.email);
+    if (emailError) errors.email = emailError;
+
+    // Phone Number validation (optional for signup)
+    if (formData.phoneNumber && formData.phoneNumber.trim()) {
       const phoneError = validatePhoneNumber(formData.phoneNumber);
-      if (phoneError) newErrors.phoneNumber = phoneError;
+      if (phoneError) errors.phoneNumber = phoneError;
     }
-  } else {
-    const identifierError = validateIdentifier(formData.identifier || '');
-    if (identifierError) newErrors.email = identifierError; // keep error on 'email' for UI compatibility
 
+    // Password validation
     const passwordError = validatePassword(formData.password);
-    if (passwordError) newErrors.password = passwordError;
+    if (passwordError) errors.password = passwordError;
+
+  } else {
+    // Sign In validation
+    const identifierError = validateIdentifier(formData.identifier || '');
+    if (identifierError) {
+      errors.identifier = identifierError; // Use 'identifier' key for sign in
+    }
+
+    // Password validation (simpler for login)
+    if (!formData.password) {
+      errors.password = 'Password is required';
+    }
   }
 
-  return newErrors;
+  return errors;
+};
+
+// Helper function to sanitize form data
+export const sanitizeFormData = (formData: {
+  fullName: string;
+  email: string;
+  password: string;
+  phoneNumber: string;
+  identifier?: string;
+}) => {
+  return {
+    fullName: formData.fullName.trim(),
+    email: formData.email.trim().toLowerCase(),
+    password: formData.password,
+    phoneNumber: formData.phoneNumber.replace(/\D/g, ''),
+    identifier: formData.identifier?.trim().toLowerCase(),
+  };
 };

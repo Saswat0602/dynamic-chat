@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -25,14 +25,6 @@ import ProfileSkeleton from '../../components/loaders/ProfileSkeleton';
 
 type ProfileScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Dashboard'>;
 
-interface UserProfile {
-  name: string;
-  email: string;
-  phone: string;
-  about: string;
-  profileImage: string;
-}
-
 const DEFAULT_PROFILE = {
   name: 'User',
   email: 'user@example.com',
@@ -49,35 +41,22 @@ const ProfileScreen = () => {
 
   // Get user data from Redux store
   const user = useSelector((state: any) => state.auth.user);
-  const [userProfile, setUserProfile] = useState<UserProfile>({
-    name: user?.name || DEFAULT_PROFILE.name,
-    email: user?.email || DEFAULT_PROFILE.email,
-    phone: user?.phoneNumber || DEFAULT_PROFILE.phone,
-    about: user?.bio || DEFAULT_PROFILE.about,
-    profileImage: user?.profilePicture || DEFAULT_PROFILE.profileImage,
-  });
+
+  console.log(user,"user data in profile screen");
 
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [editField, setEditField] = useState<'name' | 'about'>('name');
   const [editValue, setEditValue] = useState('');
   const [isProfilePictureEditorVisible, setIsProfilePictureEditorVisible] = useState(false);
 
-  useEffect(() => {
-    if (user) {
-      setUserProfile({
-        name: user.name || DEFAULT_PROFILE.name,
-        email: user.email || DEFAULT_PROFILE.email,
-        phone: user.phoneNumber || DEFAULT_PROFILE.phone,
-        about: user.bio || DEFAULT_PROFILE.about,
-        profileImage: user.profilePicture || DEFAULT_PROFILE.profileImage,
-      });
-    }
-  }, [user]);
-
-  const handleEditPress = (field: keyof UserProfile) => {
+  const handleEditPress = (field: keyof typeof DEFAULT_PROFILE) => {
     if (field === 'name' || field === 'about') {
       setEditField(field);
-      setEditValue(userProfile[field]);
+      setEditValue(
+        field === 'name'
+          ? user?.name || DEFAULT_PROFILE.name
+          : user?.bio || DEFAULT_PROFILE.about
+      );
       setEditModalVisible(true);
     }
   };
@@ -125,7 +104,7 @@ const ProfileScreen = () => {
     icon: string;
     title: string;
     value: string;
-    field: keyof UserProfile;
+    field: keyof typeof DEFAULT_PROFILE;
     showEdit?: boolean;
   }) => (
     <TouchableOpacity
@@ -181,14 +160,14 @@ const ProfileScreen = () => {
               onPress={() => setIsProfilePictureEditorVisible(true)}
             >
               <Image
-                source={{ uri: userProfile.profileImage }}
+                source={{ uri: user?.profilePicture || DEFAULT_PROFILE.profileImage }}
                 style={styles.profileImage}
               />
               <View style={styles.cameraIconContainer}>
                 <MaterialIcons name="camera-alt" size={24} color={theme.onPrimary} />
               </View>
             </TouchableOpacity>
-            <Text style={styles.profileName}>{userProfile.name}</Text>
+            <Text style={styles.profileName}>{user?.name || DEFAULT_PROFILE.name}</Text>
             <Text style={styles.profileStatus}>Online</Text>
           </View>
         </View>
@@ -200,21 +179,21 @@ const ProfileScreen = () => {
             <ProfileItem
               icon="person"
               title="Name"
-              value={userProfile.name}
+              value={user?.name || DEFAULT_PROFILE.name}
               field="name"
             />
             <View style={styles.divider} />
             <ProfileItem
               icon="chat"
               title="About"
-              value={userProfile.about}
+              value={user?.bio || DEFAULT_PROFILE.about}
               field="about"
             />
             <View style={styles.divider} />
             <ProfileItem
               icon="email"
               title="Email"
-              value={userProfile.email}
+              value={user?.email || DEFAULT_PROFILE.email}
               field="email"
               showEdit={false}
             />
@@ -222,7 +201,7 @@ const ProfileScreen = () => {
             <ProfileItem
               icon="phone"
               title="Phone"
-              value={userProfile.phone}
+              value={user?.phoneNumber || DEFAULT_PROFILE.phone}
               field="phone"
               showEdit={false}
             />
@@ -268,29 +247,16 @@ const ProfileScreen = () => {
       <ProfileDataUpdate
         isVisible={editModalVisible}
         field={editField}
-        value={editValue}
-        onClose={() => {
-          setEditModalVisible(false);
-          if (user) {
-            setUserProfile({
-              name: user.name || DEFAULT_PROFILE.name,
-              email: user.email || DEFAULT_PROFILE.email,
-              phone: user.phoneNumber || DEFAULT_PROFILE.phone,
-              about: user.bio || DEFAULT_PROFILE.about,
-              profileImage: user.profilePicture || DEFAULT_PROFILE.profileImage,
-            });
-          }
-        }}
+        value={editField === 'name' ? user?.name || DEFAULT_PROFILE.name : user?.bio || DEFAULT_PROFILE.about}
+        onClose={() => setEditModalVisible(false)}
       />
 
       <ProfilePictureEditor
         isVisible={isProfilePictureEditorVisible}
         onClose={() => setIsProfilePictureEditorVisible(false)}
-        currentImage={userProfile.profileImage}
-        onImageUpdated={(url) => {
-          setUserProfile(prev => ({ ...prev, profileImage: url || DEFAULT_PROFILE.profileImage }));
-        }}
-        userName={userProfile.name}
+        currentImage={user?.profilePicture || DEFAULT_PROFILE.profileImage}
+        onImageUpdated={() => { }}
+        userName={user?.name || DEFAULT_PROFILE.name}
       />
     </View>
   );

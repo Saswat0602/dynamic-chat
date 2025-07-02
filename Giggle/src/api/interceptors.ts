@@ -35,6 +35,33 @@ export const responseInterceptor = async (error: AxiosError): Promise<never> => 
     } as ErrorResponse);
   }
 
+  // List of endpoints that should NOT trigger refresh logic
+  const publicEndpoints = [
+    '/auth/login',
+    '/auth/register',
+    '/auth/verify-otp',
+    '/auth/forgot-password',
+    '/auth/reset-password',
+    // add any other public endpoints here
+  ];
+
+  // If the request is for a public endpoint, just return the error
+  if (publicEndpoints.some(endpoint => originalRequest.url?.includes(endpoint))) {
+    // Try to return the backend error message if available
+    const backendMessage = (error.response.data as any)?.message;
+    const data = error.response.data;
+    if (data && typeof data === 'object') {
+      return Promise.reject({
+        message: backendMessage || 'An error occurred',
+        ...data
+      });
+    } else {
+      return Promise.reject({
+        message: backendMessage || 'An error occurred'
+      });
+    }
+  }
+
   // If access token expired (401), try to refresh ONCE
   if (error.response.status === 401 && !originalRequest._retry) {
     originalRequest._retry = true;

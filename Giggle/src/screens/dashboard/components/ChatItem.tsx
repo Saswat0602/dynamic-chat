@@ -36,10 +36,11 @@ export const ChatItem = React.memo(({
         isOnline = false;
     }
     let tickIcon = null;
-    if (chat.lastMessageObj?.sender?.id === auth.user.id) {
-        if (chat.lastMessageObj.deliveryStatus?.isRead && chat.lastMessageObj.deliveryStatus.readBy?.length) {
+    if (chat?.lastMessageObj && chat?.lastMessageObj?.sender?.id === auth?.user?.id) {
+        const deliveryStatus = chat.lastMessageObj.deliveryStatus;
+        if (deliveryStatus?.isRead && deliveryStatus.readBy?.length) {
             tickIcon = <Text style={{ color: '#0e31e3', fontSize: 12, marginRight: 4, opacity: 0.9 }}>✓✓</Text>;
-        } else if (chat.lastMessageObj.deliveryStatus?.isDelivered && chat.lastMessageObj.deliveryStatus.deliveredTo?.length) {
+        } else if (deliveryStatus?.isDelivered && deliveryStatus.deliveredTo?.length) {
             tickIcon = <Text style={{ color: '#a8a8a8', fontSize: 12, marginRight: 4, opacity: 0.8 }}>✓✓</Text>;
         } else {
             tickIcon = <Text style={{ color: "#a8a8a8", fontSize: 12, marginRight: 4, opacity: 0.8 }}>✓</Text>;

@@ -60,11 +60,13 @@ export const authApi = {
   login: async (data: LoginData): Promise<AuthResponse> => {
     try {
       const fcmToken = await getFCMToken();
+      console.log(fcmToken,"fcmToken=========")
       const response = await api.post<AuthResponse>('/auth/login', {
         identifier: data.identifier,
         password: data.password,
         fcmToken
       });
+      console.log(response,"response========")
       const { data: responseData } = response.data;
       
       if (responseData?.accessToken && responseData?.refreshToken && responseData?.user) {
@@ -75,6 +77,7 @@ export const authApi = {
           refreshToken: responseData.refreshToken
         }));
       }
+      console.log(response.data,"response.data====")
 
       return response.data;
     } catch (error) {

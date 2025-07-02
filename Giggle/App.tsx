@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { SafeAreaView, StyleSheet, StatusBar, Platform, View, useColorScheme } from 'react-native';
 import { PaperProvider, MD3LightTheme } from 'react-native-paper';
-import { Provider } from 'react-redux';
+import { Provider, useSelector } from 'react-redux';
 import store from './src/redux/store';
 import { GlobalProvider } from './src/context/GlobalContext';
 import AppNavigator from './src/navigation/Appnavigator';
@@ -19,21 +19,22 @@ const theme = {
   },
 };
 
-function App(): React.JSX.Element {
+function AppWithOnlineStatus() {
   const currentTheme = useTheme();
   const colorScheme = useColorScheme();
+  const isAuthenticated = useSelector((state: any) => state.auth.isAuthenticated);
 
   useEffect(() => {
     setupFCMListeners();
     requestAllPermissions();
-    
-    // Ensure global store reference is set
     if (typeof global !== 'undefined') {
       (global as any).__REDUX_STORE__ = store;
     }
-    // Set user as online when app opens
-    updateUserOnlineStatus(true).catch(() => {});
-  }, []);
+    // Only set user as online if authenticated
+    if (isAuthenticated) {
+      updateUserOnlineStatus(true).catch(() => {});
+    }
+  }, [isAuthenticated]);
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: currentTheme.background }]}>
@@ -47,13 +48,19 @@ function App(): React.JSX.Element {
         translucent={Platform.OS === 'android'}
       />
       <PaperProvider theme={theme}>
-        <Provider store={store}>
-          <GlobalProvider>
-            <AppNavigator />
-          </GlobalProvider>
-        </Provider>
+        <GlobalProvider>
+          <AppNavigator />
+        </GlobalProvider>
       </PaperProvider>
     </SafeAreaView>
+  );
+}
+
+function App(): React.JSX.Element {
+  return (
+    <Provider store={store}>
+      <AppWithOnlineStatus />
+    </Provider>
   );
 }
 

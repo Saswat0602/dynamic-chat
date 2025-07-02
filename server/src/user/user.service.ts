@@ -83,11 +83,11 @@ export class UserService {
     return user;
   }
 
-
   async validateUser({ identifier, password }: { identifier: string; password: string }) {
-    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
+    const trimmedIdentifier = identifier.trim();
+    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedIdentifier);
     const user = await this.prisma.user.findFirst({
-      where: isEmail ? { email: identifier } : { phoneNumber: identifier },
+      where: isEmail ? { email: trimmedIdentifier } : { phoneNumber: trimmedIdentifier },
       select: {
         id: true,
         email: true,
@@ -106,24 +106,30 @@ export class UserService {
       }
     });
 
-    if (!user) throw new UnauthorizedException('Invalid credentials');
+    if (!user) {
+      throw new UnauthorizedException(
+        isEmail
+          ? 'No account found with this email address'
+          : 'No account found with this phone number'
+      );
+    }
 
     const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) throw new UnauthorizedException('Invalid credentials');
+    if (!isMatch) throw new UnauthorizedException('Incorrect password');
 
     if (!user.isActive) {
       const newOtp = Math.floor(100000 + Math.random() * 900000).toString();
       const newExpiry = new Date(Date.now() + 15 * 60 * 1000);
 
       await this.prisma.user.update({
-        where: isEmail ? { email: identifier } : { phoneNumber: identifier },
+        where: isEmail ? { email: trimmedIdentifier } : { phoneNumber: trimmedIdentifier },
         data: {
           otpCode: newOtp,
           otpExpiresAt: newExpiry,
         },
       });
 
-      if (isEmail) await this.mailService.sendOTPEmail(identifier, newOtp);
+      if (isEmail) await this.mailService.sendOTPEmail(trimmedIdentifier, newOtp);
 
       throw new UnauthorizedException('Account not verified. A new OTP has been sent.');
     }
@@ -132,14 +138,13 @@ export class UserService {
     return userWithoutPassword;
   }
 
-
-
   async findById(id: number) {
     return this.prisma.user.findUnique({ where: { id } });
   }
 
   async verifyOTP(email: string, otp: string) {
-    const user = await this.prisma.user.findUnique({ where: { email } });
+    const trimmedEmail = email.trim();
+    const user = await this.prisma.user.findUnique({ where: { email: trimmedEmail } });
 
     if (
       !user ||
@@ -151,7 +156,7 @@ export class UserService {
     }
 
     const updatedUser = await this.prisma.user.update({
-      where: { email },
+      where: { email: trimmedEmail },
       data: {
         isActive: true,
         otpCode: null,
@@ -177,31 +182,32 @@ export class UserService {
     return updatedUser;
   }
 
-
   async initiatePasswordReset(email: string) {
-    const user = await this.prisma.user.findUnique({ where: { email } });
+    const trimmedEmail = email.trim();
+    const user = await this.prisma.user.findUnique({ where: { email: trimmedEmail } });
     if (!user) throw new NotFoundException('User not found');
 
     const resetOtpCode = Math.floor(100000 + Math.random() * 900000).toString();
     const resetOtpExpiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes expiry
 
     await this.prisma.user.update({
-      where: { email },
+      where: { email: trimmedEmail },
       data: {
         resetOtpCode,
         resetOtpExpiresAt,
       },
     });
 
-    await this.mailService.sendResetOTPEmail(email, resetOtpCode);
+    await this.mailService.sendResetOTPEmail(trimmedEmail, resetOtpCode);
 
     return true;
   }
 
   async resetPassword(email: string, otp: string, newPassword: string) {
+    const trimmedEmail = email.trim();
     const user = await this.prisma.user.findFirst({
       where: {
-        email,
+        email: trimmedEmail,
         resetOtpCode: otp,
         resetOtpExpiresAt: {
           gt: new Date(),
@@ -243,8 +249,10 @@ export class UserService {
     });
     return updateResult;
   }
+
   async updateUserOTP(email: string) {
-    const user = await this.prisma.user.findUnique({ where: { email } });
+    const trimmedEmail = email.trim();
+    const user = await this.prisma.user.findUnique({ where: { email: trimmedEmail } });
     if (!user) {
       throw new NotFoundException('User not found');
     }
@@ -253,14 +261,14 @@ export class UserService {
     const newExpiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes expiry
 
     const updatedUser = await this.prisma.user.update({
-      where: { email },
+      where: { email: trimmedEmail },
       data: {
         otpCode: newOtp,
         otpExpiresAt: newExpiry,
       },
     });
 
-    await this.mailService.sendOTPEmail(email, newOtp);
+    await this.mailService.sendOTPEmail(trimmedEmail, newOtp);
     return updatedUser;
   }
 
