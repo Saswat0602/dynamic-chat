@@ -15,7 +15,6 @@ export class AppController {
   async callGoogle(): Promise<string> {
     try {
       const response = await axios.get('https://www.google.com');
-      console.log("object", response.status);
       return `Status: ${response.status} - Successfully fetched Google homepage`;
     } catch (error) {
       console.error('Error fetching Google:', error.message);

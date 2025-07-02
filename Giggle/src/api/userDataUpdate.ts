@@ -8,7 +8,6 @@ export const updateUserProfile = async (data: {
     bio?: string;
     profilePicture?: string;
 }) => {
-    console.log(data, "data in updateUserProfile");
     const response = await api.patch('/users/me', data);
     if (response.data && response.data.user) {
         store.dispatch(updateUserData(response.data.user));

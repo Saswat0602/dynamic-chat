@@ -100,7 +100,6 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
 
     // GLOBAL message handlers - only for updating chat list/status
     const handleGlobalNewMessage = (data: any) => {
-      console.log(data, "global new message=======");
       updateChatStatus(data.conversationId, (prevStatus: any) => ({
         lastMessage: data,
         unread: typeof data.unread === 'number' ? data.unread : 0,
@@ -150,7 +149,6 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
 
     // Clean up on unmount
     return () => {
-      console.log("clean up socket context");
       const handlers = handlersRef.current;
       
       // Remove specific handler references

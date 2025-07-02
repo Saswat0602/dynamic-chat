@@ -100,7 +100,6 @@ export class AuthController {
       }
 
       const tokens = await this.authService.login(user);
-      console.log(user, "user============")
       return {
         status: 'success',
         message: 'OTP verified successfully',

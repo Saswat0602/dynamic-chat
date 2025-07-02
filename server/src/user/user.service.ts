@@ -46,7 +46,6 @@ export class UserService {
     phoneNumber?: string;
   }) {
     const { email, password, name, phoneNumber } = data;
-    console.log(data, "data in teh create user")
 
     if (!password) {
       throw new BadRequestException('Password is required');
@@ -141,8 +140,6 @@ export class UserService {
 
   async verifyOTP(email: string, otp: string) {
     const user = await this.prisma.user.findUnique({ where: { email } });
-    console.log(user.otpCode, "otp", user.otpExpiresAt < new Date(), "check the expiry");
-    console.log(otp, "user in verify otp", user.otpCode === String(otp));
 
     if (
       !user ||
@@ -226,7 +223,6 @@ export class UserService {
   }
 
   async updateUser(id: number, updateUserDto: UpdateUserDto) {
-    console.log('UserService.updateUser - incoming updateUserDto:', updateUserDto);
     const user = await this.prisma.user.findUnique({ where: { id } });
     if (!user) {
       throw new NotFoundException('User not found');
@@ -240,13 +236,11 @@ export class UserService {
         safeUpdate[key] = updateUserDto[key];
       }
     }
-    console.log('UserService.updateUser - safeUpdate:', safeUpdate);
 
     const updateResult = await this.prisma.user.update({
       where: { id },
       data: safeUpdate,
     });
-    // console.log('UserService.updateUser - updateResult:', updateResult);
     return updateResult;
   }
   async updateUserOTP(email: string) {

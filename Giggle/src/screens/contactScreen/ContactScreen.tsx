@@ -46,15 +46,10 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({
 
   useEffect(() => {
     const loadContacts = async () => {
-      // Wait for auth state to be loaded
       if (!isLoaded) {
-        console.log('Auth state not loaded yet, waiting...'); // DEBUG
         return;
       }
-
-      // Check if we have a valid token
       if (!accessToken) {
-        console.log('No access token available, skipping API call'); // DEBUG
         setLoading(false);
         return;
       }
@@ -72,14 +67,9 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({
           if (granted === PermissionsAndroid.RESULTS.GRANTED) {
             const deviceContacts = await ContactsModule.getContacts();
             const phoneNumbers = deviceContacts.map((c: any) => c.phoneNumber).filter(Boolean);
-            
-            console.log('Current access token:', accessToken); // DEBUG
-            console.log('Phone numbers to fetch:', phoneNumbers); // DEBUG
-            
             setLoading(true);
             try {
               const users = await fetchMatchedContacts(phoneNumbers).unwrap();
-              console.log('Successfully fetched users:', users); // DEBUG
               setMatchedContacts(users.map((u: any) => ({
                 id: String(u.id),
                 name: u.name,
@@ -92,7 +82,6 @@ const ContactsScreen: React.FC<ContactsScreenProps> = ({
               })));
             } catch (err) {
               console.error('Error fetching matched contacts:', err);
-              console.error('Error details:', JSON.stringify(err, null, 2)); // DEBUG
               setMatchedContacts([]);
             } finally {
               setLoading(false);

@@ -26,10 +26,8 @@ const customBaseQuery = (): BaseQueryFn<
   try {
     // Get token directly from global store
     const globalStore = (global as any).__REDUX_STORE__;
-    console.log('Global store available:', !!globalStore); // DEBUG
     
     if (!globalStore) {
-      console.error('Global store not available!'); // DEBUG
       return {
         error: {
           status: 401,
@@ -39,8 +37,6 @@ const customBaseQuery = (): BaseQueryFn<
     }
     
     const token = globalStore?.getState()?.auth?.accessToken;
-    console.log('Custom base query token:', token); // DEBUG
-    console.log('Global store state:', globalStore?.getState()?.auth); // DEBUG
     
     const response = await axios({
       url: `${API_URL}${url}`,

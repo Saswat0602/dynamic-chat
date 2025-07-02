@@ -33,7 +33,7 @@ export const requestAllPermissions = async () => {
 
     Object.entries(granted).forEach(([key, value]) => {
       if (value === PermissionsAndroid.RESULTS.GRANTED) {
-        console.log(`${key} granted`);
+        // console.log(`${key} granted`);
       } else {
         console.warn(`${key} denied`);
       }

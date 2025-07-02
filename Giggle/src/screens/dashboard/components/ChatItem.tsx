@@ -35,7 +35,6 @@ export const ChatItem = React.memo(({
         // Optionally, group logic here
         isOnline = false;
     }
-    console.log("coming here", chat.lastMessageObj.deliveryStatus);
     let tickIcon = null;
     if (chat.lastMessageObj?.sender?.id === auth.user.id) {
         if (chat.lastMessageObj.deliveryStatus?.isRead && chat.lastMessageObj.deliveryStatus.readBy?.length) {
@@ -43,7 +42,6 @@ export const ChatItem = React.memo(({
         } else if (chat.lastMessageObj.deliveryStatus?.isDelivered && chat.lastMessageObj.deliveryStatus.deliveredTo?.length) {
             tickIcon = <Text style={{ color: '#a8a8a8', fontSize: 12, marginRight: 4, opacity: 0.8 }}>✓✓</Text>;
         } else {
-            console.log("3rd case")
             tickIcon = <Text style={{ color: "#a8a8a8", fontSize: 12, marginRight: 4, opacity: 0.8 }}>✓</Text>;
         }
     }

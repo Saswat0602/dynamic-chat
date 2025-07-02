@@ -16,7 +16,6 @@ export const authApi = {
         ...data,
         phoneNumber: data.phoneNumber || null,
       });
-      console.log('Registration response:', response.data);
       return response.data;
     } catch (error) {
       console.error('Registration error:', error);
@@ -26,14 +25,11 @@ export const authApi = {
 
   verifyOTP: async (data: VerifyOTPData): Promise<AuthResponse> => {
     try {
-      console.log('Verifying OTP with data:', data);
       const fcmToken = await getFCMToken();
       const response = await api.post<AuthResponse>('/auth/verify-otp', {
         ...data,
         fcmToken
       });
-      console.log('OTP verification response:', response.data);
-      
       const { data: responseData } = response.data;
       if (responseData?.accessToken && responseData?.refreshToken && responseData?.user) {
         // Store in Redux
@@ -64,7 +60,6 @@ export const authApi = {
   login: async (data: LoginData): Promise<AuthResponse> => {
     try {
       const fcmToken = await getFCMToken();
-      console.log(fcmToken,"fcmToken=====")
       const response = await api.post<AuthResponse>('/auth/login', {
         identifier: data.identifier,
         password: data.password,

@@ -118,7 +118,6 @@ export class MessageService {
       where: { messageId_userId: { messageId: message.id, userId } },
     });
     if (existing && existing.isRead) {
-      console.log('[MessageService] Already read:', clientMessageId, userId);
       return false;
     }
     await this.prisma.messageReadStatus.upsert({
@@ -126,7 +125,6 @@ export class MessageService {
       update: { isRead: true, readAt: new Date() },
       create: { messageId: message.id, userId, isRead: true, readAt: new Date() },
     });
-    console.log('[MessageService] Marked as read:', clientMessageId, userId);
     return true;
   }
 

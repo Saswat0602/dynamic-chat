@@ -2,6 +2,7 @@ import { Injectable, NotFoundException, BadRequestException } from '@nestjs/comm
 import { PrismaService } from '../../utils/prisma.service';
 import { CreatePersonalConversationDto } from '../dto/create-personal-conversation.dto';
 import { CreateGroupConversationDto } from '../dto/create-group-conversation.dto';
+import { normalizeDeliveryStatus } from '../utils/message.utils';
 
 @Injectable()
 export class ConversationService {
@@ -112,8 +113,6 @@ export class ConversationService {
       let lastMessage = null;
       if (conv.lastMessage) {
         const status = conv.lastMessage.readStatus || [];
-        const deliveredTo = status.filter(s => s.isRead === false).map(s => s.userId);
-        const readBy = status.filter(s => s.isRead === true).map(s => s.userId);
         lastMessage = {
           id: conv.lastMessage.id,
           content: conv.lastMessage.content,
@@ -123,15 +122,9 @@ export class ConversationService {
             name: conv.lastMessage.sender.name,
             profilePicture: conv.lastMessage.sender.profilePicture,
           },
-          deliveryStatus: {
-            isDelivered: deliveredTo.length > 0,
-            deliveredTo,
-            isRead: readBy.length > 0,
-            readBy,
-          },
+          deliveryStatus: normalizeDeliveryStatus(status),
           clientMessageId: conv.lastMessage.clientMessageId, // Always include clientMessageId
         };
-        console.log('[ConversationService] lastMessage:', lastMessage.id, 'clientMessageId:', lastMessage.clientMessageId);
       }
       return {
         id: conv.id,
@@ -393,8 +386,6 @@ export class ConversationService {
     let lastMessage = null;
     if (conversation?.lastMessage) {
       const status = conversation.lastMessage.readStatus || [];
-      const deliveredTo = status.filter(s => s.isRead === false).map(s => s.userId);
-      const readBy = status.filter(s => s.isRead === true).map(s => s.userId);
       lastMessage = {
         id: conversation.lastMessage.id,
         content: conversation.lastMessage.content,
@@ -404,15 +395,9 @@ export class ConversationService {
           name: conversation.lastMessage.sender.name,
           profilePicture: conversation.lastMessage.sender.profilePicture,
         },
-        deliveryStatus: {
-          isDelivered: deliveredTo.length > 0,
-          deliveredTo,
-          isRead: readBy.length > 0,
-          readBy,
-        },
+        deliveryStatus: normalizeDeliveryStatus(status),
         clientMessageId: conversation.lastMessage.clientMessageId, // Always include clientMessageId
       };
-      console.log('[ConversationService] lastMessage:', lastMessage.id, 'clientMessageId:', lastMessage.clientMessageId);
     }
     return {
       unread: participant?.unread || 0,

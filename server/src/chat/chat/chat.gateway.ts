@@ -15,6 +15,7 @@ import { ConversationService } from '../services/conversation.service';
 import { MessageService } from '../services/message.service';
 import { PrismaService } from '../../utils/prisma.service';
 import { AuthService } from '../../auth/auth.service';
+import { normalizeDeliveryStatus } from '../utils/message.utils';
 
 interface MessageData {
   conversationId: number;
@@ -165,10 +166,13 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       const participants = await this.conversationService.getConversationMembers(messageData.conversationId);
       // Send confirmation to sender immediately
       client.emit('messageSent', { messageId: savedMessage.id, status: 'sent', clientMessageId: savedMessage.clientMessageId });
+      const fullMessage = await this.messageService.findByClientMessageId(savedMessage.clientMessageId);
+      const readStatus = await this.prisma.messageReadStatus.findMany({ where: { messageId: fullMessage.id } });
       this.server.to(client.id).emit('newMessage', {
         ...savedMessage,
         conversationId: messageData.conversationId,
         unread: 0, // Sender has no unread
+        deliveryStatus: normalizeDeliveryStatus(readStatus),
       });
       // Process delivery for each participant
       this.logger.log(`[ChatGateway] Sending message ${savedMessage.id} to conversation ${messageData.conversationId} participants:`, participants);
@@ -199,10 +203,13 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       if (isUserOnline && participantSocketId) {
         // User is online - deliver message immediately
         this.logger.log(`[ChatGateway] Emitting newMessage to user ${participantId} (socket: ${participantSocketId}): id=${savedMessage.id}, savedMessage=${savedMessage}`);
+        const fullMessage = await this.messageService.findByClientMessageId(savedMessage.clientMessageId);
+        const readStatus = await this.prisma.messageReadStatus.findMany({ where: { messageId: fullMessage.id } });
         this.server.to(participantSocketId).emit('newMessage', {
           ...savedMessage,
           conversationId,
           unread,
+          deliveryStatus: normalizeDeliveryStatus(readStatus),
         });
         this.logger.log(`[ChatGateway] Emitted newMessage: id=${savedMessage.id}, clientMessageId=${savedMessage.clientMessageId}`);
         
@@ -495,10 +502,13 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
           
           // Send the message to this user
           const { unread } = await this.conversationService.getUnreadAndLastMessage(conv.id, userId);
+          const fullMessage = await this.messageService.findByClientMessageId(msg.clientMessageId);
+          const readStatus = await this.prisma.messageReadStatus.findMany({ where: { messageId: fullMessage.id } });
           client.emit('newMessage', {
             ...msg,
             conversationId: conv.id,
             unread,
+            deliveryStatus: normalizeDeliveryStatus(readStatus),
           });
           
           totalDelivered++;

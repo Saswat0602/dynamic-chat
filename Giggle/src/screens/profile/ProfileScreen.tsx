@@ -49,7 +49,6 @@ const ProfileScreen = () => {
 
   // Get user data from Redux store
   const user = useSelector((state: any) => state.auth.user);
-  console.log(user, "user====")
   const [userProfile, setUserProfile] = useState<UserProfile>({
     name: user?.name || DEFAULT_PROFILE.name,
     email: user?.email || DEFAULT_PROFILE.email,

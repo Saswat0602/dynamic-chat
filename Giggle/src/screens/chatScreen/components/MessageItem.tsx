@@ -36,12 +36,10 @@ const MessageItem = React.memo(({ item }: { item: Message }) => {
                 <Text style={[styles.statusIcon, { color: '#0e31e3', fontSize: 12, marginLeft: 4, opacity: 0.9 }]}>✓✓</Text>
             );
         } else if (item.deliveryStatus?.isDelivered && item.deliveryStatus.deliveredTo && item.deliveryStatus.deliveredTo.length > 0) {
-            console.log("Message is delivered to recipient");
             tickIcon = (
                 <Text style={[styles.statusIcon, { color: '#a8a8a8', fontSize: 12, marginLeft: 4, opacity: 0.8 }]}>✓✓</Text>
             );
         } else {
-            console.log("Message is sent but not delivered or read");
             tickIcon = (
                 <Text style={[styles.statusIcon, { color: '#a8a8a8', fontSize: 12, marginLeft: 4, opacity: 0.8 }]}>✓</Text>
             );
