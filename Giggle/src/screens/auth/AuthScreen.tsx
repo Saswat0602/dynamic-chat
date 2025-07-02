@@ -154,7 +154,7 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
       }
       
     } catch (error: any) {
-      console.error('Error response:', error.response?.data);
+      console.error('Error response:', error.message);
       
       let errorMessage = 'An unexpected error occurred. Please try again.';
       if (error.response?.data?.message) {

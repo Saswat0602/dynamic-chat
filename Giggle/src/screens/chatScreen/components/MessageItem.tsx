@@ -5,23 +5,8 @@ import { createStyles } from "../ChactScreen.style";
 import { useTheme } from "../../../utils/themeHelper";
 import { useSelector } from "react-redux";
 import { RootState } from "../../../redux/store";
+import { Message } from "../../../types/chatScreenTypes";
 
-interface Message {
-    id: number;
-    content: string;
-    senderId: number;
-    conversationId: number;
-    createdAt: string;
-    type: string;
-    sender?: any;
-    deliveryStatus?: {
-        isDelivered: boolean;
-        deliveredTo: number[];
-        isRead: boolean;
-        readBy: number[];
-        myStatus?: any;
-    };
-}
 
 const MessageItem = React.memo(({ item }: { item: Message }) => {
     const auth = useSelector((state: RootState) => state.auth);

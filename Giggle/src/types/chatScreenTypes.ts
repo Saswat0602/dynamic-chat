@@ -59,7 +59,7 @@ export interface UIState {
 
 
 
-interface ChatHeaderProps {
+export interface ChatHeaderProps {
     navigation: {
         goBack: () => void;
     };
@@ -68,4 +68,12 @@ interface ChatHeaderProps {
     slideAnim: Animated.Value,
     setIsUserDetailsVisible: (visible: boolean) => void;
     setIsOptionsMenuVisible: (visible: boolean) => void;
+}
+
+export interface ProfilePictureViewerProps {
+    isVisible: boolean;
+    onClose: () => void;
+    imageUri?: string;
+    userName: string;
+    showDownload?: boolean;
 }

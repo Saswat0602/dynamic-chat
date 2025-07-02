@@ -4,9 +4,6 @@ import {
   Text,
   TouchableOpacity,
   SafeAreaView,
-  Animated,
-  Dimensions,
-  TextInput,
   Alert,
 } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
@@ -16,19 +13,7 @@ import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { createCallLogStyles } from './CallLogScreen.style';
 import SearchBar from '../../components/common/SearchBar';
 import CallLogSkeleton from '../../components/loaders/CallLogSkeleton';
-
-
-interface CallLogItem {
-  id: string;
-  name: string;
-  time: string;
-  date: string;
-  avatar: string;
-  callType: 'incoming' | 'outgoing' | 'missed';
-  callDuration?: string;
-  isVideo: boolean;
-  isGroup: boolean;
-}
+import { CallLogItem } from '../../types/callLogTypes';
 
 const CallLogScreen = () => {
   const theme = useTheme();

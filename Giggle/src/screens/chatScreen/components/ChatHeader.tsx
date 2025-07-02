@@ -4,15 +4,8 @@ import Icon from 'react-native-vector-icons/MaterialIcons';
 import { useTheme } from '../../../utils/themeHelper';
 import { formatLastSeen, getUserInitials } from '../chatHelperFunction';
 import { createStyles } from '../ChactScreen.style';
+import { UserDetails } from '../../../types/chatScreenTypes';
 
-
-interface UserDetails {
-    name?: string;
-    username?: string;
-    profilePicture?: string | null;
-    isOnline: boolean;
-    lastSeen?: string | null;
-}
 
 
 interface ChatHeaderProps {

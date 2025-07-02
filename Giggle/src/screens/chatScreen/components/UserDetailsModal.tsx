@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   View,
   Text,
@@ -18,34 +18,8 @@ import Icon from 'react-native-vector-icons/MaterialIcons';
 import { useTheme } from '../../../utils/themeHelper';
 
 const { width, height } = Dimensions.get('window');
-// const HEADER_HEIGHT = 280;
 const HEADER_HEIGHT = 280;
 
-interface User {
-  name: string;
-  avatar?: string;
-  phoneNumber: string;
-  bio?: string;
-  username?: string;
-  lastSeen?: string;
-  isOnline?: boolean;
-  statusMessage?: string;
-}
-
-interface UserDetailsModalProps {
-  isVisible: boolean;
-  onClose: () => void;
-  user: User;
-}
-
-type TabType = 'Media' | 'Links' | 'Docs';
-
-interface MediaItem {
-  id: string;
-  type: 'image' | 'video' | 'document';
-  uri?: string;
-  thumbnail?: string;
-}
 
 const UserDetailsModal = ({ isVisible, onClose, user }:any) => {
   const theme = useTheme();

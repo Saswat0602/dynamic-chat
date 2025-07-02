@@ -15,16 +15,10 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { useTheme } from '../../../utils/themeHelper';
+import { ProfilePictureViewerProps } from '../../../types/chatScreenTypes';
 
 const { width, height } = Dimensions.get('window');
 
-interface ProfilePictureViewerProps {
-    isVisible: boolean;
-    onClose: () => void;
-    imageUri?: string;
-    userName: string;
-    showDownload?: boolean;
-}
 
 const ProfilePictureViewer: React.FC<ProfilePictureViewerProps> = ({
     isVisible,
