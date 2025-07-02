@@ -43,7 +43,7 @@ const MessageItem = React.memo(({ item }: { item: Message }) => {
         } else {
             console.log("Message is sent but not delivered or read");
             tickIcon = (
-                <Text style={[styles.statusIcon, { color: theme.onPrimary, fontSize: 12, marginLeft: 4, opacity: 0.8 }]}>✓</Text>
+                <Text style={[styles.statusIcon, { color: '#a8a8a8', fontSize: 12, marginLeft: 4, opacity: 0.8 }]}>✓</Text>
             );
         }
     }

@@ -1,9 +1,9 @@
-export function getNormalizedLastMessageObj(chat: any) {
-  if (chat.lastMessageObj && typeof chat.lastMessageObj === 'object') {
-    return chat.lastMessageObj;
-  }
-  const lastMsg = chat.lastMessage;
-  if (typeof lastMsg === 'object' && lastMsg && 'id' in lastMsg) {
+export function getNormalizedLastMessageObj(chat: any, statusObj?: any) {
+  // Prefer the lastMessage from statusObj if available
+  const lastMsg = statusObj?.lastMessage || chat.lastMessageObj || chat.lastMessage;
+  console.log(lastMsg,"getNormalizedLastMessageObj")
+
+  if (lastMsg && typeof lastMsg === 'object' && 'id' in lastMsg) {
     return {
       id: lastMsg.id,
       content: lastMsg.content,
@@ -16,7 +16,18 @@ export function getNormalizedLastMessageObj(chat: any) {
           }
         : undefined,
       deliveryStatus: (() => {
-        const status = Array.isArray(lastMsg.readStatus) ? lastMsg.readStatus : [];
+        // If deliveryStatus is already an object with isDelivered/isRead, use it directly
+        if (
+          lastMsg.deliveryStatus &&
+          typeof lastMsg.deliveryStatus === 'object' &&
+          ('isDelivered' in lastMsg.deliveryStatus || 'isRead' in lastMsg.deliveryStatus)
+        ) {
+          return lastMsg.deliveryStatus;
+        }
+        // Otherwise, try to build from readStatus or deliveryStatus array
+        const status = Array.isArray(lastMsg.readStatus)
+          ? lastMsg.readStatus
+          : (Array.isArray(lastMsg.deliveryStatus) ? lastMsg.deliveryStatus : []);
         const deliveredTo = status.filter((s: any) => s.isRead === false).map((s: any) => s.userId);
         const readBy = status.filter((s: any) => s.isRead === true).map((s: any) => s.userId);
         return {

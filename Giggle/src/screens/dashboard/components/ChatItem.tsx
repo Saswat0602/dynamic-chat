@@ -24,9 +24,8 @@ export const ChatItem = React.memo(({
     const auth = useSelector((state: RootState) => state.auth);
     const { chatStatuses } = useGlobalContext();
 
-    const lastMsg = chat.lastMessageObj;
-    const lastMessageTime = lastMsg?.createdAt ? formatTime(lastMsg.createdAt) : '';
-
+    // Use chat.time for the last message time
+    const lastMessageTime = chat.time ? formatTime(chat.time) : '';
 
     // Determine online status for personal chats
     let isOnline = false;
@@ -36,18 +35,18 @@ export const ChatItem = React.memo(({
         // Optionally, group logic here
         isOnline = false;
     }
-
+    console.log("coming here", chat.lastMessageObj.deliveryStatus);
     let tickIcon = null;
-    if (lastMsg?.sender?.id === auth.user.id) {
-        if (lastMsg.deliveryStatus?.isRead && lastMsg.deliveryStatus.readBy?.length) {
-            tickIcon = <Text style={{ color: '#2196F3', fontSize: 12, marginRight: 4, opacity: 0.9 }}>✓✓</Text>;
-        } else if (lastMsg.deliveryStatus?.isDelivered && lastMsg.deliveryStatus.deliveredTo?.length) {
-            tickIcon = <Text style={{ color: '#888', fontSize: 12, marginRight: 4, opacity: 0.8 }}>✓✓</Text>;
+    if (chat.lastMessageObj?.sender?.id === auth.user.id) {
+        if (chat.lastMessageObj.deliveryStatus?.isRead && chat.lastMessageObj.deliveryStatus.readBy?.length) {
+            tickIcon = <Text style={{ color: '#0e31e3', fontSize: 12, marginRight: 4, opacity: 0.9 }}>✓✓</Text>;
+        } else if (chat.lastMessageObj.deliveryStatus?.isDelivered && chat.lastMessageObj.deliveryStatus.deliveredTo?.length) {
+            tickIcon = <Text style={{ color: '#a8a8a8', fontSize: 12, marginRight: 4, opacity: 0.8 }}>✓✓</Text>;
         } else {
-            tickIcon = <Text style={{ color: theme.onPrimary, fontSize: 12, marginRight: 4, opacity: 0.8 }}>✓</Text>;
+            console.log("3rd case")
+            tickIcon = <Text style={{ color: "#a8a8a8", fontSize: 12, marginRight: 4, opacity: 0.8 }}>✓</Text>;
         }
     }
-
     return (
         <View style={styles.chatItemContainer}>
             <TouchableOpacity
@@ -77,7 +76,7 @@ export const ChatItem = React.memo(({
                                 ]}
                                 numberOfLines={1}
                             >
-                                {lastMsg?.content || ''}
+                                {chat.lastMessageObj?.content || ''}
                             </Text>
                         </View>
                     </View>

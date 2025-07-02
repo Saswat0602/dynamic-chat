@@ -61,24 +61,30 @@ const ChatDashboardScreen: React.FC = () => {
 
   // ! TODO CHNGE THE DATA FORMT FOR NEW MSSSAGE JUST LIKE TH CHAT DATA LAST MESSAGE
   const displayedChats = React.useMemo(() => {
-    const chats = searchQuery.trim().length > 0 ? searchResults : chatData.filter(
-      (chat: Chat) => activeTab === 'all' || chat.type === activeTab
-    );
-    console.log(chats,"chatschatschatschatschatschats")
+    const chats = searchQuery.trim().length > 0
+      ? searchResults
+      : chatData.filter(
+          (chat: Chat) => activeTab === 'all' || chat.type === activeTab
+        );
+
     return chats.map(chat => {
       const statusObj = chatStatuses[chat.id];
-      const lastMessageObj = getNormalizedLastMessageObj(chat);
-      console.log(statusObj,"statusObj------")
+
+      const unread = (statusObj && typeof statusObj.unread === 'number')
+        ? statusObj.unread
+        : chat.unread;
+      const lastMessageObj = getNormalizedLastMessageObj(chat, statusObj);
+      const lastMessage = lastMessageObj ? lastMessageObj.content : '';
+      const lastMessageTime = lastMessageObj ? lastMessageObj.createdAt : chat.time;
       return {
         ...chat,
-        unread: (statusObj && typeof statusObj.unread === 'number') ? statusObj.unread : chat.unread,
+        unread,
         lastMessageObj,
-        lastMessage: (statusObj && statusObj.lastMessage && statusObj.lastMessage.content)
-          ? statusObj.lastMessage.content
-          : (lastMessageObj ? lastMessageObj.content : ''),
+        lastMessage,
+        time: lastMessageTime,
       };
     });
-  }, [searchQuery, searchResults, chatData, chatStatuses]);
+  }, [searchQuery, searchResults, chatData, chatStatuses, activeTab]);
 
 
   const handleChatPress = (chat: Chat) => {
