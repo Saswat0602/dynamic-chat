@@ -1,11 +1,9 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
   ScrollView,
   TouchableOpacity,
-  TextInput,
-  Image,
   Alert,
 } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
@@ -14,18 +12,16 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/Appnavigator';
 import { createStyles } from './ChatDashboard.style';
-import { ContactAvatar } from '../../components/common/ContactAvatar';
 import CustomHeader from '../../components/common/CustomHeader';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import SearchBar from '../../components/common/SearchBar';
 import { useSearchUsers } from '../../hooks/useSearchUsers';
 import ChatListSkeleton from '../../components/loaders/ChatListSkeleton';
-import { useGetUserConversationsQuery} from '../../redux/slices/conversationsApi';
+import { useGetUserConversationsQuery } from '../../redux/slices/conversationsApi';
 import { useGlobalContext } from '../../context/GlobalContext';
-import { useSelector } from 'react-redux';
-import { RootState } from '../../redux/store';
 import { ChatItem } from './components/ChatItem';
 import { Chat } from '../../types/chatDashBoardTypes';
+import { getNormalizedLastMessageObj } from './dashBoardHelper';
 
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'chatScreen', 'contactScreen'>;
@@ -44,7 +40,6 @@ const ChatDashboardScreen: React.FC = () => {
   const { data: conversations = [], isLoading: loadingChats, error: conversationsError } = useGetUserConversationsQuery();
   const { results: searchResults, loading: isSearching, error: searchError, search: searchUsers, clear: clearSearch } = useSearchUsers();
   const { chatStatuses } = useGlobalContext();
-  const auth = useSelector((state: RootState) => state.auth);
 
   const tabs: TabType[] = [
     { key: 'all', label: 'All' },
@@ -62,71 +57,30 @@ const ChatDashboardScreen: React.FC = () => {
     }
   }, [searchUsers, clearSearch]);
   // Memoized displayed chats
+
+
+  // ! TODO CHNGE THE DATA FORMT FOR NEW MSSSAGE JUST LIKE TH CHAT DATA LAST MESSAGE
   const displayedChats = React.useMemo(() => {
-    const result = (searchQuery.trim().length > 0 ? searchResults : chatData.filter((chat: Chat) => {
-      const matchesTab = activeTab === 'all' || chat.type === activeTab;
-      return matchesTab;
-    }).map(chat => {
+    const chats = searchQuery.trim().length > 0 ? searchResults : chatData.filter(
+      (chat: Chat) => activeTab === 'all' || chat.type === activeTab
+    );
+    console.log(chats,"chatschatschatschatschatschats")
+    return chats.map(chat => {
       const statusObj = chatStatuses[chat.id];
-      let lastMessageObj = null;
-
-      // Use lastMessageObj if it exists and is an object
-      if (chat.lastMessageObj && typeof chat.lastMessageObj === 'object') {
-        lastMessageObj = chat.lastMessageObj;
-      } else {
-        const lastMsg: any = chat.lastMessage;
-        if (lastMsg && typeof lastMsg === 'object' && 'id' in lastMsg) {
-          const sender = lastMsg.sender && typeof lastMsg.sender === 'object'
-            ? {
-                id: lastMsg.sender.id,
-                name: lastMsg.sender.name,
-                profilePicture: lastMsg.sender.profilePicture,
-              }
-            : undefined;
-          const status: any[] = Array.isArray(lastMsg.readStatus)
-            ? lastMsg.readStatus
-            : [];
-          const deliveredTo = status.filter((s: any) => s.isRead === false).map((s: any) => s.userId);
-          const readBy = status.filter((s: any) => s.isRead === true).map((s: any) => s.userId);
-          lastMessageObj = {
-            id: lastMsg.id,
-            content: lastMsg.content,
-            createdAt: lastMsg.createdAt,
-            sender,
-            deliveryStatus: {
-              isDelivered: deliveredTo.length > 0,
-              deliveredTo,
-              isRead: readBy.length > 0,
-              readBy,
-            },
-            clientMessageId: lastMsg.clientMessageId,
-          };
-        } else if (typeof lastMsg === 'string' && lastMsg.length > 0) {
-          lastMessageObj = {
-            id: null,
-            content: lastMsg,
-            createdAt: chat.time || null,
-            sender: chat.otherUser || null,
-            deliveryStatus: {
-              isDelivered: false,
-              deliveredTo: [],
-              isRead: false,
-              readBy: [],
-            },
-            clientMessageId: null,
-          };
-        }
-      }
-
+      const lastMessageObj = getNormalizedLastMessageObj(chat);
+      console.log(statusObj,"statusObj------")
       return {
         ...chat,
         unread: (statusObj && typeof statusObj.unread === 'number') ? statusObj.unread : chat.unread,
         lastMessageObj,
-        lastMessage: (statusObj && statusObj.lastMessage && statusObj.lastMessage.content) ? statusObj.lastMessage.content : (lastMessageObj ? lastMessageObj.content : ''),
+        lastMessage: (statusObj && statusObj.lastMessage && statusObj.lastMessage.content)
+          ? statusObj.lastMessage.content
+          : (lastMessageObj ? lastMessageObj.content : ''),
       };
-    }));
-    return result;
-  }, [searchQuery, searchResults, chatData, chatStatuses, activeTab]);
+    });
+  }, [searchQuery, searchResults, chatData, chatStatuses]);
+
+
   const handleChatPress = (chat: Chat) => {
     if (!chat.isGroup && chat.otherUser) {
       navigation.navigate('chatScreen', { user: chat.otherUser });
@@ -135,7 +89,6 @@ const ChatDashboardScreen: React.FC = () => {
     }
   };
 
-  console.log(displayedChats,"displayedChats====")
 
   const renderChatItem = useCallback(({ item, index }: { item: Chat; index: number }) => (
     <ChatItem

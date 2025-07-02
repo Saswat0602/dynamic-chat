@@ -164,7 +164,6 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       await this.conversationService.incrementUnread(messageData.conversationId, messageData.senderId);
       const participants = await this.conversationService.getConversationMembers(messageData.conversationId);
       // Send confirmation to sender immediately
-      console.log(participants,"participants=======")
       client.emit('messageSent', { messageId: savedMessage.id, status: 'sent', clientMessageId: savedMessage.clientMessageId });
       this.server.to(client.id).emit('newMessage', {
         ...savedMessage,
@@ -199,7 +198,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       this.logger.log(`[ChatGateway] Checking participantId: ${participantId}, isUserOnline: ${isUserOnline}, participantSocketId: ${participantSocketId}`);
       if (isUserOnline && participantSocketId) {
         // User is online - deliver message immediately
-        this.logger.log(`[ChatGateway] Emitting newMessage to user ${participantId} (socket: ${participantSocketId}): id=${savedMessage.id}, clientMessageId=${savedMessage.clientMessageId}`);
+        this.logger.log(`[ChatGateway] Emitting newMessage to user ${participantId} (socket: ${participantSocketId}): id=${savedMessage.id}, savedMessage=${savedMessage}`);
         this.server.to(participantSocketId).emit('newMessage', {
           ...savedMessage,
           conversationId,

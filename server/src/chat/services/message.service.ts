@@ -23,15 +23,21 @@ export class MessageService {
         clientMessageId,
       },
       include: {
-        sender: true,
+        sender: {
+          select: {
+            id: true,
+            email: true,
+            username: true,
+            name: true,
+            lastSeen: true,
+          },
+        },
       },
     });
-    // Update conversation's lastMessageId
     await this.prisma.conversation.update({
       where: { id: conversationId },
       data: { lastMessageId: message.id },
     });
-    console.log('[MessageService] Created message:', message.id, 'clientMessageId:', message.clientMessageId);
     return message;
   }
 
