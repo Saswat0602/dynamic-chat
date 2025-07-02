@@ -133,31 +133,27 @@ export const validateForm = (formData: {
   const errors: FormErrors = {};
 
   if (isSignUp) {
-    // Full Name validation
-    const fullNameError = validateFullName(formData.fullName);
-    if (fullNameError) errors.fullName = fullNameError;
-
-    // Email validation
-    const emailError = validateEmail(formData.email);
-    if (emailError) errors.email = emailError;
-
+    // Use a config array for validations
+    const validations = [
+      { field: 'fullName', fn: validateFullName },
+      { field: 'email', fn: validateEmail },
+      { field: 'password', fn: validatePassword },
+    ];
+    validations.forEach(({ field, fn }) => {
+      const error = fn(formData[field as keyof typeof formData] as string);
+      if (error) errors[field as keyof FormErrors] = error;
+    });
     // Phone Number validation (optional for signup)
     if (formData.phoneNumber && formData.phoneNumber.trim()) {
       const phoneError = validatePhoneNumber(formData.phoneNumber);
       if (phoneError) errors.phoneNumber = phoneError;
     }
-
-    // Password validation
-    const passwordError = validatePassword(formData.password);
-    if (passwordError) errors.password = passwordError;
-
   } else {
     // Sign In validation
     const identifierError = validateIdentifier(formData.identifier || '');
     if (identifierError) {
       errors.identifier = identifierError; // Use 'identifier' key for sign in
     }
-
     // Password validation (simpler for login)
     if (!formData.password) {
       errors.password = 'Password is required';
