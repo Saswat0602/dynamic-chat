@@ -31,7 +31,6 @@ const MessageItem = React.memo(({ item }: { item: Message }) => {
         }
     }
 
-    console.log('[MessageItem] Render:', { content: item.content, deliveryStatus: item.deliveryStatus, item });
 
     return (
         <View

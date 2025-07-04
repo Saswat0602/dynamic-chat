@@ -145,7 +145,6 @@ export function useChatManager({
     },
 
     handleMessageDelivered: (data: { messageId: number; clientMessageId?: string; userId: number; deliveredAt: string; conversationId: number }) => {
-      console.log('[useChatManager] handleMessageDelivered received:', data);
       if (isDestroyedRef.current || data.conversationId !== conversationIdRef.current) return;
 
       let message = undefined;
@@ -157,7 +156,6 @@ export function useChatManager({
         const allMessages = messageUtils.getMessages();
         message = allMessages.find(msg => msg.clientMessageId === data.clientMessageId);
       }
-      console.log('[useChatManager] Message before update:', message);
       if (message) {
         const currentDeliveredTo = message.deliveryStatus?.deliveredTo || [];
         if (!currentDeliveredTo.includes(data.userId)) {
@@ -173,7 +171,6 @@ export function useChatManager({
               }
             });
             const updatedMsg = messageUtils.findMessage(message.id);
-            console.log('[useChatManager] Message after update:', updatedMsg);
           } else if (message.clientMessageId) {
             messageUtils.updateMessage(message.clientMessageId, {
               deliveryStatus: {
@@ -185,7 +182,6 @@ export function useChatManager({
               }
             });
             const updatedMsg = messageUtils.getMessages().find(m => m.clientMessageId === message.clientMessageId);
-            console.log('[useChatManager] Message after update (by clientMessageId):', updatedMsg);
           }
           onStateUpdateRef.current({ messages: messageUtils.getMessages() });
         }
