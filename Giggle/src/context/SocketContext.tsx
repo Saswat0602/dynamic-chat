@@ -8,6 +8,7 @@ import { useGlobalContext } from './GlobalContext';
 interface SocketContextType {
   socket: Socket | null;
   isConnected: boolean;
+  typingUsers: Record<number, number[]>; // conversationId -> array of userIds typing
 }
 
 const SocketContext = createContext<SocketContextType | undefined>(undefined);
@@ -24,6 +25,7 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
   const [isConnected, setIsConnected] = useState(false);
   const [socket, setSocket] = useState<Socket | null>(null);
   const { chatStatuses, setChatStatuses } = useGlobalContext();
+  const [typingUsers, setTypingUsers] = useState<Record<number, number[]>>({});
   
   // Store handler references to ensure proper cleanup
   const handlersRef = useRef<{
@@ -137,6 +139,29 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
       });
     };
 
+    // Typing event handlers
+    const handleUserStartTyping = (data: { userId: number, conversationId: number }) => {
+      setTypingUsers(prev => {
+        const prevArr = prev[data.conversationId] || [];
+        if (!prevArr.includes(data.userId)) {
+          return {
+            ...prev,
+            [data.conversationId]: [...prevArr, data.userId],
+          };
+        }
+        return prev;
+      });
+    };
+    const handleUserStopTyping = (data: { userId: number, conversationId: number }) => {
+      setTypingUsers(prev => {
+        const prevArr = prev[data.conversationId] || [];
+        return {
+          ...prev,
+          [data.conversationId]: prevArr.filter(id => id !== data.userId),
+        };
+      });
+    };
+
     // Store handler references
     handlersRef.current = {
       handleOnlineUsers,
@@ -152,6 +177,8 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
     newSocket.on('newMessage', handleGlobalNewMessage);
     newSocket.on('messageRead', handleGlobalMessageRead);
     newSocket.on('messageDelivered', handleGlobalMessageDelivered);
+    newSocket.on('userStartTyping', handleUserStartTyping);
+    newSocket.on('userStopTyping', handleUserStopTyping);
 
     // Clean up on unmount
     return () => {
@@ -173,13 +200,15 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
       if (handlers.handleGlobalMessageDelivered) {
         newSocket.off('messageDelivered', handlers.handleGlobalMessageDelivered);
       }
+      newSocket.off('userStartTyping', handleUserStartTyping);
+      newSocket.off('userStopTyping', handleUserStopTyping);
       
       setIsConnected(false);
     };
   }, [accessToken, setChatStatuses, auth?.user?.id]);
 
   return (
-    <SocketContext.Provider value={{ socket, isConnected }}>
+    <SocketContext.Provider value={{ socket, isConnected, typingUsers }}>
       {children}
     </SocketContext.Provider>
   );

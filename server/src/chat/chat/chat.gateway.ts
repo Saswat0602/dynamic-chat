@@ -355,44 +355,62 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   }
 
   @SubscribeMessage('startTyping')
-  handleStartTyping(@MessageBody() data: { conversationId: number }, @ConnectedSocket() client: Socket) {
+  async handleStartTyping(@MessageBody() data: { conversationId: number }, @ConnectedSocket() client: Socket) {
     const userId = this.userService.getUserIdBySocket(client.id);
     if (!userId) {
       client.emit('error', { message: 'Not authenticated' });
       return;
     }
-    
+
     this.clearTypingIndicator(client.id);
     this.conversationService.addTypingUser(data.conversationId, userId);
-    
+
     const timer = setTimeout(() => {
       this.handleStopTyping({ conversationId: data.conversationId }, client);
     }, 3000);
-    
+
     this.typingUsers.set(client.id, { userId, conversationId: data.conversationId, timer });
-    
-    client.to(data.conversationId.toString()).emit('userStartTyping', {
-      userId,
-      conversationId: data.conversationId,
-      timestamp: new Date()
-    });
-    
+
+    // Fetch all participants from the DB
+    const participants = await this.conversationService.getConversationMembers(data.conversationId);
+    for (const participantId of participants) {
+      if (participantId !== userId) { // Don't send to the typist
+        const socketId = this.userService.getSocketIdByUser(participantId);
+        if (socketId) {
+          this.server.to(socketId).emit('userStartTyping', {
+            userId,
+            conversationId: data.conversationId,
+            timestamp: new Date()
+          });
+        }
+      }
+    }
+
     this.broadcastTypingUsers(data.conversationId);
   }
 
   @SubscribeMessage('stopTyping')
-  handleStopTyping(@MessageBody() data: { conversationId: number }, @ConnectedSocket() client: Socket) {
+  async handleStopTyping(@MessageBody() data: { conversationId: number }, @ConnectedSocket() client: Socket) {
     const userId = this.userService.getUserIdBySocket(client.id);
     if (!userId) return;
-    
+
     this.clearTypingIndicator(client.id);
-    
-    client.to(data.conversationId.toString()).emit('userStopTyping', {
-      userId,
-      conversationId: data.conversationId,
-      timestamp: new Date()
-    });
-    
+
+    // Fetch all participants from the DB
+    const participants = await this.conversationService.getConversationMembers(data.conversationId);
+    for (const participantId of participants) {
+      if (participantId !== userId) { // Don't send to the typist
+        const socketId = this.userService.getSocketIdByUser(participantId);
+        if (socketId) {
+          this.server.to(socketId).emit('userStopTyping', {
+            userId,
+            conversationId: data.conversationId,
+            timestamp: new Date()
+          });
+        }
+      }
+    }
+
     this.broadcastTypingUsers(data.conversationId);
   }
 

@@ -22,6 +22,9 @@ import { useGlobalContext } from '../../context/GlobalContext';
 import { ChatItem } from './components/ChatItem';
 import { Chat } from '../../types/chatDashBoardTypes';
 import { getNormalizedLastMessageObj } from './dashBoardHelper';
+import { useSocket } from '../../context/SocketContext';
+import { useSelector } from 'react-redux';
+import { RootState } from '../../redux/store';
 
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'chatScreen', 'contactScreen'>;
@@ -40,6 +43,8 @@ const ChatDashboardScreen: React.FC = () => {
   const { data: conversations = [], isLoading: loadingChats, error: conversationsError } = useGetUserConversationsQuery();
   const { results: searchResults, loading: isSearching, error: searchError, search: searchUsers, clear: clearSearch } = useSearchUsers();
   const { chatStatuses } = useGlobalContext();
+  const { socket, isConnected, typingUsers } = useSocket();
+  const auth = useSelector((state: RootState) => state.auth);
 
   const tabs: TabType[] = [
     { key: 'all', label: 'All' },
@@ -95,14 +100,25 @@ const ChatDashboardScreen: React.FC = () => {
     }
   };
 
+  console.log('typingUsers in UI:', typingUsers);
+  console.log('Current user:', auth?.user?.id);
 
-  const renderChatItem = useCallback(({ item, index }: { item: Chat; index: number }) => (
-    <ChatItem
-      chat={item}
-      onPress={handleChatPress}
-      isLastItem={index === displayedChats.length - 1}
-    />
-  ), [displayedChats.length, handleChatPress]);
+  const renderChatItem = useCallback(({ item, index }: { item: Chat; index: number }) => {
+    // Check if anyone else is typing in this conversation
+    const typingArr = typingUsers?.[item.id] || [];
+    const userIdNum = typeof auth?.user?.id === 'string' ? Number(auth.user.id) : auth?.user?.id;
+    const isTyping = typingArr.some((id: number) => id !== userIdNum);
+    console.log('ChatItem:', item.id, 'typingArr:', typingArr, 'userIdNum:', userIdNum, 'isTyping:', isTyping);
+    return (
+      <ChatItem
+        chat={item}
+        onPress={handleChatPress}
+        isLastItem={index === displayedChats.length - 1}
+        isTyping={isTyping}
+        typingText={isTyping ? 'typing...' : ''}
+      />
+    );
+  }, [displayedChats.length, handleChatPress, typingUsers, auth?.user?.id]);
 
   return (
     <View style={styles.container}>

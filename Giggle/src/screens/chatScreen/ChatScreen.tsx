@@ -44,6 +44,7 @@ import { useGlobalContext } from '../../context/GlobalContext';
 import { useChatManager } from '../../hooks/useChatManager';
 import useChatUserStatus from '../../hooks/useChatUserStatus';
 import { MessageWithDate, UserDetails } from '../../types/chatScreenTypes';
+import TypingAnimation from './components/TypingAnimation';
 
 type ChatScreenNavigationProp = NativeStackNavigationProp<RootStackParamList, 'chatScreen'>;
 type ChatScreenRouteProp = RouteProp<RootStackParamList, 'chatScreen'>;
@@ -55,7 +56,7 @@ const ChatScreen: React.FC = () => {
   const styles = useMemo(() => createStyles(theme), [theme]);
   const auth = useSelector((state: RootState) => state.auth);
   const { chatStatuses } = useGlobalContext();
-  const { socket, isConnected } = useSocket();
+  const { socket, isConnected, typingUsers } = useSocket();
 
   // Consolidated refs for better performance
   const refs = useRef({
@@ -90,7 +91,7 @@ const ChatScreen: React.FC = () => {
     loadingMore: false,
     initialLoading: true,
     error: null as string | null,
-    
+
     // UI state
     message: '',
     keyboardHeight: 0,
@@ -100,7 +101,7 @@ const ChatScreen: React.FC = () => {
       menu: false,
       userDetails: false,
     },
-    
+
     // Floating date state
     showFloatingDate: false,
     floatingDateText: '',
@@ -122,7 +123,7 @@ const ChatScreen: React.FC = () => {
     currentUserId: auth?.user?.id || 0,
     onStateUpdate: useCallback((updates: any) => {
       if (!refs.current.isActive) return;
-      
+
       startTransition(() => {
         updateState(updates);
       });
@@ -136,12 +137,12 @@ const ChatScreen: React.FC = () => {
     const sorted = [...state.messages].sort((a, b) =>
       new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
-    
+
     // Apply virtual scrolling for large message lists
-    const messages = sorted.length > PERFORMANCE_CONFIG.MAX_VISIBLE_MESSAGES 
+    const messages = sorted.length > PERFORMANCE_CONFIG.MAX_VISIBLE_MESSAGES
       ? sorted.slice(0, PERFORMANCE_CONFIG.MAX_VISIBLE_MESSAGES)
       : sorted;
-      
+
     return processMessagesWithDates(messages);
   }, [state.messages]);
 
@@ -186,9 +187,9 @@ const ChatScreen: React.FC = () => {
     refs.current.scrollHandler = createOptimizedScrollHandler(
       processedMessages,
       state.currentVisibleDate,
-      (dateText: string) => updateState({ 
-        currentVisibleDate: dateText, 
-        floatingDateText: dateText 
+      (dateText: string) => updateState({
+        currentVisibleDate: dateText,
+        floatingDateText: dateText
       }),
       (show: boolean) => updateState({ showFloatingDate: show })
     );
@@ -216,10 +217,10 @@ const ChatScreen: React.FC = () => {
 
       // Process immediately
       processStatuses();
-      
+
       // Set up interval with reduced frequency
       refs.current.statusProcessInterval = setInterval(
-        processStatuses, 
+        processStatuses,
         PERFORMANCE_CONFIG.STATUS_PROCESS_INTERVAL
       );
 
@@ -316,10 +317,10 @@ const ChatScreen: React.FC = () => {
 
     viewContact: () => {
       updateState({
-        modals: { 
-          ...state.modals, 
-          menu: false, 
-          userDetails: true 
+        modals: {
+          ...state.modals,
+          menu: false,
+          userDetails: true
         }
       });
     },
@@ -359,6 +360,17 @@ const ChatScreen: React.FC = () => {
   const getItemType = useCallback((item: MessageWithDate) => {
     return item.showDateHeader ? 'dateHeader' : 'message';
   }, []);
+
+  // Find if anyone else is typing in this conversation
+  console.log('typingUsers in UI:', typingUsers);
+  console.log('Current user:', auth?.user?.id);
+  console.log('Current conversation:', state.conversation?.id);
+  const userIdNum = typeof auth?.user?.id === 'string' ? Number(auth.user.id) : auth?.user?.id;
+  const otherTyping = useMemo(() => {
+    const ids = typingUsers?.[state.conversation?.id] || [];
+    return ids.filter((id: number) => id !== userIdNum);
+  }, [typingUsers, state.conversation?.id, userIdNum]);
+  console.log('typingUsers for this conversation:', typingUsers[state.conversation?.id], 'otherTyping:', otherTyping);
 
   if (state.initialLoading) {
     return (
@@ -434,6 +446,17 @@ const ChatScreen: React.FC = () => {
             keyboardDismissMode="interactive"
             keyboardShouldPersistTaps="handled"
           />
+          {otherTyping.length > 0 && (
+            <TypingAnimation
+              isVisible={true}
+              isIncoming={true}
+              bubbleColor="#E3F2FD"
+              dotColor="#1976D2"
+              dotSize={7}
+              containerStyle={{ marginLeft: -8 }}
+            />
+          )}
+
         </View>
       </Animated.View>
 
@@ -443,6 +466,7 @@ const ChatScreen: React.FC = () => {
         setIsOptionsModalVisible={(visible) => eventHandlers.updateModal('options', visible)}
         setIsEmojiPickerVisible={(visible) => eventHandlers.updateModal('emoji', visible)}
         sendMessage={messageOperations.send}
+        conversationId={state.conversation?.id}
       />
 
       {/* Modals */}

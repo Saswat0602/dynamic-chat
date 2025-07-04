@@ -1,11 +1,14 @@
 import { Platform, Text, TouchableOpacity, View } from 'react-native'
-import React, { useMemo, useRef } from 'react'
+import React, { useMemo, useRef, useCallback } from 'react'
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { KeyboardAvoidingView } from 'react-native';
 import { Animated } from 'react-native';
 import { TextInput } from 'react-native-paper';
 import { useTheme } from '../../../utils/themeHelper';
 import { createStyles } from '../ChactScreen.style';
+import { useSocket } from '../../../context/SocketContext';
+import { useSelector } from 'react-redux';
+import { RootState } from '../../../redux/store';
 
 interface ChatBottomItemProps {
     message: string;
@@ -13,6 +16,7 @@ interface ChatBottomItemProps {
     setIsOptionsModalVisible: (visible: boolean) => void;
     setIsEmojiPickerVisible: (visible: boolean) => void;
     sendMessage: () => void;
+    conversationId: number | undefined;
 }
 
 const ChatBottomItem: React.FC<ChatBottomItemProps> = ({
@@ -20,12 +24,26 @@ const ChatBottomItem: React.FC<ChatBottomItemProps> = ({
     setMessage,
     setIsOptionsModalVisible,
     setIsEmojiPickerVisible,
-    sendMessage
+    sendMessage,
+    conversationId
 }) => {
     const theme = useTheme();
     const styles = useMemo(() => createStyles(theme), [theme]);
     const fadeAnim = useRef(new Animated.Value(1)).current;
     const slideAnim = useRef(new Animated.Value(0)).current;
+    const { socket } = useSocket();
+    // Debounce typing
+    const typingTimeout = useRef<NodeJS.Timeout | null>(null);
+    const handleTyping = useCallback((text: string) => {
+        setMessage(text);
+        if (socket && conversationId) {
+            socket.emit('startTyping', { conversationId });
+            if (typingTimeout.current) clearTimeout(typingTimeout.current);
+            typingTimeout.current = setTimeout(() => {
+                socket.emit('stopTyping', { conversationId });
+            }, 1500);
+        }
+    }, [setMessage, socket, conversationId]);
 
     return (
         <KeyboardAvoidingView
@@ -65,7 +83,7 @@ const ChatBottomItem: React.FC<ChatBottomItemProps> = ({
                         placeholder="Type a message..."
                         placeholderTextColor={theme.placeholder}
                         value={message}
-                        onChangeText={setMessage}
+                        onChangeText={handleTyping}
                         multiline
                         maxLength={1000}
                         theme={{

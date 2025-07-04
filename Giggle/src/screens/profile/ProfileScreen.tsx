@@ -22,6 +22,7 @@ import { updateUserProfile, uploadProfilePicture } from '../../api/userDataUpdat
 import ProfileDataUpdate from './components/ProfileDataUpdate';
 import ProfilePictureEditor from './components/ProfilePictureEditor';
 import ProfileSkeleton from '../../components/loaders/ProfileSkeleton';
+import TypingAnimation from '../chatScreen/components/TypingAnimation';
 
 type ProfileScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Dashboard'>;
 
@@ -239,6 +240,18 @@ const ProfileScreen = () => {
               <Text style={styles.logoutText}>Sign Out</Text>
             </TouchableOpacity>
           </View>
+
+
+
+{/* <TypingAnimation 
+  isVisible={true}
+  isIncoming={true}
+  bubbleColor="#E3F2FD"
+  dotColor="#1976D2"
+  dotSize={7}
+/> */}
+
+
         </View>
 
         <View style={styles.bottomPadding} />
