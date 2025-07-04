@@ -116,11 +116,16 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
     };
 
     const handleGlobalMessageRead = (data: any) => {
-      updateChatStatus(data.conversationId, (prevStatus: any) => ({
-        unread: typeof data.unread === 'number' ? data.unread : 0,
-        lastMessage: data.lastMessage || prevStatus.lastMessage,
-        deliveryStatus: data.lastMessage?.deliveryStatus || prevStatus.deliveryStatus || {},
-      }));
+      console.log('[SocketContext] handleGlobalMessageRead received:', data);
+      updateChatStatus(data.conversationId, (prevStatus: any) => {
+        const updated = {
+          unread: typeof data.unread === 'number' ? data.unread : 0,
+          lastMessage: data.lastMessage || prevStatus.lastMessage,
+          deliveryStatus: data.lastMessage?.deliveryStatus || prevStatus.deliveryStatus || {},
+        };
+        console.log('[SocketContext] Updated chat status (read):', updated);
+        return updated;
+      });
     };
 
     const handleGlobalMessageDelivered = (data: any) => {

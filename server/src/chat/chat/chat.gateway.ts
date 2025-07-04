@@ -344,7 +344,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     // Fetch message to get clientMessageId
     const message = await this.messageService.findByClientMessageId(data.clientMessageId);
     this.logger.log(`[messageRead] Emitting messageRead event for clientMessageId=${data.clientMessageId}, userId=${userId}`);
-    client.broadcast.to(data.conversationId.toString()).emit('messageRead', {
+    this.server.to(data.conversationId.toString()).emit('messageRead', {
       clientMessageId: data.clientMessageId,
       userId,
       readAt: new Date(),
