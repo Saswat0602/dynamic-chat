@@ -1,4 +1,3 @@
-
 // Fixed useChatManager.ts
 import { useEffect, useRef, useCallback, useMemo } from 'react';
 import { useSharedValue } from 'react-native-reanimated';
@@ -145,23 +144,49 @@ export function useChatManager({
       });
     },
 
-    handleMessageDelivered: (data: { messageId: number; userId: number; deliveredAt: string; conversationId: number }) => {
+    handleMessageDelivered: (data: { messageId: number; clientMessageId?: string; userId: number; deliveredAt: string; conversationId: number }) => {
+      console.log('[useChatManager] handleMessageDelivered received:', data);
       if (isDestroyedRef.current || data.conversationId !== conversationIdRef.current) return;
 
-      const message = typeof data.messageId === 'number' ? messageUtils.findMessage(data.messageId) : undefined;
-
+      let message = undefined;
+      if (typeof data.messageId === 'number') {
+        message = messageUtils.findMessage(data.messageId);
+      }
+      if (!message && data.clientMessageId) {
+        // Try to find by clientMessageId (for optimistic messages)
+        const allMessages = messageUtils.getMessages();
+        message = allMessages.find(msg => msg.clientMessageId === data.clientMessageId);
+      }
+      console.log('[useChatManager] Message before update:', message);
       if (message) {
         const currentDeliveredTo = message.deliveryStatus?.deliveredTo || [];
         if (!currentDeliveredTo.includes(data.userId)) {
-          messageUtils.updateMessage(data.messageId, {
-            deliveryStatus: {
-              isDelivered: true,
-              deliveredTo: [...currentDeliveredTo, data.userId],
-              isRead: message.deliveryStatus?.isRead ?? false,
-              readBy: message.deliveryStatus?.readBy ?? [],
-              myStatus: message.deliveryStatus?.myStatus
-            }
-          });
+          // Update by id if possible, else by clientMessageId
+          if (typeof message.id === 'number') {
+            messageUtils.updateMessage(message.id, {
+              deliveryStatus: {
+                isDelivered: true,
+                deliveredTo: [...currentDeliveredTo, data.userId],
+                isRead: message.deliveryStatus?.isRead ?? false,
+                readBy: message.deliveryStatus?.readBy ?? [],
+                myStatus: message.deliveryStatus?.myStatus
+              }
+            });
+            const updatedMsg = messageUtils.findMessage(message.id);
+            console.log('[useChatManager] Message after update:', updatedMsg);
+          } else if (message.clientMessageId) {
+            messageUtils.updateMessage(message.clientMessageId, {
+              deliveryStatus: {
+                isDelivered: true,
+                deliveredTo: [...currentDeliveredTo, data.userId],
+                isRead: message.deliveryStatus?.isRead ?? false,
+                readBy: message.deliveryStatus?.readBy ?? [],
+                myStatus: message.deliveryStatus?.myStatus
+              }
+            });
+            const updatedMsg = messageUtils.getMessages().find(m => m.clientMessageId === message.clientMessageId);
+            console.log('[useChatManager] Message after update (by clientMessageId):', updatedMsg);
+          }
           onStateUpdateRef.current({ messages: messageUtils.getMessages() });
         }
       } else {
