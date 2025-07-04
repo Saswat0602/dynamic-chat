@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -69,8 +69,8 @@ const ChatDashboardScreen: React.FC = () => {
     const chats = searchQuery.trim().length > 0
       ? searchResults
       : chatData.filter(
-          (chat: Chat) => activeTab === 'all' || chat.type === activeTab
-        );
+        (chat: Chat) => activeTab === 'all' || chat.type === activeTab
+      );
 
     return chats.map(chat => {
       const statusObj = chatStatuses[chat.id];
@@ -91,7 +91,6 @@ const ChatDashboardScreen: React.FC = () => {
     });
   }, [searchQuery, searchResults, chatData, chatStatuses, activeTab]);
 
-
   const handleChatPress = (chat: Chat) => {
     if (!chat.isGroup && chat.otherUser) {
       navigation.navigate('chatScreen', { user: chat.otherUser });
@@ -100,25 +99,26 @@ const ChatDashboardScreen: React.FC = () => {
     }
   };
 
-  console.log('typingUsers in UI:', typingUsers);
-  console.log('Current user:', auth?.user?.id);
+  const typingUsersVersion = useMemo(() => {
+    return JSON.stringify(typingUsers);
+  }, [typingUsers]);
+
 
   const renderChatItem = useCallback(({ item, index }: { item: Chat; index: number }) => {
     // Check if anyone else is typing in this conversation
     const typingArr = typingUsers?.[item.id] || [];
     const userIdNum = typeof auth?.user?.id === 'string' ? Number(auth.user.id) : auth?.user?.id;
     const isTyping = typingArr.some((id: number) => id !== userIdNum);
-    console.log('ChatItem:', item.id, 'typingArr:', typingArr, 'userIdNum:', userIdNum, 'isTyping:', isTyping);
     return (
       <ChatItem
         chat={item}
         onPress={handleChatPress}
         isLastItem={index === displayedChats.length - 1}
         isTyping={isTyping}
-        typingText={isTyping ? 'typing...' : ''}
       />
     );
-  }, [displayedChats.length, handleChatPress, typingUsers, auth?.user?.id]);
+  }, [displayedChats.length, handleChatPress, typingUsersVersion]);
+
 
   return (
     <View style={styles.container}>
@@ -190,6 +190,7 @@ const ChatDashboardScreen: React.FC = () => {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.chatListContent}
             estimatedItemSize={80}
+            extraData={typingUsersVersion}
           />
         )}
       </View>

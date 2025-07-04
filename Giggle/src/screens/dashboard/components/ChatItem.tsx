@@ -15,13 +15,11 @@ export const ChatItem = React.memo(({
     onPress,
     isLastItem,
     isTyping = false,
-    typingText = ''
 }: {
     chat: Chat;
     onPress: (chat: Chat) => void;
     isLastItem: boolean;
     isTyping?: boolean;
-    typingText?: string;
 }) => {
     const theme = useTheme();
     const styles = createStyles(theme);
@@ -73,7 +71,7 @@ export const ChatItem = React.memo(({
                         <View style={styles.lastMessageContainer}>
                             {tickIcon}
                             {isTyping ? (
-                              <Text style={{ fontWeight: 'bold', color: '#1976D2' }}>{typingText}</Text>
+                              <Text style={{ fontWeight: 'bold', color: '#1976D2' }}>typing...</Text>
                             ) : (
                               <Text
                                 style={[

@@ -362,15 +362,11 @@ const ChatScreen: React.FC = () => {
   }, []);
 
   // Find if anyone else is typing in this conversation
-  console.log('typingUsers in UI:', typingUsers);
-  console.log('Current user:', auth?.user?.id);
-  console.log('Current conversation:', state.conversation?.id);
   const userIdNum = typeof auth?.user?.id === 'string' ? Number(auth.user.id) : auth?.user?.id;
   const otherTyping = useMemo(() => {
     const ids = typingUsers?.[state.conversation?.id] || [];
     return ids.filter((id: number) => id !== userIdNum);
   }, [typingUsers, state.conversation?.id, userIdNum]);
-  console.log('typingUsers for this conversation:', typingUsers[state.conversation?.id], 'otherTyping:', otherTyping);
 
   if (state.initialLoading) {
     return (

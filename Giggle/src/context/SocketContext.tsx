@@ -140,18 +140,15 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
     };
 
     // Typing event handlers
-    const handleUserStartTyping = (data: { userId: number, conversationId: number }) => {
-      setTypingUsers(prev => {
-        const prevArr = prev[data.conversationId] || [];
-        if (!prevArr.includes(data.userId)) {
-          return {
-            ...prev,
-            [data.conversationId]: [...prevArr, data.userId],
-          };
-        }
-        return prev;
-      });
-    };
+const handleUserStartTyping = (data: { userId: number, conversationId: number }) => {
+  setTypingUsers(prev => ({
+    ...prev,
+    [data.conversationId]: prev[data.conversationId]?.includes(data.userId)
+      ? prev[data.conversationId]
+      : [...(prev[data.conversationId] || []), data.userId],
+  }));
+};
+
     const handleUserStopTyping = (data: { userId: number, conversationId: number }) => {
       setTypingUsers(prev => {
         const prevArr = prev[data.conversationId] || [];
