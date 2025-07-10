@@ -1,6 +1,6 @@
 import { getApp } from '@react-native-firebase/app';
 import { getMessaging, getToken, onMessage } from '@react-native-firebase/messaging';
-import { Platform } from 'react-native';
+import { displayLocalNotification } from './fcmNotification';
 
 export const getFCMToken = async () => {
   try {
@@ -21,6 +21,14 @@ export const setupFCMListeners = () => {
   // Handle foreground messages
   onMessage(messaging, async remoteMessage => {
     console.log('Received foreground message:', remoteMessage);
+    // Show popup notification using Notifee
+    if (remoteMessage?.notification) {
+      await displayLocalNotification({
+        title: remoteMessage.notification.title || 'New Message',
+        body: remoteMessage.notification.body || '',
+        data: remoteMessage.data,
+      });
+    }
   });
 
   // Handle background messages

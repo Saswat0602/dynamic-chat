@@ -16,6 +16,7 @@ import { MessageService } from '../services/message.service';
 import { PrismaService } from '../../utils/prisma.service';
 import { AuthService } from '../../auth/auth.service';
 import { normalizeDeliveryStatus } from '../utils/message.utils';
+import { NotificationService } from '../../notification/notification.service';
 
 interface MessageData {
   conversationId: number;
@@ -44,6 +45,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     private messageService: MessageService,
     private prisma: PrismaService,
     private authService: AuthService,
+    private notificationService: NotificationService,
   ) {}
 
   // Enhanced token validation with refresh capability
@@ -177,6 +179,26 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       // Process delivery for each participant
       this.logger.log(`[ChatGateway] Sending message ${savedMessage.id} to conversation ${messageData.conversationId} participants:`, participants);
       await this.processMessageDelivery(savedMessage, messageData.conversationId, participants);
+      // Send FCM notification to all participants except sender
+      for (const participantId of participants) {
+        if (participantId === messageData.senderId) continue;
+        try {
+          // Optionally fetch sender name for notification
+          let senderName = `User ${messageData.senderId}`;
+          try {
+            const sender = await this.prisma.user.findUnique({ where: { id: messageData.senderId }, select: { name: true } });
+            if (sender && sender.name) senderName = sender.name;
+          } catch {}
+          await this.notificationService.sendNotification(
+            participantId,
+            `New message from ${senderName}`,
+            messageData.content,
+            { conversationId: messageData.conversationId, senderId: messageData.senderId, messageType: messageData.messageType || 'text' }
+          );
+        } catch (notifyErr) {
+          this.logger.error(`Failed to send notification to user ${participantId}:`, notifyErr.message);
+        }
+      }
       this.broadcastTypingUsers(messageData.conversationId);
     } catch (error) {
       this.logger.error('Error sending message:', error);

@@ -9,6 +9,8 @@ import { setupFCMListeners } from './src/utils/fcm';
 import { requestAllPermissions } from './src/utils/permissions';
 import { useTheme } from './src/utils/themeHelper';
 import { updateUserOnlineStatus } from './src/api/userDataUpdate';
+import { createDefaultChannel, registerForegroundNotificationHandler } from './src/utils/fcmNotification';
+import { getInitialNotificationTap, onNotificationOpenedAppTap } from './src/utils/fcmNotification';
 // import { Socket } from 'socket.io-client';
 
 const theme = {
@@ -25,6 +27,8 @@ function AppWithOnlineStatus() {
   const isAuthenticated = useSelector((state: any) => state.auth.isAuthenticated);
 
   useEffect(() => {
+    createDefaultChannel();
+    registerForegroundNotificationHandler();
     setupFCMListeners();
     requestAllPermissions();
     if (typeof global !== 'undefined') {
@@ -34,6 +38,23 @@ function AppWithOnlineStatus() {
     if (isAuthenticated) {
       updateUserOnlineStatus(true).catch(() => {});
     }
+
+    // Handle notification tap (cold start)
+    getInitialNotificationTap().then(payload => {
+      if (payload) {
+        console.log('App opened from notification (cold start):', payload);
+        // TODO: Navigate or handle as needed
+      }
+    });
+
+    // Handle notification tap (background)
+    const unsub = onNotificationOpenedAppTap(payload => {
+      console.log('App opened from notification (background):', payload);
+      // TODO: Navigate or handle as needed
+    });
+    return () => {
+      if (unsub) unsub();
+    };
   }, [isAuthenticated]);
 
   return (

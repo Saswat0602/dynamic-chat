@@ -7,11 +7,12 @@ import { ConversationController } from './conversation.controller';
 import { PrismaModule } from '../utils/prisma.module';
 import { GroupService } from './services/group.service';
 import { AuthModule } from '../auth/auth.module';
+import { NotificationService } from '../notification/notification.service';
 
 @Module({
   imports: [AuthModule, PrismaModule],
   controllers: [ConversationController],
-  providers: [ChatGateway, UserService, ConversationService, MessageService, GroupService],
+  providers: [ChatGateway, UserService, ConversationService, MessageService, GroupService, NotificationService],
   exports: [ConversationService],
 })
 export class ChatModule {}
