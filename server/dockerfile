@@ -1,71 +1,42 @@
+# Stage 1: Build the app
+FROM node:22-alpine as builder
+
+# Install dependencies
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --only=production
+
+# Install NestJS CLI and Prisma as dev dependencies for build
+RUN npm install @nestjs/cli prisma --no-save
+
+# Copy app source code
+COPY . .
+
+# Generate Prisma client
+RUN npx prisma generate
+
+# Build the NestJS app
+RUN npx nest build
+
+# Stage 2: Lightweight runtime with PM2
 FROM node:22-alpine
 
-# Install bash + ts-node-dev globally
-RUN apk add --no-cache bash && npm install -g ts-node-dev
+# Install PM2
+RUN npm install -g pm2
 
 WORKDIR /app
 
-# Copy dependencies and install
-COPY package*.json ./
-RUN npm install
+# Copy built app and production dependencies only
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/package*.json ./
 
-# Copy source
-COPY . .
+# Copy Prisma client
+COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
+COPY --from=builder /app/prisma ./prisma
 
-# Add wait-for.sh and make it executable
-COPY scripts/wait-for.sh ./scripts/wait-for.sh
-RUN chmod +x ./scripts/wait-for.sh
+# Expose port
+EXPOSE 3000
 
-CMD ["./scripts/wait-for.sh", "db", "npm", "run", "start:dev"]
-
-
-
-
-# !PRODUCTION DOCKERFILE
-
-
-
-# # Stage 1: Build the app
-# FROM node:22-alpine as builder
-
-# # Install PostgreSQL client and bash
-# RUN apk add --no-cache postgresql-client bash
-
-# WORKDIR /app
-
-# # Copy and install dependencies
-# COPY package*.json ./
-# RUN npm install
-
-# # Install NestJS CLI only during build
-# RUN npm install @nestjs/cli
-
-# # Copy app source code
-# COPY . .
-
-# # Generate Prisma client
-# COPY prisma ./prisma
-# RUN npx prisma generate
-
-# # Build the NestJS app
-# RUN npx nest build
-
-# # Stage 2: Lightweight runtime with PM2 and wait-for.sh
-# FROM node:22-alpine
-
-# # Install PM2 and PostgreSQL client
-# RUN apk add --no-cache bash postgresql-client && npm install -g pm2
-
-# WORKDIR /app
-
-# # Copy built app and runtime dependencies only
-# COPY --from=builder /app/dist ./dist
-# COPY --from=builder /app/node_modules ./node_modules
-# COPY --from=builder /app/package*.json ./
-
-# # Copy wait-for script
-# COPY ./scripts/wait-for.sh ./scripts/wait-for.sh
-# RUN chmod +x ./scripts/wait-for.sh
-
-# # Run using PM2 with wait-for
-# CMD ["./scripts/wait-for.sh", "db", "pm2-runtime", "dist/main.js"]
+# Start the app with PM2
+CMD ["pm2-runtime", "dist/main.js"]

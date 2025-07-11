@@ -19,6 +19,7 @@ dev-logs:
 	docker compose -p $(PROJECT) -f docker-compose.yml logs -f
 
 # Production Commands (using docker-compose.prod.yml)
+# Production now only runs the backend service. Use AWS ALB or CloudFront for proxying and SSL.
 prod:
 	docker compose -p $(PROJECT) -f docker-compose.prod.yml up -d
 
@@ -42,7 +43,7 @@ restart: dev-restart
 logs: dev-logs
 
 # Prisma commands (runs inside the backend container)
-# Development
+# Development (local Postgres/Redis)
 dev-generate:
 	docker compose -p $(PROJECT) -f docker-compose.yml exec backend npx prisma generate
 
@@ -67,7 +68,8 @@ dev-seed:
 dev-shell:
 	docker compose -p $(PROJECT) -f docker-compose.yml exec backend sh
 
-# Production
+# Production (NeonDB as external database)
+# These commands will run against the NeonDB instance configured in your .env file (DATABASE_URL)
 prod-generate:
 	docker compose -p $(PROJECT) -f docker-compose.prod.yml exec backend npx prisma generate
 
