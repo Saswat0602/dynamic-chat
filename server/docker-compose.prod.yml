@@ -13,4 +13,6 @@ services:
       - "5050:3000"
     # NeonDB is used as the production database. Set DATABASE_URL in .env accordingly.
     # Use AWS ALB or CloudFront for SSL and proxying in production.
+    volumes:
+      - /home/ubuntu/firebase-secret/giggle-1b0b0-firebase-adminsdk-fbsvc-3cf854c29c.json:/app/src/firebase/giggle-1b0b0-firebase-adminsdk-fbsvc-3cf854c29c.json:ro
     command: pm2-runtime dist/main.js
