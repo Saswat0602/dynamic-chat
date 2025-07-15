@@ -38,5 +38,7 @@ COPY --from=builder /app/prisma ./prisma
 # Expose port
 EXPOSE 3000
 
+ENV NODE_OPTIONS="--max-old-space-size=1024"
+
 # Start the app with PM2
 CMD ["pm2-runtime", "dist/main.js"]
