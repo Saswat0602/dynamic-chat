@@ -44,7 +44,7 @@
 }
 
 /* Dark theme when explicitly set */
-html.dark {
+:root.dark {
   --primary: #64b5f6;
   --primary-variant: #4A8BC2;
   --primary-gradient-1: #64b5f6;
@@ -87,7 +87,7 @@ html.dark {
 }
 
 /* Light theme when explicitly set */
-html.light {
+:root.light {
   --primary: #5AC8FA;
   --primary-variant: #4A9FCC;
   --primary-gradient-1: #5AC8FA;

@@ -1,6 +1,5 @@
 "use client";
 import React from "react";
-import Link from "next/link";
 import { MessageCircle, Sun, Moon } from "lucide-react";
 import { useTheme } from "../../context/ThemeContext";
 
