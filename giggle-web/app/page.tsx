@@ -5,10 +5,11 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { MessageCircle, Users, Shield, Smartphone, Zap, Globe, ArrowRight, Menu, X, Star, Check } from 'lucide-react';
 import NavBar from '../components/common/NavBar';
+import { useTheme } from '../context/ThemeContext';
 
 export default function GiigleLandingPage() {
   const router = useRouter();
-
+  const { theme } = useTheme();
 
   const features = [
     {
@@ -48,34 +49,48 @@ export default function GiigleLandingPage() {
   };
 
   return (
-    <div className="min-h-screen transition-colors duration-300" style={{ background: "var(--background)", color: "var(--on-background)" }}>
+    <div
+      className="min-h-screen transition-colors duration-300"
+      style={{
+        backgroundColor: "var(--background)",
+        color: "var(--on-background)"
+      }}
+    >
       <NavBar />
+
       {/* Hero Section */}
       <section className="pt-32 pb-16 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">
           <div className="text-center">
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-6 bg-clip-text text-transparent bg-gradient-to-r"
-              style={{ backgroundImage: "linear-gradient(135deg, var(--primary), var(--secondary))" }}>
+            <h1
+              className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-6 bg-clip-text text-transparent bg-gradient-to-r transition-all duration-300"
+              style={{
+                backgroundImage: "linear-gradient(135deg, var(--primary), var(--secondary))"
+              }}
+            >
               Connect. Chat. Collaborate.
             </h1>
-            <p className="text-xl sm:text-2xl mb-8 max-w-3xl mx-auto opacity-80" style={{ color: "var(--on-surface-variant)" }}>
+            <p
+              className="text-xl sm:text-2xl mb-8 max-w-3xl mx-auto opacity-80 transition-colors duration-300"
+              style={{ color: "var(--on-surface-variant)" }}
+            >
               Experience the future of messaging with Giigle - where conversations come alive with security, speed, and style.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
               <button
                 onClick={handleLoginClick}
-                className="px-8 py-4 rounded-full font-semibold text-lg transition-all hover:shadow-2xl transform hover:-translate-y-1 flex items-center gap-2"
+                className="px-8 py-4 rounded-full font-semibold text-lg transition-all duration-300 hover:shadow-2xl transform hover:-translate-y-1 flex items-center gap-2"
                 style={{
                   backgroundColor: "var(--primary)",
                   color: "var(--on-primary)",
-                  boxShadow: "0 8px 25px var(--primary)40"
+                  boxShadow: `0 8px 25px ${theme === 'dark' ? 'rgba(100, 181, 246, 0.3)' : 'rgba(90, 200, 250, 0.3)'}`
                 }}
               >
                 Start Chatting Now
                 <ArrowRight className="w-5 h-5" />
               </button>
               <button
-                className="px-8 py-4 rounded-full font-semibold text-lg transition-all border-2 hover:bg-opacity-10"
+                className="px-8 py-4 rounded-full font-semibold text-lg transition-all duration-300 border-2 hover:bg-opacity-10"
                 style={{
                   borderColor: "var(--primary)",
                   color: "var(--primary)",
@@ -90,13 +105,23 @@ export default function GiigleLandingPage() {
       </section>
 
       {/* Features Section */}
-      <section id="features" className="py-16 px-4 sm:px-6 lg:px-8" style={{ backgroundColor: "var(--surface-variant)" }}>
+      <section
+        id="features"
+        className="py-16 px-4 sm:px-6 lg:px-8 transition-colors duration-300"
+        style={{ backgroundColor: "var(--surface-variant)" }}
+      >
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
-            <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ color: "var(--on-surface)" }}>
+            <h2
+              className="text-3xl sm:text-4xl font-bold mb-4 transition-colors duration-300"
+              style={{ color: "var(--on-surface)" }}
+            >
               Why Choose Giigle?
             </h2>
-            <p className="text-xl opacity-80 max-w-2xl mx-auto" style={{ color: "var(--on-surface-variant)" }}>
+            <p
+              className="text-xl opacity-80 max-w-2xl mx-auto transition-colors duration-300"
+              style={{ color: "var(--on-surface-variant)" }}
+            >
               Packed with features that make communication effortless and secure
             </p>
           </div>
@@ -105,16 +130,39 @@ export default function GiigleLandingPage() {
             {features.map((feature, index) => (
               <div
                 key={index}
-                className="card p-6 rounded-2xl transition-all cursor-pointer hover:ring-2 hover:ring-primary hover:shadow-xl hover:-translate-y-2"
+                className="p-6 rounded-2xl transition-all duration-300 cursor-pointer hover:shadow-xl hover:-translate-y-2"
+                style={{
+                  backgroundColor: "var(--card)",
+                  border: `1px solid var(--border)`,
+                  boxShadow: "var(--shadow)"
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.boxShadow = `0 20px 40px var(--shadow)`;
+                  e.currentTarget.style.borderColor = "var(--primary)";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.boxShadow = "var(--shadow)";
+                  e.currentTarget.style.borderColor = "var(--border)";
+                }}
               >
-                <div className="w-12 h-12 rounded-xl mb-4 flex items-center justify-center"
-                  style={{ backgroundColor: `var(--primary)20` }}>
+                <div
+                  className="w-12 h-12 rounded-xl mb-4 flex items-center justify-center transition-colors duration-300"
+                  style={{
+                    backgroundColor: theme === 'dark' ? 'rgba(100, 181, 246, 0.2)' : 'rgba(90, 200, 250, 0.2)'
+                  }}
+                >
                   <feature.icon className="w-6 h-6" style={{ color: "var(--primary)" }} />
                 </div>
-                <h3 className="text-xl font-semibold mb-2" style={{ color: "var(--on-surface)" }}>
+                <h3
+                  className="text-xl font-semibold mb-2 transition-colors duration-300"
+                  style={{ color: "var(--on-surface)" }}
+                >
                   {feature.title}
                 </h3>
-                <p className="opacity-80" style={{ color: "var(--on-surface-variant)" }}>
+                <p
+                  className="opacity-80 transition-colors duration-300"
+                  style={{ color: "var(--on-surface-variant)" }}
+                >
                   {feature.description}
                 </p>
               </div>
@@ -124,52 +172,163 @@ export default function GiigleLandingPage() {
       </section>
 
       {/* Footer */}
-      <footer className="py-12 px-4 sm:px-6 lg:px-8 border-t" style={{ backgroundColor: "var(--surface-variant)", borderColor: "var(--border)" }}>
+      <footer
+        className="py-12 px-4 sm:px-6 lg:px-8 border-t transition-colors duration-300"
+        style={{
+          backgroundColor: "var(--surface-variant)",
+          borderColor: "var(--border)"
+        }}
+      >
         <div className="max-w-7xl mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
             <div>
               <div className="flex items-center space-x-2 mb-4">
-                <div className="w-8 h-8 rounded-full flex items-center justify-center"
-                  style={{ background: `linear-gradient(135deg, var(--primary), var(--secondary))` }}>
+                <div
+                  className="w-8 h-8 rounded-full flex items-center justify-center"
+                  style={{
+                    background: `linear-gradient(135deg, var(--primary), var(--secondary))`
+                  }}
+                >
                   <MessageCircle className="w-5 h-5 text-white" />
                 </div>
-                <span className="text-xl font-bold" style={{ color: "var(--on-surface)" }}>Giigle</span>
+                <span
+                  className="text-xl font-bold transition-colors duration-300"
+                  style={{ color: "var(--on-surface)" }}
+                >
+                  Giigle
+                </span>
               </div>
-              <p className="opacity-80" style={{ color: "var(--on-surface-variant)" }}>
+              <p
+                className="opacity-80 transition-colors duration-300"
+                style={{ color: "var(--on-surface-variant)" }}
+              >
                 The future of messaging is here.
               </p>
             </div>
 
             <div>
-              <h4 className="font-semibold mb-4" style={{ color: "var(--on-surface)" }}>Product</h4>
+              <h4
+                className="font-semibold mb-4 transition-colors duration-300"
+                style={{ color: "var(--on-surface)" }}
+              >
+                Product
+              </h4>
               <ul className="space-y-2">
-                <li><Link href="#" className="opacity-80 hover:opacity-100 transition-opacity" style={{ color: "var(--on-surface-variant)" }}>Features</Link></li>
-                <li><Link href="#" className="opacity-80 hover:opacity-100 transition-opacity" style={{ color: "var(--on-surface-variant)" }}>Pricing</Link></li>
-                <li><Link href="#" className="opacity-80 hover:opacity-100 transition-opacity" style={{ color: "var(--on-surface-variant)" }}>Security</Link></li>
+                <li>
+                  <Link
+                    href="#"
+                    className="opacity-80 hover:opacity-100 transition-opacity duration-300"
+                    style={{ color: "var(--on-surface-variant)" }}
+                  >
+                    Features
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="#"
+                    className="opacity-80 hover:opacity-100 transition-opacity duration-300"
+                    style={{ color: "var(--on-surface-variant)" }}
+                  >
+                    Pricing
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="#"
+                    className="opacity-80 hover:opacity-100 transition-opacity duration-300"
+                    style={{ color: "var(--on-surface-variant)" }}
+                  >
+                    Security
+                  </Link>
+                </li>
               </ul>
             </div>
 
             <div>
-              <h4 className="font-semibold mb-4" style={{ color: "var(--on-surface)" }}>Company</h4>
+              <h4
+                className="font-semibold mb-4 transition-colors duration-300"
+                style={{ color: "var(--on-surface)" }}
+              >
+                Company
+              </h4>
               <ul className="space-y-2">
-                <li><Link href="#" className="opacity-80 hover:opacity-100 transition-opacity" style={{ color: "var(--on-surface-variant)" }}>About</Link></li>
-                <li><Link href="#" className="opacity-80 hover:opacity-100 transition-opacity" style={{ color: "var(--on-surface-variant)" }}>Careers</Link></li>
-                <li><Link href="#" className="opacity-80 hover:opacity-100 transition-opacity" style={{ color: "var(--on-surface-variant)" }}>Contact</Link></li>
+                <li>
+                  <Link
+                    href="#"
+                    className="opacity-80 hover:opacity-100 transition-opacity duration-300"
+                    style={{ color: "var(--on-surface-variant)" }}
+                  >
+                    About
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="#"
+                    className="opacity-80 hover:opacity-100 transition-opacity duration-300"
+                    style={{ color: "var(--on-surface-variant)" }}
+                  >
+                    Careers
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="#"
+                    className="opacity-80 hover:opacity-100 transition-opacity duration-300"
+                    style={{ color: "var(--on-surface-variant)" }}
+                  >
+                    Contact
+                  </Link>
+                </li>
               </ul>
             </div>
 
             <div>
-              <h4 className="font-semibold mb-4" style={{ color: "var(--on-surface)" }}>Support</h4>
+              <h4
+                className="font-semibold mb-4 transition-colors duration-300"
+                style={{ color: "var(--on-surface)" }}
+              >
+                Support
+              </h4>
               <ul className="space-y-2">
-                <li><Link href="#" className="opacity-80 hover:opacity-100 transition-opacity" style={{ color: "var(--on-surface-variant)" }}>Help Center</Link></li>
-                <li><Link href="#" className="opacity-80 hover:opacity-100 transition-opacity" style={{ color: "var(--on-surface-variant)" }}>Community</Link></li>
-                <li><Link href="#" className="opacity-80 hover:opacity-100 transition-opacity" style={{ color: "var(--on-surface-variant)" }}>Privacy Policy</Link></li>
+                <li>
+                  <Link
+                    href="#"
+                    className="opacity-80 hover:opacity-100 transition-opacity duration-300"
+                    style={{ color: "var(--on-surface-variant)" }}
+                  >
+                    Help Center
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="#"
+                    className="opacity-80 hover:opacity-100 transition-opacity duration-300"
+                    style={{ color: "var(--on-surface-variant)" }}
+                  >
+                    Community
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="#"
+                    className="opacity-80 hover:opacity-100 transition-opacity duration-300"
+                    style={{ color: "var(--on-surface-variant)" }}
+                  >
+                    Privacy Policy
+                  </Link>
+                </li>
               </ul>
             </div>
           </div>
 
-          <div className="mt-12 pt-8 border-t text-center" style={{ borderColor: "var(--border)" }}>
-            <p className="opacity-80" style={{ color: "var(--on-surface-variant)" }}>
+          <div
+            className="mt-12 pt-8 border-t text-center transition-colors duration-300"
+            style={{ borderColor: "var(--border)" }}
+          >
+            <p
+              className="opacity-80 transition-colors duration-300"
+              style={{ color: "var(--on-surface-variant)" }}
+            >
               © 2025 Giigle. All rights reserved.
             </p>
           </div>

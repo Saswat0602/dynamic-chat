@@ -1,58 +1,94 @@
 "use client";
-import React, { createContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 
-export type ThemeType = "light" | "dark";
+type Theme = "dark" | "light";
 
-interface ThemeContextProps {
-  theme: ThemeType;
+type ThemeProviderProps = {
+  children: React.ReactNode;
+  defaultTheme?: Theme;
+  storageKey?: string;
+};
+
+type ThemeProviderState = {
+  theme: Theme;
+  setTheme: (theme: Theme) => void;
   toggleTheme: () => void;
-}
+};
 
-export const ThemeContext = createContext<ThemeContextProps>({
+const initialState: ThemeProviderState = {
   theme: "light",
-  toggleTheme: () => { },
-});
+  setTheme: () => null,
+  toggleTheme: () => null,
+};
 
-export const ThemeProvider = ({ children }: { children: ReactNode }) => {
-  const [theme, setTheme] = useState<ThemeType>(
-    typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
-  );
+const ThemeProviderContext = createContext<ThemeProviderState>(initialState);
 
-  // On mount, sync theme from localStorage or system
+export function ThemeProvider({
+  children,
+  defaultTheme = "light",
+  storageKey = "theme",
+  ...props
+}: ThemeProviderProps) {
+  const [theme, setTheme] = useState<Theme>(defaultTheme);
+  const [mounted, setMounted] = useState(false);
+
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const saved = localStorage.getItem("theme");
-    let initial: ThemeType = "light";
-    if (saved === "dark" || saved === "light") {
-      initial = saved;
-    } else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
-      initial = "dark";
-    }
-    setTheme(initial);
-    if (initial === "dark") {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
-  }, []);
+    setMounted(true);
 
-  // Toggle theme and persist
-  const toggleTheme = () => {
-    const newTheme: ThemeType = theme === "dark" ? "light" : "dark";
-    setTheme(newTheme);
-    if (typeof window !== "undefined") {
-      if (newTheme === "dark") {
-        document.documentElement.classList.add("dark");
-      } else {
-        document.documentElement.classList.remove("dark");
-      }
-      localStorage.setItem("theme", newTheme);
+    // Check localStorage first, then system preference
+    const savedTheme = localStorage.getItem(storageKey) as Theme | null;
+    let resolvedTheme: Theme;
+
+    if (savedTheme === 'dark' || savedTheme === 'light') {
+      resolvedTheme = savedTheme;
+    } else {
+      resolvedTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     }
+
+    setTheme(resolvedTheme);
+    applyTheme(resolvedTheme);
+  }, [storageKey]);
+
+  const applyTheme = (newTheme: Theme) => {
+    const root = window.document.documentElement;
+    root.classList.remove("light", "dark");
+    root.classList.add(newTheme);
+  };
+
+  useEffect(() => {
+    if (!mounted) return;
+    applyTheme(theme);
+  }, [theme, mounted]);
+
+  const handleSetTheme = (newTheme: Theme) => {
+    if (mounted) {
+      localStorage.setItem(storageKey, newTheme);
+    }
+    setTheme(newTheme);
+  };
+
+  const toggleTheme = () => {
+    const newTheme = theme === "light" ? "dark" : "light";
+    handleSetTheme(newTheme);
+  };
+
+  const value = {
+    theme,
+    setTheme: handleSetTheme,
+    toggleTheme,
   };
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme }}>
+    <ThemeProviderContext.Provider {...props} value={value}>
       {children}
-    </ThemeContext.Provider>
+    </ThemeProviderContext.Provider>
   );
+}
+
+export const useTheme = () => {
+  const context = useContext(ThemeProviderContext);
+  if (context === undefined) {
+    throw new Error("useTheme must be used within a ThemeProvider");
+  }
+  return context;
 };

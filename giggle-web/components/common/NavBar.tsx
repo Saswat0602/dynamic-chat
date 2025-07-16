@@ -1,16 +1,20 @@
 "use client";
-import React, { useContext } from "react";
+import React from "react";
 import Link from "next/link";
-import { MessageCircle } from "lucide-react";
-import { ThemeContext } from "../../context/ThemeContext";
+import { MessageCircle, Sun, Moon } from "lucide-react";
+import { useTheme } from "../../context/ThemeContext";
 
 export default function NavBar() {
-  const { theme, toggleTheme } = useContext(ThemeContext);
+  const { theme, toggleTheme } = useTheme();
 
   return (
     <nav
-      className="w-full flex items-center justify-between px-6 py-4 shadow sticky top-0 z-50 bg-[var(--surface)]"
-      style={{ color: 'var(--on-surface)' }}
+      className="w-full flex items-center justify-between px-6 py-4 shadow sticky top-0 z-50 transition-colors duration-300"
+      style={{
+        backgroundColor: 'var(--surface)',
+        color: 'var(--on-surface)',
+        borderBottom: '1px solid var(--border)'
+      }}
     >
       <div className="flex items-center gap-2">
         <div
@@ -23,23 +27,20 @@ export default function NavBar() {
         </div>
         <span className="text-xl font-bold">Giigle</span>
       </div>
+
       <div className="flex items-center gap-6">
-        <Link href="#features" className="hover:opacity-80 transition-opacity">
-          Features
-        </Link>
-        <Link href="#testimonials" className="hover:opacity-80 transition-opacity">
-          Testimonials
-        </Link>
-        <Link href="#pricing" className="hover:opacity-80 transition-opacity">
-          Pricing
-        </Link>
+
+
         <button
           onClick={toggleTheme}
           className="ml-4 p-2 rounded-full hover:bg-opacity-10 transition-all"
-          style={{ backgroundColor: 'var(--on-surface)10' }}
+          style={{
+            backgroundColor: 'var(--surface-variant)',
+            color: 'var(--on-surface)'
+          }}
           aria-label="Toggle theme"
         >
-          {theme === "dark" ? "🌙" : "☀️"}
+          {theme === "dark" ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
         </button>
       </div>
     </nav>
