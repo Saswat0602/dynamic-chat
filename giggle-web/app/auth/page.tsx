@@ -2,7 +2,6 @@
 import React, { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { useTheme } from "@/context/ThemeContext";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 
 // Types for form and errors
@@ -28,7 +27,6 @@ const initialForm: FormState = {
 
 export default function AuthPage() {
   const { theme } = useTheme();
-  const router = useRouter();
   const [isSignUp, setIsSignUp] = useState(false);
   const [form, setForm] = useState<FormState>(initialForm);
   const [showPassword, setShowPassword] = useState(false);

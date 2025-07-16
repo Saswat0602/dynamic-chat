@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { MessageCircle, Users, Shield, Smartphone, Zap, Globe, ArrowRight, Menu, X, Star, Check } from 'lucide-react';
+import { MessageCircle, Users, Shield, Smartphone, Zap, Globe, ArrowRight } from 'lucide-react';
 import NavBar from '../components/common/NavBar';
 import { useTheme } from '../context/ThemeContext';
 
