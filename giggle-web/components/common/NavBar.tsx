@@ -1,7 +1,7 @@
 "use client";
 import React from "react";
 import { MessageCircle, Sun, Moon } from "lucide-react";
-import { useTheme } from "../../context/ThemeContext";
+import { useTheme } from "@/context/ThemeContext";
 
 export default function NavBar() {
   const { theme, toggleTheme } = useTheme();
