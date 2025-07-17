@@ -2,11 +2,12 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { User, MessageCircle, Settings, Plus } from 'lucide-react';
+import { User, MessageCircle, Settings, Plus, Phone, Bot } from 'lucide-react';
 import { useRouter, usePathname } from 'next/navigation';
 
 const navItems = [
   { href: '/chat', icon: MessageCircle, label: 'Chats' },
+  { href: '/call-logs', icon: Phone, label: 'Call Logs' },
   { href: '/profile', icon: User, label: 'Profile' },
   { href: '/settings', icon: Settings, label: 'Settings' },
 ];
@@ -17,8 +18,8 @@ const Sidebar: React.FC = () => {
 
   return (
     <aside
-      className={`h-screen bg-[var(--surface)] border-r border-[var(--divider)] flex flex-col transition-all duration-300 ${collapsed ? 'w-16' : 'w-20 md:w-24 lg:w-28'} fixed md:static z-30`}
-      style={{ minWidth: collapsed ? 64 : 80 }}
+      className={`h-screen bg-[var(--surface)] border-r border-[var(--divider)] flex flex-col transition-all duration-300 ${collapsed ? 'w-12' : 'w-16 md:w-20 lg:w-24'} fixed md:static z-30`}
+      style={{ minWidth: collapsed ? 48 : 64 }}
     >
       <div className="flex flex-col items-center py-4 gap-4 flex-1">
         {/* Logo or App Icon */}
@@ -39,13 +40,21 @@ const Sidebar: React.FC = () => {
             </Link>
           ))}
         </nav>
-        {/* New Chat Button */}
-        <button
-          className="mt-auto mb-4 p-3 rounded-full bg-[var(--primary)] text-white shadow-lg hover:bg-[var(--primary-variant)] transition-colors duration-200"
-          title="New Chat"
-        >
-          <Plus className="w-6 h-6" />
-        </button>
+        {/* New Chat and Chat with AI Buttons */}
+        <div className="flex flex-col gap-3 mt-auto mb-4 items-center">
+          <button
+            className="p-3 rounded-full bg-[var(--primary)] text-white shadow-lg hover:bg-[var(--primary-variant)] transition-colors duration-200"
+            title="New Chat"
+          >
+            <Plus className="w-6 h-6" />
+          </button>
+          <button
+            className="p-3 rounded-full bg-[var(--primary)] text-white shadow-lg hover:bg-green-500 transition-colors duration-200"
+            title="Chat with AI"
+          >
+            <Bot className="w-6 h-6" />
+          </button>
+        </div>
         {/* Collapse Button (mobile only) */}
         <button
           className="md:hidden p-2 text-[var(--on-surface-variant)] hover:bg-[var(--selected)] rounded-lg"

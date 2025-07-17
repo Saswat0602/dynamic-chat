@@ -5,12 +5,10 @@ import ProfileView from '@/components/profile/ProfileView';
 
 const ProfilePage = () => {
   return (
-    <div className="flex min-h-screen bg-[var(--background)]">
+    <div className="flex min-h-screen bg-gray-100">
       <Sidebar />
-      <main className="flex flex-1 items-center justify-center">
-        <section className="w-full max-w-xl p-8 bg-[var(--surface)] rounded-2xl shadow-lg mt-12">
-          <ProfileView />
-        </section>
+      <main className="flex-1 flex items-start justify-start p-0 md:p-8">
+        <ProfileView />
       </main>
     </div>
   );
