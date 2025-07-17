@@ -27,21 +27,21 @@ type InfoItemProps = {
 };
 
 const InfoItem: React.FC<InfoItemProps> = ({ icon: Icon, label, value, link }) => (
-  <div className="flex items-center gap-4 py-4 px-6 border-b border-gray-100 hover:bg-gray-50 transition-colors">
+  <div className="flex items-center gap-4 py-4 px-6 border-b border-gray-100 dark:border-[var(--divider)] hover:bg-gray-50 dark:hover:bg-[var(--surface-variant)] transition-colors">
     <Icon size={20} className="text-[var(--primary)] flex-shrink-0" />
     <div className="flex-1 min-w-0">
-      <div className="text-sm text-gray-500 mb-1">{label}</div>
+      <div className="text-sm text-gray-500 dark:text-[var(--on-surface-variant)] mb-1">{label}</div>
       {link ? (
         <a
           href={link}
-          className="text-blue-500 hover:text-blue-700 hover:underline block truncate"
+          className="text-[var(--info)] hover:underline block truncate"
           target="_blank"
           rel="noopener noreferrer"
         >
           {value}
         </a>
       ) : (
-        <div className="text-gray-900 truncate">{value}</div>
+        <div className="text-[var(--on-surface)] truncate">{value}</div>
       )}
     </div>
   </div>
@@ -169,9 +169,9 @@ const ProfileView = () => {
   );
 
   return (
-    <div className="h-full min-h-screen flex flex-col items-center justify-start w-full" style={{ background: 'var(--surface-variant)', color: 'var(--on-background)', minHeight: '100vh' }}>
-      {/* Profile Image, Name, Status - Centered */}
-      <div className="flex flex-col items-center w-full pt-10 pb-4">
+    <div className="h-full min-h-screen flex flex-col items-start justify-start w-full pl-8" style={{ background: 'var(--surface-variant)', color: 'var(--on-background)', minHeight: '100vh' }}>
+      {/* Profile Image, Name, Status - Left-aligned */}
+      <div className="flex flex-col items-start w-full pt-10 pb-4">
         <div className="relative">
           <img
             src={currentImage}
@@ -196,7 +196,7 @@ const ProfileView = () => {
       </div>
 
       {/* Single Card for All Info */}
-      <div className="w-full max-w-md bg-[var(--surface)] rounded-2xl shadow-lg border border-[var(--border)] overflow-hidden flex flex-col" style={{ minHeight: 0 }}>
+      <div className="w-full max-w-md bg-[var(--surface)] rounded-2xl shadow-lg border border-[var(--border)] overflow-hidden flex flex-col mt-2" style={{ minHeight: 0 }}>
         {/* Contact Information */}
         <div className="px-6 pt-5 pb-1">
           <h3 className="text-xs font-semibold text-[var(--on-surface-variant)] mb-2">Contact Information</h3>

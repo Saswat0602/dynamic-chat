@@ -37,9 +37,9 @@ const CallLogsPage: React.FC = () => {
   return (
     <div className="flex min-h-screen bg-[var(--background)]">
       <Sidebar />
-      <main className="flex flex-1 items-center justify-center">
-        <section className="w-full max-w-xl p-8 bg-[var(--surface)] rounded-2xl shadow-lg mt-12">
-          <h2 className="text-2xl font-bold mb-6 text-center">Call Logs</h2>
+      <main className="flex flex-1 items-start p-0 md:pl-8 md:pt-12">
+        <section className="w-full max-w-xl p-8 bg-[var(--surface)] rounded-2xl shadow-lg">
+          <h2 className="text-2xl font-bold mb-6">Call Logs</h2>
           <div className="flex flex-col gap-4">
             {dummyCalls.map((call) => (
               <div

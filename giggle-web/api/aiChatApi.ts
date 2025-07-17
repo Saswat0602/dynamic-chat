@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const PERPLEXITY_API_KEY = process.env.PERPLEXITY_API_KEY || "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";
+const PERPLEXITY_API_KEY = process.env.PERPLEXITY_API_KEY || "";
 
 export async function sendMessageToAI(message: string) {
   try {

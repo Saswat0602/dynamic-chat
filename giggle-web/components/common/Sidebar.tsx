@@ -20,54 +20,79 @@ const Sidebar: React.FC = () => {
   return (
     <aside
       className={`h-screen bg-[var(--surface)] border-r border-[var(--divider)] flex flex-col transition-all duration-300 ${collapsed ? 'w-12' : 'w-16 md:w-20 lg:w-24'} fixed md:static z-30`}
-      style={{ minWidth: collapsed ? 48 : 64 }}
     >
       <div className="flex flex-col items-center py-4 gap-4 flex-1">
         {/* Logo or App Icon */}
-        <div className="mb-6 flex items-center justify-center w-12 h-12 rounded-full bg-[var(--primary)]">
+        <div className="mb-6 flex items-center justify-center w-12 h-12 rounded-full bg-[var(--primary)] shadow-lg">
           <span className="text-white text-2xl font-bold">G</span>
         </div>
+
         {/* Navigation Icons */}
-        <nav className="flex flex-col gap-6 flex-1 items-center">
-          {navItems.map(({ href, icon: Icon, label }) => (
-            <Link key={href} href={href} legacyBehavior>
-              <a
-                className={`flex flex-col items-center group p-2 rounded-lg transition-all duration-200 hover:bg-[var(--selected)] ${pathname === href ? 'bg-[var(--selected)]' : ''}`}
-                title={label}
-              >
-                <Icon className="w-7 h-7 mb-1" />
-                {!collapsed && <span className="text-xs opacity-80">{label}</span>}
-              </a>
-            </Link>
-          ))}
+        <nav className="flex flex-col gap-6 flex-1 items-center w-full">
+          {navItems.map(({ href, icon: Icon, label }) => {
+            const isActive = pathname === href;
+            return (
+              <Link key={href} href={href} legacyBehavior>
+                <a
+                  className="flex flex-col items-center group p-2 transition-all duration-200 w-full"
+                  title={label}
+                >
+                  {/* Icon with glow effect when active - fixed width container */}
+                  <div className="w-8 h-8 flex items-center justify-center mb-1">
+                    <Icon
+                      className={`w-7 h-7 transition-all duration-200 ${isActive
+                        ? 'text-[var(--primary)] drop-shadow-[0_0_8px_var(--primary)]'
+                        : 'text-[var(--on-surface-variant)] group-hover:text-[var(--on-surface)]'
+                        }`}
+                    />
+                  </div>
+
+                  {/* Label - fixed width container */}
+                  {!collapsed && (
+                    <div className="w-full text-center">
+                      <span className={`text-xs transition-colors duration-200 ${isActive
+                        ? 'text-[var(--primary)] font-medium'
+                        : 'text-[var(--on-surface-variant)] opacity-80 group-hover:opacity-100'
+                        }`}>
+                        {label}
+                      </span>
+                    </div>
+                  )}
+                </a>
+              </Link>
+            );
+          })}
         </nav>
-        {/* New Chat and Chat with AI Buttons */}
+
+        {/* Action Buttons */}
         <div className="flex flex-col gap-3 mt-auto mb-4 items-center">
           <button
-            className="p-3 rounded-full bg-[var(--primary)] text-white shadow-lg hover:bg-[var(--primary-variant)] transition-colors duration-200"
+            className="p-3 rounded-full bg-[var(--primary)] text-white shadow-lg hover:bg-[var(--primary-variant)] hover:shadow-xl transition-all duration-200 transform hover:scale-105"
             title="New Chat"
           >
             <Plus className="w-6 h-6" />
           </button>
+
           <button
-            className="p-3 rounded-full bg-[var(--primary)] text-white shadow-lg hover:bg-green-500 transition-colors duration-200"
+            className="p-3 rounded-full bg-gradient-to-r from-[var(--primary)] to-green-500 text-white shadow-lg hover:from-[var(--primary-variant)] hover:to-green-600 hover:shadow-xl transition-all duration-200 transform hover:scale-105"
             title="Chat with AI"
             onClick={() => router.push('/ai-chat')}
           >
             <Bot className="w-6 h-6" />
           </button>
         </div>
+
         {/* Collapse Button (mobile only) */}
         <button
-          className="md:hidden p-2 text-[var(--on-surface-variant)] hover:bg-[var(--selected)] rounded-lg"
+          className="md:hidden p-2 text-[var(--on-surface-variant)] hover:bg-[var(--selected)] rounded-lg transition-colors duration-200"
           onClick={() => setCollapsed((v) => !v)}
           title={collapsed ? 'Expand' : 'Collapse'}
         >
-          <span className="text-lg">{collapsed ? '»' : '«'}</span>
+          <span className="text-lg font-bold">{collapsed ? '»' : '«'}</span>
         </button>
       </div>
     </aside>
   );
 };
 
-export default Sidebar; 
+export default Sidebar;
