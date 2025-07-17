@@ -15,6 +15,7 @@ const navItems = [
 const Sidebar: React.FC = () => {
   const [collapsed, setCollapsed] = useState(false);
   const pathname = usePathname();
+  const router = useRouter();
 
   return (
     <aside
@@ -51,6 +52,7 @@ const Sidebar: React.FC = () => {
           <button
             className="p-3 rounded-full bg-[var(--primary)] text-white shadow-lg hover:bg-green-500 transition-colors duration-200"
             title="Chat with AI"
+            onClick={() => router.push('/ai-chat')}
           >
             <Bot className="w-6 h-6" />
           </button>
