@@ -6,10 +6,19 @@ import { Bot } from 'lucide-react';
 import { sendMessageToAI } from '@/api/aiChatApi';
 import { formatAIResponse } from '@/utils/chatHelper';
 
-const initialMessages: any[] = [];
+// Define a type for AI chat messages
+interface AIMessage {
+  id: number;
+  sender: string;
+  text: string;
+  time: string;
+  mine: boolean;
+}
+
+const initialMessages: AIMessage[] = [];
 
 const AIChatPage: React.FC = () => {
-  const [messages, setMessages] = useState(initialMessages);
+  const [messages, setMessages] = useState<AIMessage[]>(initialMessages);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -54,8 +63,8 @@ const AIChatPage: React.FC = () => {
     }
   };
 
-  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
+  const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter') {
       handleSend();
     }
   };
