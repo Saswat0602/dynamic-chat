@@ -1,7 +1,8 @@
 'use client';
 import React from 'react';
 import Sidebar from '@/components/common/Sidebar';
-import { Phone, PhoneIncoming, PhoneOutgoing, PhoneMissed } from 'lucide-react';
+import { Phone, PhoneIncoming, PhoneOutgoing, PhoneMissed, Menu } from 'lucide-react';
+import { useState } from 'react';
 
 const dummyCalls = [
   {
@@ -34,10 +35,19 @@ const typeIcon = {
 };
 
 const CallLogsPage: React.FC = () => {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   return (
-    <div className="flex min-h-screen bg-[var(--background)]">
-      <Sidebar />
-      <main className="flex flex-1 items-start p-0 md:pl-8 md:pt-12">
+    <div className="flex min-h-screen bg-[var(--background)] overflow-x-hidden">
+      {/* Hamburger for mobile */}
+      <button
+        className="fixed top-4 left-4 z-50 md:hidden bg-[var(--surface)] p-2 rounded-full shadow-lg"
+        onClick={() => setSidebarOpen(true)}
+        aria-label="Open sidebar"
+      >
+        <Menu className="w-6 h-6 text-[var(--primary)]" />
+      </button>
+      <Sidebar mobileOpen={sidebarOpen} setMobileOpen={setSidebarOpen} />
+      <main className="flex flex-1 w-full md:ml-0">
         <section className="w-full max-w-xl p-8 bg-[var(--surface)] rounded-2xl shadow-lg">
           <h2 className="text-2xl font-bold mb-6">Call Logs</h2>
           <div className="flex flex-col gap-4">

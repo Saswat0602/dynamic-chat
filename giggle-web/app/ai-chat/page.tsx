@@ -2,7 +2,7 @@
 
 import React, { useRef, useEffect, useState } from 'react';
 import Sidebar from '@/components/common/Sidebar';
-import { Bot } from 'lucide-react';
+import { Bot, Menu } from 'lucide-react';
 import { sendMessageToAI } from '@/api/aiChatApi';
 import { formatAIResponse } from '@/utils/chatHelper';
 
@@ -21,6 +21,7 @@ const AIChatPage: React.FC = () => {
   const [messages, setMessages] = useState<AIMessage[]>(initialMessages);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false); // mobile sidebar state
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -70,9 +71,17 @@ const AIChatPage: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen bg-[var(--background)]">
-      <Sidebar />
-      <main className="flex flex-1">
+    <div className="flex min-h-screen bg-[var(--background)] overflow-x-hidden">
+      {/* Hamburger for mobile */}
+      <button
+        className="fixed top-4 left-4 z-50 md:hidden bg-[var(--surface)] p-2 rounded-full shadow-lg"
+        onClick={() => setSidebarOpen(true)}
+        aria-label="Open sidebar"
+      >
+        <Menu className="w-6 h-6 text-[var(--primary)]" />
+      </button>
+      <Sidebar mobileOpen={sidebarOpen} setMobileOpen={setSidebarOpen} />
+      <main className="flex flex-1 w-full md:ml-0">
         <section className="flex-1 bg-[var(--surface-variant)] flex flex-col h-screen">
           {/* Header */}
           <div className="flex items-center gap-3 px-6 py-4 border-b border-[var(--divider)] bg-[var(--surface)] shadow-sm">
