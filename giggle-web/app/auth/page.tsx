@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { useTheme } from "@/context/ThemeContext";
 import Link from "next/link";
+import { useRouter } from 'next/navigation';
 
 // Types for form and errors
 interface FormState {
@@ -27,6 +28,7 @@ const initialForm: FormState = {
 
 export default function AuthPage() {
   const { theme } = useTheme();
+  const router = useRouter();
   const [isSignUp, setIsSignUp] = useState(false);
   const [form, setForm] = useState<FormState>(initialForm);
   const [showPassword, setShowPassword] = useState(false);
@@ -39,32 +41,12 @@ export default function AuthPage() {
     setErrors((prev) => ({ ...prev, [e.target.name]: undefined }));
   };
 
-  const validate = () => {
-    const errs: Errors = {};
-    if (isSignUp && !form.fullName.trim()) errs.fullName = "Full name required";
-    if (!form.email.trim()) errs.email = "Email required";
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email)) errs.email = "Invalid email";
-    if (!form.password) errs.password = "Password required";
-    if (isSignUp && form.phoneNumber && !/^\d{10,}$/.test(form.phoneNumber)) errs.phoneNumber = "Invalid phone number";
-    return errs;
-  };
-
+  // Remove validation and just navigate to /chat
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (isSubmitting) return;
-    const errs = validate();
-    if (Object.keys(errs).length) {
-      setErrors(errs);
-      setShake(true);
-      setTimeout(() => setShake(false), 500);
-      return;
-    }
     setIsSubmitting(true);
-    console.log("[AuthPage] Form submitted with data:", form, "isSignUp:", isSignUp);
-    setTimeout(() => {
-      setIsSubmitting(false);
-      alert("Mock submit: " + (isSignUp ? "Sign Up" : "Sign In"));
-    }, 1000);
+    router.push('/chat');
   };
 
   return (
