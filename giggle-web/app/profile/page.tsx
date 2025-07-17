@@ -1,6 +1,6 @@
 
 import React from 'react';
-import Sidebar from '@/components/sidebar/Sidebar';
+import Sidebar from '@/components/common/Sidebar';
 import ProfileView from '@/components/profile/ProfileView';
 
 const ProfilePage = () => {
