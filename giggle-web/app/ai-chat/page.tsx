@@ -17,11 +17,14 @@ interface AIMessage {
 
 const initialMessages: AIMessage[] = [];
 
+const MAX_PREVIEW_LENGTH = 350; // Adjust as needed
+
 const AIChatPage: React.FC = () => {
   const [messages, setMessages] = useState<AIMessage[]>(initialMessages);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false); // mobile sidebar state
+  const [expandedIds, setExpandedIds] = useState<number[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -104,13 +107,39 @@ const AIChatPage: React.FC = () => {
                   className={`max-w-xs px-4 py-2 rounded-2xl shadow text-sm ${
                     msg.mine
                       ? 'bg-[var(--primary)] text-white rounded-br-none'
-                      : 'bg-green-100 text-[var(--on-surface)] rounded-bl-none'
+                      : 'bg-green-50 dark:bg-green-900 text-green-900 dark:text-green-100 border border-green-200 dark:border-green-800 rounded-bl-none'
                   }`}
                 >
                   {msg.mine ? (
                     <div>{msg.text}</div>
                   ) : (
-                    <div dangerouslySetInnerHTML={{ __html: formatAIResponse(msg.text) }} />
+                    <>
+                      {msg.text.length > MAX_PREVIEW_LENGTH ? (
+                        expandedIds.includes(msg.id) ? (
+                          <>
+                            <div dangerouslySetInnerHTML={{ __html: formatAIResponse(msg.text) }} />
+                            <button
+                              className="mt-2 text-xs text-green-700 dark:text-green-300 underline hover:opacity-80"
+                              onClick={() => setExpandedIds(ids => ids.filter(id => id !== msg.id))}
+                            >
+                              View less
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <div dangerouslySetInnerHTML={{ __html: formatAIResponse(msg.text.slice(0, MAX_PREVIEW_LENGTH)) + '...' }} />
+                            <button
+                              className="mt-2 text-xs text-green-700 dark:text-green-300 underline hover:opacity-80"
+                              onClick={() => setExpandedIds(ids => [...ids, msg.id])}
+                            >
+                              View more
+                            </button>
+                          </>
+                        )
+                      ) : (
+                        <div dangerouslySetInnerHTML={{ __html: formatAIResponse(msg.text) }} />
+                      )}
+                    </>
                   )}
                   <div className="text-[10px] opacity-70 mt-1 text-right">{msg.time}</div>
                 </div>
@@ -118,7 +147,7 @@ const AIChatPage: React.FC = () => {
             ))}
             {loading && (
               <div className="flex justify-start">
-                <div className="max-w-xs px-4 py-2 rounded-2xl shadow text-sm bg-green-100 text-[var(--on-surface)] rounded-bl-none opacity-70 italic">
+                <div className="max-w-xs px-4 py-2 rounded-2xl shadow text-sm bg-green-50 dark:bg-green-900 text-green-900 dark:text-green-100 border border-green-200 dark:border-green-800 rounded-bl-none opacity-70 italic">
                   AI is typing...
                 </div>
               </div>

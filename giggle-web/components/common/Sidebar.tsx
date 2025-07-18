@@ -46,31 +46,31 @@ const Sidebar: React.FC<{ mobileOpen: boolean; setMobileOpen: (open: boolean) =>
             {navItems.map(({ href, icon: Icon, label }) => {
               const isActive = pathname === href;
               return (
-                <Link key={href} href={href} legacyBehavior>
-                  <a
-                    className="flex flex-col items-center group p-2 transition-all duration-200 w-full"
-                    title={label}
-                    onClick={() => setMobileOpen(false)}
-                  >
-                    <div className="w-8 h-8 flex items-center justify-center mb-1">
-                      <Icon
-                        className={`w-7 h-7 transition-all duration-200 ${isActive
-                          ? 'text-[var(--primary)] drop-shadow-[0_0_8px_var(--primary)]'
-                          : 'text-[var(--on-surface-variant)] group-hover:text-[var(--on-surface)]'
-                          }`}
-                      />
+                <Link
+                  key={href}
+                  href={href}
+                  className="flex flex-col items-center group p-2 transition-all duration-200 w-full"
+                  title={label}
+                  onClick={() => setMobileOpen(false)}
+                >
+                  <div className="w-8 h-8 flex items-center justify-center mb-1">
+                    <Icon
+                      className={`w-7 h-7 transition-all duration-200 ${isActive
+                        ? 'text-[var(--primary)] drop-shadow-[0_0_8px_var(--primary)]'
+                        : 'text-[var(--on-surface-variant)] group-hover:text-[var(--on-surface)]'
+                        }`}
+                    />
+                  </div>
+                  {!collapsed && (
+                    <div className="w-full text-center">
+                      <span className={`text-xs transition-colors duration-200 ${isActive
+                        ? 'text-[var(--primary)] font-medium'
+                        : 'text-[var(--on-surface-variant)] opacity-80 group-hover:opacity-100'
+                        }`}>
+                        {label}
+                      </span>
                     </div>
-                    {!collapsed && (
-                      <div className="w-full text-center">
-                        <span className={`text-xs transition-colors duration-200 ${isActive
-                          ? 'text-[var(--primary)] font-medium'
-                          : 'text-[var(--on-surface-variant)] opacity-80 group-hover:opacity-100'
-                          }`}>
-                          {label}
-                        </span>
-                      </div>
-                    )}
-                  </a>
+                  )}
                 </Link>
               );
             })}

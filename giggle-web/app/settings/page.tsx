@@ -1,15 +1,16 @@
 'use client';
-import React from 'react';
+import React, { useState } from 'react';
 import Sidebar from '@/components/common/Sidebar';
 import { useTheme } from '@/context/ThemeContext';
 import { Moon, Sun, Bell, Globe2 } from 'lucide-react';
 
 const SettingsPage: React.FC = () => {
   const { theme, setTheme } = useTheme();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
     <div className="flex min-h-screen bg-[var(--background)]">
-      <Sidebar />
+      <Sidebar mobileOpen={sidebarOpen} setMobileOpen={setSidebarOpen} />
       <main className="flex flex-1 items-center justify-center">
         <section className="w-full max-w-lg bg-[var(--surface)] rounded-2xl shadow-lg p-8 mt-12">
           <h2 className="text-3xl font-bold mb-8 text-center">Settings</h2>
