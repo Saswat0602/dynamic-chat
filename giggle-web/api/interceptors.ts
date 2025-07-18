@@ -1,0 +1,72 @@
+import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
+import { store } from '@/redux/store';
+import { clearAuthData } from '@/redux/slices/authSlice';
+
+export interface CustomAxiosRequestConfig extends InternalAxiosRequestConfig {
+  _retry?: boolean;
+}
+
+export interface ErrorResponse {
+  message: string;
+}
+
+// Attach ONLY the access token to each request
+export const requestInterceptor = (config: InternalAxiosRequestConfig) => {
+  try {
+    const state = store.getState();
+    const token = state.auth.accessToken;
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  } catch (error) {
+    return Promise.reject(error);
+  }
+};
+
+// Handle 401 errors by clearing auth state
+export const responseInterceptor = (error: AxiosError): Promise<never> => {
+  const originalRequest = error.config as CustomAxiosRequestConfig;
+
+  if (!error.response) {
+    return Promise.reject({
+      message: 'Network error. Please check your internet connection.',
+    } as ErrorResponse);
+  }
+
+  // List of endpoints that should NOT trigger logout logic
+  const publicEndpoints = [
+    '/auth/login',
+    '/auth/register',
+    '/auth/verify-otp',
+    '/auth/forgot-password',
+    '/auth/reset-password',
+  ];
+
+  if (publicEndpoints.some(endpoint => originalRequest.url?.includes(endpoint))) {
+    const backendMessage = (error.response.data as any)?.message;
+    const data = error.response.data;
+    if (data && typeof data === 'object') {
+      return Promise.reject({
+        message: backendMessage || 'An error occurred',
+        ...data
+      });
+    } else {
+      return Promise.reject({
+        message: backendMessage || 'An error occurred'
+      });
+    }
+  }
+
+  // If access token expired (401), clear auth state
+  if (error.response.status === 401) {
+    store.dispatch(clearAuthData());
+    return Promise.reject({
+      message: 'Session expired. Please login again.',
+    } as ErrorResponse);
+  }
+
+  return Promise.reject({
+    message: (error.response?.data as any)?.message || 'An error occurred',
+  } as ErrorResponse);
+}; 
