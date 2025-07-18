@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { User, MessageCircle, Settings, Plus, Phone, Bot, Menu } from 'lucide-react';
+import { User, MessageCircle, Settings, Plus, Phone, Bot } from 'lucide-react';
 import { useRouter, usePathname } from 'next/navigation';
 
 const navItems = [

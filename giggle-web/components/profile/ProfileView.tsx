@@ -1,6 +1,7 @@
 'use client';
 import React, { useState, useRef, ChangeEvent, ComponentType } from 'react';
 import { Camera, X, Upload, Eye, Trash2, Edit3, Phone, Mail, MapPin, Globe, Calendar, User, ArrowLeft } from 'lucide-react';
+import Image from 'next/image';
 
 const dummyUser = {
   name: 'John Doe',
@@ -173,9 +174,11 @@ const ProfileView = () => {
       {/* Profile Image, Name, Status - Left-aligned */}
       <div className="flex flex-col items-start w-full pt-10 pb-4">
         <div className="relative">
-          <img
+          <Image
             src={currentImage}
             alt={dummyUser.name}
+            width={96}
+            height={96}
             className="w-24 h-24 rounded-full object-cover shadow-md border-4"
             style={{ borderColor: 'var(--primary)' }}
             onClick={() => setShowImageModal(true)}

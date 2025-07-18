@@ -34,7 +34,6 @@ export default function AuthPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [shake, setShake] = useState(false);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -72,7 +71,7 @@ export default function AuthPage() {
             {isSignUp ? "Create your account to get started" : "Sign in to your account"}
           </p>
         </div>
-        <form className={`space-y-5 ${shake ? "animate-shake" : ""}`} onSubmit={handleSubmit} autoComplete="off">
+        <form className={`space-y-5 ${false ? "animate-shake" : ""}`} onSubmit={handleSubmit} autoComplete="off">
           {isSignUp && (
             <div>
               <label className="block text-sm font-semibold mb-1" htmlFor="fullName" style={{ color: "var(--on-surface-variant)" }}>

@@ -1,4 +1,5 @@
 import React from 'react';
+import Image from 'next/image';
 
 const dummyChats = [
   {
@@ -40,9 +41,11 @@ const ChatList: React.FC = () => {
             key={chat.id}
             className="flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-[var(--selected)] transition-colors border-b border-[var(--divider)]"
           >
-            <img
+            <Image
               src={chat.avatar}
               alt={chat.name}
+              width={48}
+              height={48}
               className="w-12 h-12 rounded-full object-cover"
             />
             <div className="flex-1 min-w-0">

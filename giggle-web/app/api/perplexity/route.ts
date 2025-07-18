@@ -44,13 +44,18 @@ export async function POST(req: NextRequest) {
     );
     const aiMessage = response.data.choices?.[0]?.message?.content || 'No response from AI.';
     return NextResponse.json({ reply: aiMessage, messageSent: message });
-  } catch (error: any) {
+  } catch (error) {
+    // error is unknown, but axios errors are objects
     let errorMsg = 'Sorry, there was an error contacting the AI.';
-    if (error.response) {
-      errorMsg = `Error ${error.response.status}: ${error.response.data?.error || JSON.stringify(error.response.data)}`;
-    } else if (error.request) {
-      errorMsg = 'No response received from the AI service.';
-    } else if (error.message) {
+    if (axios.isAxiosError(error)) {
+      if (error.response) {
+        errorMsg = `Error ${error.response.status}: ${error.response.data?.error || JSON.stringify(error.response.data)}`;
+      } else if (error.request) {
+        errorMsg = 'No response received from the AI service.';
+      } else if (error.message) {
+        errorMsg = error.message;
+      }
+    } else if (error instanceof Error) {
       errorMsg = error.message;
     }
     return NextResponse.json({ reply: errorMsg, messageSent: message, error: errorMsg }, { status: 500 });

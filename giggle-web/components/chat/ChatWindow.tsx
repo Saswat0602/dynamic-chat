@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useRef, useEffect } from 'react';
+import Image from 'next/image';
 
 const dummyMessages = [
   { id: 1, sender: 'Alice', text: 'Hey, how are you?', time: '10:31 AM', mine: false },
@@ -20,9 +21,11 @@ const ChatWindow: React.FC = () => {
     <div className="flex flex-col h-full">
       {/* Chat Header */}
       <div className="flex items-center gap-3 px-6 py-4 border-b border-[var(--divider)] bg-[var(--surface)] shadow-sm">
-        <img
+        <Image
           src="https://ui-avatars.com/api/?name=Alice"
           alt="Alice"
+          width={40}
+          height={40}
           className="w-10 h-10 rounded-full object-cover"
         />
         <div className="flex-1 min-w-0">

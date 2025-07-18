@@ -3,6 +3,7 @@ import React from 'react';
 import Sidebar from '@/components/common/Sidebar';
 import { Phone, PhoneIncoming, PhoneOutgoing, PhoneMissed, Menu } from 'lucide-react';
 import { useState } from 'react';
+import Image from 'next/image';
 
 const dummyCalls = [
   {
@@ -56,11 +57,7 @@ const CallLogsPage: React.FC = () => {
                 key={call.id}
                 className="flex items-center gap-4 p-4 rounded-xl hover:bg-[var(--selected)] transition-colors border border-[var(--divider)] shadow-sm"
               >
-                <img
-                  src={call.avatar}
-                  alt={call.name}
-                  className="w-12 h-12 rounded-full object-cover"
-                />
+                <Image src={call.avatar} alt={call.name} width={48} height={48} className="w-12 h-12 rounded-full object-cover" />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="font-semibold truncate">{call.name}</span>
