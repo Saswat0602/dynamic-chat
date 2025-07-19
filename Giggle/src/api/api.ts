@@ -8,6 +8,7 @@ const api = axios.create({
   baseURL: API_URL,
   headers: {
     'Content-Type': 'application/json',
+    'x-mobile-client': 'true', // Always identify as mobile client
   },
   timeout: 10000,
 });

@@ -1,10 +1,18 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
-import { User, AuthState } from '@/types/authTypes';
+
+interface AuthState {
+  user: any | null;
+  accessToken: string;
+  refreshToken?: string;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+  error: string | null;
+}
 
 const initialState: AuthState = {
   user: null,
-  accessToken: null,
-  refreshToken: null,
+  accessToken: '',
+  refreshToken: '',
   isAuthenticated: false,
   isLoading: false,
   error: null,
@@ -17,25 +25,25 @@ const authSlice = createSlice({
     setAuthData: (
       state,
       action: PayloadAction<{
-        user: User;
+        user: any;
         accessToken: string;
-        refreshToken: string;
+        refreshToken?: string;
       }>
     ) => {
       state.user = action.payload.user;
-      state.accessToken = action.payload.accessToken;
-      state.refreshToken = action.payload.refreshToken;
+      state.accessToken = action.payload.accessToken || '';
+      state.refreshToken = action.payload.refreshToken || '';
       state.isAuthenticated = !!action.payload.accessToken;
       state.error = null;
     },
     clearAuthData: (state) => {
       state.user = null;
-      state.accessToken = null;
-      state.refreshToken = null;
+      state.accessToken = '';
+      state.refreshToken = '';
       state.isAuthenticated = false;
       state.error = null;
     },
-    updateUserData: (state, action: PayloadAction<User>) => {
+    updateUserData: (state, action: PayloadAction<any>) => {
       state.user = action.payload;
     },
     setLoading: (state, action: PayloadAction<boolean>) => {

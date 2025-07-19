@@ -9,6 +9,7 @@ const api = axios.create({
     'Content-Type': 'application/json',
   },
   timeout: 10000,
+  withCredentials: true,
 });
 
 api.interceptors.request.use(requestInterceptor);
@@ -17,4 +18,4 @@ api.interceptors.response.use(
   responseInterceptor
 );
 
-export default api; 
+export default api;

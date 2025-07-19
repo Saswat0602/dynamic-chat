@@ -12,6 +12,8 @@ import {
   HttpStatus,
   HttpCode,
   NotFoundException,
+  Res,
+  Req
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { JwtService } from '@nestjs/jwt';
@@ -21,6 +23,11 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
+import { Response, Request } from 'express';
+
+function isMobileClient(req: any) {
+  return req.headers['x-mobile-client'] === 'true';
+}
 
 @Controller('auth')
 export class AuthController {
@@ -90,7 +97,7 @@ export class AuthController {
 
   @Post('verify-otp')
   @HttpCode(HttpStatus.OK)
-  async verifyOtp(@Body(new ValidationPipe({ transform: true })) verifyOtpDto: VerifyOtpDto) {
+  async verifyOtp(@Body(new ValidationPipe({ transform: true })) verifyOtpDto: VerifyOtpDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
     try {
       const user = await this.userService.verifyOTP(verifyOtpDto.email, verifyOtpDto.otp);
 
@@ -100,28 +107,33 @@ export class AuthController {
       }
 
       const tokens = await this.authService.login(user);
-      return {
-        status: 'success',
-        message: 'OTP verified successfully',
-        data: {
-          user: {
-            id: user.id,
-            email: user.email,
-            username: user.username,
-            name: user.name,
-            phoneNumber: user.phoneNumber,
-            profilePicture: user.profilePicture,
-            bio: user.bio,
-            statusMessage: user.statusMessage,
-            isOnline: user.isOnline,
-            lastSeen: user.lastSeen,
-            fcmToken: user.fcmToken,
-            createdAt: user.createdAt,
-            isActive: user.isActive
-          },
-          ...tokens
-        }
-      };
+      if (isMobileClient(req)) {
+        return {
+          status: 'success',
+          message: 'OTP verified successfully',
+          data: {
+            user,
+            accessToken: tokens.accessToken,
+            refreshToken: tokens.refreshToken,
+          }
+        };
+      } else {
+        res.cookie('refreshToken', tokens.refreshToken, {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === 'production',
+          sameSite: 'lax',
+          path: '/auth/refresh',
+          maxAge: 30 * 24 * 60 * 60 * 1000,
+        });
+        return {
+          status: 'success',
+          message: 'OTP verified successfully',
+          data: {
+            user,
+            accessToken: tokens.accessToken,
+          }
+        };
+      }
     } catch (err) {
       throw new BadRequestException({
         status: 'error',
@@ -133,7 +145,7 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  async login(@Body(new ValidationPipe({ transform: true })) loginDto: LoginDto) {
+  async login(@Body(new ValidationPipe({ transform: true })) loginDto: LoginDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
     try {
       const user = await this.userService.validateUser(loginDto);
 
@@ -142,28 +154,33 @@ export class AuthController {
       }
 
       const tokens = await this.authService.login(user);
-      return {
-        status: 'success',
-        message: 'Login successful',
-        data: {
-          user: {
-            id: user.id,
-            email: user.email,
-            username: user.username,
-            name: user.name,
-            phoneNumber: user.phoneNumber,
-            profilePicture: user.profilePicture,
-            bio: user.bio,
-            statusMessage: user.statusMessage,
-            isOnline: user.isOnline,
-            lastSeen: user.lastSeen,
-            fcmToken: user.fcmToken,
-            createdAt: user.createdAt,
-            isActive: user.isActive
-          },
-          ...tokens
-        }
-      };
+      if (isMobileClient(req)) {
+        return {
+          status: 'success',
+          message: 'Login successful',
+          data: {
+            user,
+            accessToken: tokens.accessToken,
+            refreshToken: tokens.refreshToken,
+          }
+        };
+      } else {
+        res.cookie('refreshToken', tokens.refreshToken, {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === 'production',
+          sameSite: 'lax',
+          path: '/auth/refresh',
+          maxAge: 30 * 24 * 60 * 60 * 1000,
+        });
+        return {
+          status: 'success',
+          message: 'Login successful',
+          data: {
+            user,
+            accessToken: tokens.accessToken,
+          }
+        };
+      }
     } catch (err) {
       console.error('Login Error:', err);
       if (err instanceof UnauthorizedException) throw err;
@@ -178,35 +195,50 @@ export class AuthController {
 
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
-  async refresh(@Body('refreshToken') refreshToken: string) {
-    try {
-      const payload = await this.jwtService.verifyAsync(refreshToken, {
-        secret: process.env.JWT_REFRESH_SECRET,
-      });
-
-      const user = await this.userService.findById(payload.sub);
-      if (!user) {
-        throw new UnauthorizedException({
-          status: 'error',
-          message: 'User not found',
-          code: 'USER_NOT_FOUND'
-        });
-      }
-
-      const tokens = await this.authService.login(user);
+  async refresh(@Req() req: any, @Res({ passthrough: true }) res: Response, @Body() body: any) {
+    let refreshToken: string | undefined;
+    if (isMobileClient(req)) {
+      refreshToken = body.refreshToken;
+    } else {
+      refreshToken = (req as any).cookies['refreshToken'];
+    }
+    if (!refreshToken) throw new UnauthorizedException('No refresh token');
+    const tokens = await this.authService.refreshTokens(refreshToken);
+    const user = await this.userService.findById(tokens.userId);
+    if (isMobileClient(req)) {
       return {
         status: 'success',
         message: 'Token refreshed successfully',
-        data: tokens
+        data: {
+          user,
+          accessToken: tokens.accessToken,
+          refreshToken: tokens.refreshToken,
+        }
       };
-    } catch (err) {
-      console.error('Refresh Token Error:', err);
-      throw new UnauthorizedException({
-        status: 'error',
-        message: 'Invalid or expired refresh token',
-        code: 'INVALID_REFRESH_TOKEN'
+    } else {
+      res.cookie('refreshToken', tokens.refreshToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        path: '/auth/refresh',
+        maxAge: 30 * 24 * 60 * 60 * 1000,
       });
+      return {
+        status: 'success',
+        message: 'Token refreshed successfully',
+        data: {
+          user,
+          accessToken: tokens.accessToken,
+        }
+      };
     }
+  }
+
+  @Post('logout')
+  @HttpCode(HttpStatus.OK)
+  async logout(@Res({ passthrough: true }) res: Response) {
+    res.clearCookie('refreshToken', { path: '/auth/refresh' });
+    return { status: 'success', message: 'Logged out' };
   }
 
   @UseGuards(JwtAuthGuard)

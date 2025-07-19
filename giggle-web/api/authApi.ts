@@ -1,13 +1,5 @@
 import api from './api';
-import { 
-  AuthResponse, 
-  LoginData, 
-  RegisterData, 
-  VerifyOTPData, 
-  ForgotPasswordData, 
-  ResetPasswordData, 
-  ResendOTPData 
-} from '@/types/authTypes';
+import { AuthResponse, LoginData, RegisterData, VerifyOTPData, ForgotPasswordData, ResetPasswordData, ResendOTPData } from '@/types/authTypes';
 import { store } from '@/redux/store';
 import { setAuthData, clearAuthData, setLoading, setError, clearError } from '@/redux/slices/authSlice';
 
@@ -16,12 +8,10 @@ export const authApi = {
     try {
       store.dispatch(setLoading(true));
       store.dispatch(clearError());
-      
       const response = await api.post<AuthResponse>('/auth/register', {
         ...data,
         phoneNumber: data.phoneNumber || null,
       });
-      
       store.dispatch(setLoading(false));
       return response.data;
     } catch (error: any) {
@@ -36,27 +26,17 @@ export const authApi = {
     try {
       store.dispatch(setLoading(true));
       store.dispatch(clearError());
-      
       const response = await api.post<AuthResponse>('/auth/verify-otp', {
         ...data,
         fcmToken: null // Web doesn't need FCM token
       });
-      
       const { data: responseData } = response.data;
-      if (responseData?.accessToken && responseData?.refreshToken && responseData?.user) {
-        // Store in Redux
+      if (responseData?.accessToken && responseData?.user) {
         store.dispatch(setAuthData({
           user: responseData.user,
           accessToken: responseData.accessToken,
-          refreshToken: responseData.refreshToken
         }));
-        
-        // Store in localStorage for persistence
-        localStorage.setItem('accessToken', responseData.accessToken);
-        localStorage.setItem('refreshToken', responseData.refreshToken);
-        localStorage.setItem('user', JSON.stringify(responseData.user));
       }
-      
       store.dispatch(setLoading(false));
       return response.data;
     } catch (error: any) {
@@ -71,9 +51,7 @@ export const authApi = {
     try {
       store.dispatch(setLoading(true));
       store.dispatch(clearError());
-      
       const response = await api.post<{ status: string; message: string }>('/auth/resend-otp', data);
-      
       store.dispatch(setLoading(false));
       return response.data;
     } catch (error: any) {
@@ -86,33 +64,20 @@ export const authApi = {
 
   login: async (data: LoginData): Promise<AuthResponse> => {
     try {
-      console.log('Auth API - Login called with:', data);
       store.dispatch(setLoading(true));
       store.dispatch(clearError());
-      
-      console.log('Auth API - Making request to:', '/auth/login');
       const response = await api.post<AuthResponse>('/auth/login', {
         identifier: data.identifier,
         password: data.password,
         fcmToken: null // Web doesn't need FCM token
       });
-      
       const { data: responseData } = response.data;
-      
-      if (responseData?.accessToken && responseData?.refreshToken && responseData?.user) {
-        // Store in Redux
+      if (responseData?.accessToken && responseData?.user) {
         store.dispatch(setAuthData({
           user: responseData.user,
           accessToken: responseData.accessToken,
-          refreshToken: responseData.refreshToken
         }));
-        
-        // Store in localStorage for persistence
-        localStorage.setItem('accessToken', responseData.accessToken);
-        localStorage.setItem('refreshToken', responseData.refreshToken);
-        localStorage.setItem('user', JSON.stringify(responseData.user));
       }
-      
       store.dispatch(setLoading(false));
       return response.data;
     } catch (error: any) {
@@ -123,29 +88,24 @@ export const authApi = {
     }
   },
 
+  refresh: async () => {
+    const response = await api.post('/auth/refresh', {});
+    return response.data;
+  },
+
   getCurrentUser: async () => {
     try {
       store.dispatch(setLoading(true));
       store.dispatch(clearError());
-      
       const response = await api.get('/auth/me');
       const userData = response.data.data;
-      
       if (userData) {
-        // Update user data in Redux
         const currentState = store.getState();
-        const accessToken = currentState.auth.accessToken || '';
-        const refreshToken = currentState.auth.refreshToken || '';
         store.dispatch(setAuthData({
           user: userData,
-          accessToken,
-          refreshToken
+          accessToken: currentState.auth.accessToken,
         }));
-        
-        // Update localStorage
-        localStorage.setItem('user', JSON.stringify(userData));
       }
-      
       store.dispatch(setLoading(false));
       return userData;
     } catch (error: any) {
@@ -157,22 +117,8 @@ export const authApi = {
   },
 
   logout: async () => {
-    try {
-      store.dispatch(setLoading(true));
-      
-      // Clear localStorage
-      localStorage.removeItem('accessToken');
-      localStorage.removeItem('refreshToken');
-      localStorage.removeItem('user');
-      
-      // Clear from Redux
-      store.dispatch(clearAuthData());
-      
-      store.dispatch(setLoading(false));
-    } catch (error: any) {
-      store.dispatch(setLoading(false));
-      console.error('Error during logout:', error);
-    }
+    await api.post('/auth/logout', {});
+    store.dispatch(clearAuthData());
   },
 
   requestPasswordReset: async (data: ForgotPasswordData) => {

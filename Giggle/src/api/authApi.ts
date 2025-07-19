@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import api from './api';
 import { AuthResponse, LoginData, RegisterData, VerifyOTPData } from '../types/authTypes';
 import { store } from '../redux/store';
-import { setAuthData } from '../redux/slices/authSlice';
+import { setAuthData, clearAuthData } from '../redux/slices/authSlice';
 import { getFCMToken } from '../utils/fcm';
 
 const TOKEN_KEY = '@auth_token';
@@ -113,11 +113,7 @@ export const authApi = {
       await AsyncStorage.multiRemove([TOKEN_KEY, REFRESH_TOKEN_KEY, USER_KEY]);
       
       // Clear from Redux
-      store.dispatch(setAuthData({
-        user: null,
-        accessToken: null,
-        refreshToken: null
-      }));
+      store.dispatch(clearAuthData());
     } catch (error) {
       console.error('Error during logout:', error);
     }
@@ -174,5 +170,15 @@ export const authApi = {
       console.error('Get stored user error:', error);
       return null;
     }
+  },
+
+  refresh: async () => {
+    const refreshToken = await AsyncStorage.getItem(REFRESH_TOKEN_KEY);
+    if (!refreshToken) throw new Error('No refresh token');
+    const response = await api.post('/auth/refresh', { refreshToken });
+    const { accessToken, refreshToken: newRefreshToken, user } = response.data.data;
+    await AsyncStorage.setItem(REFRESH_TOKEN_KEY, newRefreshToken);
+    store.dispatch(setAuthData({ user, accessToken, refreshToken: newRefreshToken }));
+    return response.data;
   },
 };
