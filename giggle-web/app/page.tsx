@@ -6,10 +6,19 @@ import { useRouter } from 'next/navigation';
 import { MessageCircle, Users, Shield, Smartphone, Zap, Globe, ArrowRight } from 'lucide-react';
 import NavBar from '../components/common/NavBar';
 import { useTheme } from '../context/ThemeContext';
+import { useSelector } from 'react-redux';
+import { RootState } from '@/redux/store';
 
 export default function GiigleLandingPage() {
   const router = useRouter();
   const { theme } = useTheme();
+  const isAuthenticated = useSelector((state: RootState) => state.auth.isAuthenticated);
+
+  // Helper to check for refreshToken cookie
+  const hasRefreshToken = () => {
+    if (typeof document === 'undefined') return false;
+    return document.cookie.split(';').some((c) => c.trim().startsWith('refreshToken='));
+  };
 
   const features = [
     {
@@ -45,7 +54,11 @@ export default function GiigleLandingPage() {
   ];
 
   const handleLoginClick = () => {
-    router.push('/auth');
+    if (isAuthenticated || hasRefreshToken()) {
+      router.push('/chat');
+    } else {
+      router.push('/auth');
+    }
   };
 
   return (

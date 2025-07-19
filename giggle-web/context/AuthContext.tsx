@@ -57,7 +57,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     };
 
     initializeAuthState();
-  }, [dispatch, pathname]);
+  }, []);
 
   const value: AuthContextType = {
     isInitialized,
@@ -72,4 +72,4 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       {children}
     </AuthContext.Provider>
   );
-}; 
+};
