@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useRef, ChangeEvent, ComponentType } from 'react';
-import { Camera, X, Upload, Eye, Trash2, Edit3, Phone, Mail, MapPin, Globe, Calendar, User, ArrowLeft, LogOut } from 'lucide-react';
+import { Camera, X, Upload, Eye, Trash2, Phone, Mail, MapPin, Globe, Calendar, User, LogOut } from 'lucide-react';
 import Image from 'next/image';
 import { EditableInfoItem, InfoItem } from './ProfileHelperComponents';
 import { useSelector } from 'react-redux';
@@ -111,9 +111,11 @@ const ProfileView = () => {
         >
           <X size={24} />
         </button>
-        <img
+        <Image
           src={currentImage}
           alt="Profile"
+          width={500}
+          height={500}
           className="w-full h-auto object-contain rounded-lg shadow-2xl"
         />
         <div className="absolute bottom-4 left-4 right-4 text-center">

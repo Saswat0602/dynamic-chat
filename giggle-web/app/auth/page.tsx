@@ -4,7 +4,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { useTheme } from "@/context/ThemeContext";
 import Link from "next/link";
 import { useAuth } from "@/hooks/useAuth";
-import { validateLoginForm, validateRegisterForm, sanitizeEmail, formatPhoneNumber } from "@/utils/authValidation";
+import { validateLoginForm, validateRegisterForm, sanitizeEmail } from "@/utils/authValidation";
 import { LoginData, RegisterData, FormErrors } from "@/types/authTypes";
 import { useRouter } from "next/navigation";
 
@@ -86,13 +86,14 @@ export default function AuthPage() {
             router.push('/chat');
           }
           setShouldShake(false); // Reset shake on successful submit
-        } catch (error: any) {
+        } catch (error: unknown) {
           // Check for not verified error
           let errorMsg = '';
           if (typeof error === 'string') errorMsg = error;
           else if (error && typeof error === 'object') {
-            if ('message' in error && typeof error.message === 'string') errorMsg = error.message;
-            else if ('response' in error && error.response && typeof error.response.data?.message === 'string') errorMsg = error.response.data.message;
+            const errObj = error as { message?: string; response?: { data?: { message?: string } } };
+            if ('message' in errObj && typeof errObj.message === 'string') errorMsg = errObj.message;
+            else if ('response' in errObj && errObj.response && typeof errObj.response.data?.message === 'string') errorMsg = errObj.response.data.message;
           }
           if (
             errorMsg &&
@@ -102,7 +103,7 @@ export default function AuthPage() {
             setShouldShake(true); // Only vibrate the button
             try {
               await resendOTP({ email: sanitizeEmail(form.email) });
-            } catch (e) {}
+            } catch {}
             setTimeout(() => {
               setShouldShake(false);
               setNotVerifiedError("");

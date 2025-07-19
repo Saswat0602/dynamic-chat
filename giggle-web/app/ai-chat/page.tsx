@@ -51,7 +51,7 @@ const AIChatPage: React.FC = () => {
         mine: false,
       };
       setMessages((msgs) => [...msgs, aiMsg]);
-    } catch (e) {
+    } catch {
       setMessages((msgs) => [
         ...msgs,
         {

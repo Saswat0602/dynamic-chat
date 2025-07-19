@@ -1,10 +1,10 @@
 "use client";
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, Suspense } from "react";
 import { useTheme } from "@/context/ThemeContext";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 
-export default function VerifyOTPPage() {
+function VerifyOTPPageInner() {
   const { theme } = useTheme();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -66,7 +66,7 @@ export default function VerifyOTPPage() {
     try {
       await verifyOTP({ email, otp: otp.join("") });
       router.push("/chat");
-    } catch (err) {
+    } catch {
       setError(authError || "OTP verification failed");
     } finally {
       setIsSubmitting(false);
@@ -84,7 +84,7 @@ export default function VerifyOTPPage() {
     try {
       await resendOTP({ email });
       setResentMsg("A new OTP has been sent to your email.");
-    } catch (err) {
+    } catch {
       setError(authError || "Failed to resend OTP");
     } finally {
       setTimeout(() => setIsResending(false), 2000);
@@ -191,5 +191,13 @@ export default function VerifyOTPPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function VerifyOTPPage() {
+  return (
+    <Suspense>
+      <VerifyOTPPageInner />
+    </Suspense>
   );
 }

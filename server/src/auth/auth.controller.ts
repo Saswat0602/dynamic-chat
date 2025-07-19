@@ -3,7 +3,6 @@ import {
   Controller,
   Post,
   UseGuards,
-  Request,
   UnauthorizedException,
   BadRequestException,
   InternalServerErrorException,
@@ -25,7 +24,7 @@ import { LoginDto } from './dto/login.dto';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
 import { Response, Request } from 'express';
 
-function isMobileClient(req: any) {
+function isMobileClient(req: Request) {
   return req.headers['x-mobile-client'] === 'true';
 }
 
@@ -195,7 +194,7 @@ export class AuthController {
 
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
-  async refresh(@Req() req: any, @Res({ passthrough: true }) res: Response, @Body() body: any) {
+  async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response, @Body() body: any) {
     let refreshToken: string | undefined;
     if (isMobileClient(req)) {
       refreshToken = body.refreshToken;
@@ -244,9 +243,10 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @Get('me')
   @HttpCode(HttpStatus.OK)
-  async getMe(@Request() req) {
+  async getMe(@Req() req: Request) {
     try {
-      const user = await this.userService.findById(req.user.id);
+      const userId = (req.user as any).id;
+      const user = await this.userService.findById(userId);
       if (!user) {
         throw new UnauthorizedException({
           status: 'error',
