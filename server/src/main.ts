@@ -9,8 +9,9 @@ async function bootstrap() {
   // main.ts
   app.enableCors({
     origin: '*', // or specify your frontend URL
-    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
     credentials: true,
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
+    allowedHeaders: 'Content-Type,Authorization',
   });
   // Enable validation
   app.useGlobalPipes(new ValidationPipe({

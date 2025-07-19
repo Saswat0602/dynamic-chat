@@ -85,7 +85,7 @@ export class UserService {
 
   async validateUser({ identifier, password }: { identifier: string; password: string }) {
     const trimmedIdentifier = identifier.trim();
-    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedIdentifier);
+    const isEmail = /^[^\s@]+@[^-\s@]+\.[^\s@]+$/.test(trimmedIdentifier);
     const user = await this.prisma.user.findFirst({
       where: isEmail ? { email: trimmedIdentifier } : { phoneNumber: trimmedIdentifier },
       select: {
@@ -102,6 +102,7 @@ export class UserService {
         lastSeen: true,
         fcmToken: true,
         isActive: true,
+        isVerified: true,
         createdAt: true
       }
     });
@@ -112,6 +113,10 @@ export class UserService {
           ? 'No account found with this email address'
           : 'No account found with this phone number'
       );
+    }
+
+    if (!user.isVerified) {
+      throw new UnauthorizedException('User not verified. Please verify your account via OTP.');
     }
 
     const isMatch = await bcrypt.compare(password, user.password);
@@ -159,6 +164,7 @@ export class UserService {
       where: { email: trimmedEmail },
       data: {
         isActive: true,
+        isVerified: true,
         otpCode: null,
         otpExpiresAt: null,
       },
@@ -175,7 +181,8 @@ export class UserService {
         lastSeen: true,
         fcmToken: true,
         createdAt: true,
-        isActive: true
+        isActive: true,
+        isVerified: true
       }
     });
 

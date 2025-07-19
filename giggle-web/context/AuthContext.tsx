@@ -4,6 +4,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState } from '@/redux/store';
 import { authApi } from '@/api/authApi';
+import { usePathname } from 'next/navigation';
 
 interface AuthContextType {
   isInitialized: boolean;
@@ -30,6 +31,7 @@ interface AuthProviderProps {
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [isInitialized, setIsInitialized] = useState(false);
   const dispatch = useDispatch();
+  const pathname = usePathname();
   const { user, isAuthenticated, isLoading, error } = useSelector((state: RootState) => state.auth);
 
   useEffect(() => {
@@ -37,9 +39,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       try {
         // Try to initialize auth from localStorage
         const hasStoredAuth = authApi.initializeAuth();
-        
-        if (hasStoredAuth) {
-          // If we have stored auth, verify it's still valid by fetching current user
+        // Only check /auth/me if NOT on a public/auth page
+        const isPublicPage = pathname.startsWith('/auth');
+        if (hasStoredAuth && !isPublicPage) {
           try {
             await authApi.getCurrentUser();
           } catch (error) {
@@ -55,7 +57,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     };
 
     initializeAuthState();
-  }, [dispatch]);
+  }, [dispatch, pathname]);
 
   const value: AuthContextType = {
     isInitialized,

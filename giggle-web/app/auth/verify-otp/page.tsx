@@ -1,15 +1,22 @@
 "use client";
 import React, { useState, useRef } from "react";
 import { useTheme } from "@/context/ThemeContext";
+import { useSearchParams, useRouter } from "next/navigation";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function VerifyOTPPage() {
   const { theme } = useTheme();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const { verifyOTP, resendOTP, isLoading, error: authError, clearAuthError } = useAuth();
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [error, setError] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [resent, setResent] = useState(false);
+  const [resentMsg, setResentMsg] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
+  const email = searchParams.get("email") || "";
 
   const handleChange = (idx: number, value: string) => {
     if (!/^\d?$/.test(value)) return;
@@ -17,6 +24,7 @@ export default function VerifyOTPPage() {
     newOtp[idx] = value;
     setOtp(newOtp);
     setError("");
+    if (authError) clearAuthError();
     if (value && idx < 5) {
       inputRefs.current[idx + 1]?.focus();
     }
@@ -28,24 +36,45 @@ export default function VerifyOTPPage() {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (isSubmitting) return;
+    if (isSubmitting || isLoading) return;
     if (otp.some(d => d === "")) {
       setError("Please enter the 6-digit code");
       return;
     }
+    if (!email) {
+      setError("Missing email. Please go back and try again.");
+      return;
+    }
     setIsSubmitting(true);
-    console.log("[VerifyOTPPage] Form submitted with otp:", otp.join(""));
-    setTimeout(() => {
+    setError("");
+    try {
+      await verifyOTP({ email, otp: otp.join("") });
+      router.push("/chat");
+    } catch (err) {
+      setError(authError || "OTP verification failed");
+    } finally {
       setIsSubmitting(false);
-      alert("Mock submit: OTP verified");
-    }, 1000);
+    }
   };
 
-  const handleResend = () => {
+  const handleResend = async () => {
+    if (!email) {
+      setError("Missing email. Please go back and try again.");
+      return;
+    }
     setResent(true);
-    setTimeout(() => setResent(false), 2000);
+    setResentMsg("");
+    setError("");
+    try {
+      await resendOTP({ email });
+      setResentMsg("A new OTP has been sent to your email.");
+    } catch (err) {
+      setError(authError || "Failed to resend OTP");
+    } finally {
+      setTimeout(() => setResent(false), 2000);
+    }
   };
 
   return (
@@ -85,39 +114,40 @@ export default function VerifyOTPPage() {
                 value={digit}
                 onChange={e => handleChange(idx, e.target.value)}
                 onKeyDown={e => handleKeyDown(idx, e)}
-                disabled={isSubmitting}
+                disabled={isSubmitting || isLoading}
                 autoFocus={idx === 0}
               />
             ))}
           </div>
-          {error && <p className="text-xs text-red-500 mt-1 text-center">{error}</p>}
+          {(error || authError) && <p className="text-xs text-red-500 mt-1 text-center">{error || authError}</p>}
+          {resentMsg && <p className="text-xs text-green-600 mt-1 text-center">{resentMsg}</p>}
           <button
             type="submit"
             className="w-full py-3 rounded-lg font-semibold text-lg flex items-center justify-center transition-all mt-2 shadow-md hover:shadow-lg"
             style={{
               background: "var(--primary)",
               color: "var(--on-primary)",
-              opacity: isSubmitting ? 0.7 : 1,
+              opacity: isSubmitting || isLoading ? 0.7 : 1,
               boxShadow: `0 4px 16px ${theme === 'dark' ? 'rgba(100, 181, 246, 0.15)' : 'rgba(90, 200, 250, 0.15)'}`,
             }}
-            disabled={isSubmitting}
+            disabled={isSubmitting || isLoading}
           >
-            {isSubmitting ? "Verifying..." : "Verify"}
+            {(isSubmitting || isLoading) ? "Verifying..." : "Verify"}
           </button>
           <div className="flex items-center justify-center mt-4 gap-2">
             <button
               type="button"
               className="text-sm font-semibold text-[var(--primary)] hover:underline"
               onClick={handleResend}
-              disabled={resent || isSubmitting}
+              disabled={resent || isSubmitting || isLoading}
             >
               {resent ? "Code Sent!" : "Resend Code"}
             </button>
             <button
               type="button"
               className="text-sm font-semibold text-[var(--primary)] hover:underline"
-              onClick={() => { setOtp(["", "", "", "", "", ""]); setError(""); }}
-              disabled={isSubmitting}
+              onClick={() => { setOtp(["", "", "", "", "", ""]); setError(""); if (authError) clearAuthError(); }}
+              disabled={isSubmitting || isLoading}
             >
               Clear
             </button>
@@ -127,8 +157,8 @@ export default function VerifyOTPPage() {
           <button
             type="button"
             className="text-sm font-semibold text-[var(--primary)] hover:underline"
-            onClick={() => { /* router.push('/auth') */ }}
-            disabled={isSubmitting}
+            onClick={() => { router.push('/auth'); }}
+            disabled={isSubmitting || isLoading}
           >
             Back to Sign In
           </button>
