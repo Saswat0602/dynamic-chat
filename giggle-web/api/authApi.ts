@@ -76,6 +76,7 @@ export const authApi = {
         store.dispatch(setAuthData({
           user: responseData.user,
           accessToken: responseData.accessToken,
+          refreshToken: responseData.refreshToken, // for completeness
         }));
       }
       store.dispatch(setLoading(false));
@@ -89,7 +90,8 @@ export const authApi = {
   },
 
   refresh: async () => {
-    const response = await api.post('/auth/refresh', {});
+    // No need to send refreshToken, backend reads from cookie
+    const response = await api.post('/auth/refresh', {}, { withCredentials: true });
     return response.data;
   },
 
@@ -155,54 +157,19 @@ export const authApi = {
     }
   },
 
-  // Helper functions to get stored data
-  getStoredToken: (): string | null => {
+  // On app start, always try to refresh
+  tryRefreshOnInit: async () => {
     try {
-      return localStorage.getItem('accessToken');
+      const response = await api.post('/auth/refresh', {}, { withCredentials: true });
+      const { accessToken, refreshToken, user } = response.data.data;
+      store.dispatch(setAuthData({
+        user,
+        accessToken,
+        refreshToken,
+      }));
+      return true;
     } catch (error) {
-      console.error('Get stored token error:', error);
-      return null;
-    }
-  },
-
-  getStoredRefreshToken: (): string | null => {
-    try {
-      return localStorage.getItem('refreshToken');
-    } catch (error) {
-      console.error('Get stored refresh token error:', error);
-      return null;
-    }
-  },
-
-  getStoredUser: (): any => {
-    try {
-      const userData = localStorage.getItem('user');
-      return userData ? JSON.parse(userData) : null;
-    } catch (error) {
-      console.error('Get stored user error:', error);
-      return null;
-    }
-  },
-
-  // Initialize auth state from localStorage
-  initializeAuth: () => {
-    try {
-      const accessToken = localStorage.getItem('accessToken');
-      const refreshToken = localStorage.getItem('refreshToken');
-      const userData = localStorage.getItem('user');
-      
-      if (accessToken && refreshToken && userData) {
-        const user = JSON.parse(userData);
-        store.dispatch(setAuthData({
-          user,
-          accessToken: accessToken as string,
-          refreshToken: refreshToken as string
-        }));
-        return true;
-      }
-      return false;
-    } catch (error) {
-      console.error('Initialize auth error:', error);
+      store.dispatch(clearAuthData());
       return false;
     }
   },

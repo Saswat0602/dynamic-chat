@@ -199,22 +199,12 @@ export class AuthController {
     if (isMobileClient(req)) {
       refreshToken = body.refreshToken;
     } else {
-      refreshToken = (req as any).cookies['refreshToken'];
+      refreshToken = (req as any).cookies?.['refreshToken'];
     }
     if (!refreshToken) throw new UnauthorizedException('No refresh token');
     const tokens = await this.authService.refreshTokens(refreshToken);
     const user = await this.userService.findById(tokens.userId);
-    if (isMobileClient(req)) {
-      return {
-        status: 'success',
-        message: 'Token refreshed successfully',
-        data: {
-          user,
-          accessToken: tokens.accessToken,
-          refreshToken: tokens.refreshToken,
-        }
-      };
-    } else {
+    if (!isMobileClient(req)) {
       res.cookie('refreshToken', tokens.refreshToken, {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
@@ -222,15 +212,16 @@ export class AuthController {
         path: '/auth/refresh',
         maxAge: 30 * 24 * 60 * 60 * 1000,
       });
-      return {
-        status: 'success',
-        message: 'Token refreshed successfully',
-        data: {
-          user,
-          accessToken: tokens.accessToken,
-        }
-      };
     }
+    return {
+      status: 'success',
+      message: 'Token refreshed successfully',
+      data: {
+        user,
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
+      }
+    };
   }
 
   @Post('logout')

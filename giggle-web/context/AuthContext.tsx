@@ -37,16 +37,16 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   useEffect(() => {
     const initializeAuthState = async () => {
       try {
-        // Try to initialize auth from localStorage
-        const hasStoredAuth = authApi.initializeAuth();
-        // Only check /auth/me if NOT on a public/auth page
+        // Always try to refresh using backend cookie
+        const refreshed = await authApi.tryRefreshOnInit();
+        // Only check /auth/me if refresh succeeded and NOT on a public/auth page
         const isPublicPage = pathname.startsWith('/auth');
-        if (hasStoredAuth && !isPublicPage) {
+        if (refreshed && !isPublicPage) {
           try {
             await authApi.getCurrentUser();
           } catch (error) {
             // If current user fetch fails, clear auth state
-            console.log('Stored auth is invalid, clearing state');
+            console.log('Refreshed auth is invalid, clearing state');
           }
         }
       } catch (error) {
