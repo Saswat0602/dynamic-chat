@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { useTheme } from "@/context/ThemeContext";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
@@ -11,12 +11,21 @@ export default function VerifyOTPPage() {
   const { verifyOTP, resendOTP, isLoading, error: authError, clearAuthError } = useAuth();
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [error, setError] = useState("");
-  const [resent, setResent] = useState(false);
+  const [isResending, setIsResending] = useState(false);
   const [resentMsg, setResentMsg] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   const email = searchParams.get("email") || "";
+  const reason = searchParams.get("reason") || "";
+
+  // Auto-submit when all 6 OTP boxes are filled
+  useEffect(() => {
+    if (otp.every(d => d !== "") && !isSubmitting && !isLoading && !isResending) {
+      handleSubmitAuto();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [otp]);
 
   const handleChange = (idx: number, value: string) => {
     if (!/^\d?$/.test(value)) return;
@@ -38,7 +47,12 @@ export default function VerifyOTPPage() {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (isSubmitting || isLoading) return;
+    await handleSubmitAuto();
+  };
+
+  // For auto-submit
+  const handleSubmitAuto = async () => {
+    if (isSubmitting || isLoading || isResending) return;
     if (otp.some(d => d === "")) {
       setError("Please enter the 6-digit code");
       return;
@@ -64,7 +78,7 @@ export default function VerifyOTPPage() {
       setError("Missing email. Please go back and try again.");
       return;
     }
-    setResent(true);
+    setIsResending(true);
     setResentMsg("");
     setError("");
     try {
@@ -73,9 +87,16 @@ export default function VerifyOTPPage() {
     } catch (err) {
       setError(authError || "Failed to resend OTP");
     } finally {
-      setTimeout(() => setResent(false), 2000);
+      setTimeout(() => setIsResending(false), 2000);
     }
   };
+
+  let infoMsg = "";
+  if (reason === "not_verified") {
+    infoMsg = "User not verified. Please verify your account via OTP.";
+  } else if (reason === "signup") {
+    infoMsg = "Account created! Please check your email for the OTP.";
+  }
 
   return (
     <div
@@ -100,6 +121,11 @@ export default function VerifyOTPPage() {
             Enter the 6-digit code sent to your email or phone.
           </p>
         </div>
+        {infoMsg && (
+          <div className="mb-4 p-3 rounded-lg bg-yellow-50 border border-yellow-200">
+            <p className="text-sm text-yellow-800 text-center">{infoMsg}</p>
+          </div>
+        )}
         <form className="space-y-5" onSubmit={handleSubmit} autoComplete="off">
           <div className="flex justify-between gap-2 mb-2">
             {otp.map((digit, idx) => (
@@ -114,7 +140,7 @@ export default function VerifyOTPPage() {
                 value={digit}
                 onChange={e => handleChange(idx, e.target.value)}
                 onKeyDown={e => handleKeyDown(idx, e)}
-                disabled={isSubmitting || isLoading}
+                disabled={isSubmitting || isLoading || isResending}
                 autoFocus={idx === 0}
               />
             ))}
@@ -127,10 +153,10 @@ export default function VerifyOTPPage() {
             style={{
               background: "var(--primary)",
               color: "var(--on-primary)",
-              opacity: isSubmitting || isLoading ? 0.7 : 1,
+              opacity: isSubmitting || isLoading || isResending ? 0.7 : 1,
               boxShadow: `0 4px 16px ${theme === 'dark' ? 'rgba(100, 181, 246, 0.15)' : 'rgba(90, 200, 250, 0.15)'}`,
             }}
-            disabled={isSubmitting || isLoading}
+            disabled={isSubmitting || isLoading || isResending}
           >
             {(isSubmitting || isLoading) ? "Verifying..." : "Verify"}
           </button>
@@ -139,15 +165,15 @@ export default function VerifyOTPPage() {
               type="button"
               className="text-sm font-semibold text-[var(--primary)] hover:underline"
               onClick={handleResend}
-              disabled={resent || isSubmitting || isLoading}
+              disabled={isResending || isSubmitting || isLoading}
             >
-              {resent ? "Code Sent!" : "Resend Code"}
+              {isResending ? "Sending OTP..." : "Resend Code"}
             </button>
             <button
               type="button"
               className="text-sm font-semibold text-[var(--primary)] hover:underline"
               onClick={() => { setOtp(["", "", "", "", "", ""]); setError(""); if (authError) clearAuthError(); }}
-              disabled={isSubmitting || isLoading}
+              disabled={isSubmitting || isLoading || isResending}
             >
               Clear
             </button>
@@ -158,7 +184,7 @@ export default function VerifyOTPPage() {
             type="button"
             className="text-sm font-semibold text-[var(--primary)] hover:underline"
             onClick={() => { router.push('/auth'); }}
-            disabled={isSubmitting || isLoading}
+            disabled={isSubmitting || isLoading || isResending}
           >
             Back to Sign In
           </button>

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useAuth } from "@/hooks/useAuth";
 import { validateLoginForm, validateRegisterForm, sanitizeEmail, formatPhoneNumber } from "@/utils/authValidation";
 import { LoginData, RegisterData, FormErrors } from "@/types/authTypes";
+import { useRouter } from "next/navigation";
 
 // Types for form and errors
 interface FormState {
@@ -24,16 +25,20 @@ const initialForm: FormState = {
 
 export default function AuthPage() {
   const { theme } = useTheme();
-  const { login, register, isLoading, error, clearAuthError } = useAuth();
+  const { login, register, resendOTP, isLoading, error, clearAuthError } = useAuth();
+  const router = useRouter();
   const [isSignUp, setIsSignUp] = useState(false);
   const [form, setForm] = useState<FormState>(initialForm);
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
+  const [shouldShake, setShouldShake] = useState(false);
+  const [notVerifiedError, setNotVerifiedError] = useState("");
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm({ ...form, [e.target.name]: e.target.value });
     setErrors((prev) => ({ ...prev, [e.target.name]: undefined }));
-    // Clear auth error when user starts typing
+    setShouldShake(false); // Reset shake on input
+    setNotVerifiedError("");
     if (error) {
       clearAuthError();
     }
@@ -43,65 +48,74 @@ export default function AuthPage() {
     e.preventDefault();
     if (isLoading) return;
 
-    console.log('Form submitted:', { isSignUp, form });
+    setShouldShake(false); // Reset shake before validation
+    setNotVerifiedError("");
 
     try {
       if (isSignUp) {
-        // Handle registration
         const registerData: RegisterData = {
           name: form.fullName.trim(),
           email: sanitizeEmail(form.email),
           password: form.password,
           phoneNumber: form.phoneNumber.trim() || null,
         };
-
-        console.log('Register data:', registerData);
-
         const validation = validateRegisterForm(registerData);
         if (!validation.isValid) {
-          console.log('Validation errors:', validation.errors);
           setErrors(validation.errors);
+          setShouldShake(true); // Trigger shake only on error
           return;
         }
-
-        console.log('Calling register API...');
         const response = await register(registerData);
-        console.log('Register response:', response);
-        
-        // After successful registration, redirect to OTP verification
         if (response.status === 'success') {
-          // You can either redirect to a verification page or show OTP input
-          // For now, let's redirect to a verification page
-          window.location.href = '/auth/verify-otp?email=' + encodeURIComponent(form.email);
+          router.push(`/auth/verify-otp?email=${encodeURIComponent(form.email)}&reason=signup`);
         }
       } else {
-        // Handle login
         const loginData: LoginData = {
-          identifier: sanitizeEmail(form.email), // Can be email or phone
+          identifier: sanitizeEmail(form.email),
           password: form.password,
         };
-
-        console.log('Login data:', loginData);
-
         const validation = validateLoginForm(loginData);
         if (!validation.isValid) {
-          console.log('Validation errors:', validation.errors);
           setErrors(validation.errors);
+          setShouldShake(true); // Trigger shake only on error
           return;
         }
-
-        console.log('Calling login API...');
-        const response = await login(loginData);
-        console.log('Login response:', response);
-        
-        // After successful login, redirect to chat
-        if (response.data?.accessToken) {
-          console.log('Login successful, redirecting to chat...');
-          window.location.href = '/chat';
+        try {
+          const response = await login(loginData);
+          if (response.data?.accessToken) {
+            router.push('/chat');
+          }
+          setShouldShake(false); // Reset shake on successful submit
+        } catch (error: any) {
+          // Check for not verified error
+          let errorMsg = '';
+          if (typeof error === 'string') errorMsg = error;
+          else if (error && typeof error === 'object') {
+            if ('message' in error && typeof error.message === 'string') errorMsg = error.message;
+            else if ('response' in error && error.response && typeof error.response.data?.message === 'string') errorMsg = error.response.data.message;
+          }
+          if (
+            errorMsg &&
+            errorMsg.toLowerCase().includes('not verified')
+          ) {
+            setNotVerifiedError("User not verified. Please verify your account via OTP.");
+            setShouldShake(true); // Only vibrate the button
+            try {
+              await resendOTP({ email: sanitizeEmail(form.email) });
+            } catch (e) {}
+            setTimeout(() => {
+              setShouldShake(false);
+              setNotVerifiedError("");
+              router.push(`/auth/verify-otp?email=${encodeURIComponent(form.email)}&reason=not_verified`);
+            }, 1200); // vibrate for a short time, then navigate
+            return;
+          }
+          setShouldShake(true); // Trigger shake on backend error
+          console.error('Auth error:', error);
         }
       }
     } catch (error) {
-      // Error is already handled by the useAuth hook
+      setShouldShake(true); // Trigger shake on backend error
       console.error('Auth error:', error);
     }
   };
@@ -111,6 +125,7 @@ export default function AuthPage() {
     setForm(initialForm);
     setErrors({});
     setShowPassword(false);
+    setShouldShake(false);
     clearAuthError();
   };
 
@@ -137,15 +152,17 @@ export default function AuthPage() {
             {isSignUp ? "Create your account to get started" : "Sign in to your account"}
           </p>
         </div>
-
-        {/* Show auth error if any */}
         {error && (
           <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200">
             <p className="text-sm text-red-600">{error}</p>
           </div>
         )}
-
-        <form className={`space-y-5 ${Object.keys(errors).length > 0 ? "animate-shake" : ""}`} onSubmit={handleSubmit} autoComplete="off">
+        {notVerifiedError && (
+          <div className="mb-4 p-3 rounded-lg bg-yellow-50 border border-yellow-200">
+            <p className="text-sm text-yellow-800 text-center">{notVerifiedError}</p>
+          </div>
+        )}
+        <form className={`space-y-5 ${shouldShake ? "animate-shake" : ""}`} onSubmit={handleSubmit} autoComplete="off">
           {isSignUp && (
             <div>
               <label className="block text-sm font-semibold mb-1" htmlFor="fullName" style={{ color: "var(--on-surface-variant)" }}>
