@@ -1,9 +1,8 @@
-
-
 // app/layout.tsx
 import { Metadata } from 'next';
 import './globals.css';
-import { ThemeProvider } from '@/context/ThemeContext';
+import { Providers } from '@/components/providers/Providers';
+
 export const metadata: Metadata = {
   title: "Giigle",
   description: "A modern chat app",
@@ -34,9 +33,9 @@ export default function RootLayout({
         />
       </head>
       <body>
-        <ThemeProvider defaultTheme="light" storageKey="giigle-theme">
+        <Providers>
           {children}
-        </ThemeProvider>
+        </Providers>
       </body>
     </html>
   );
