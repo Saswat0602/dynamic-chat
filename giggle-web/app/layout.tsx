@@ -2,11 +2,14 @@
 import { Metadata } from 'next';
 import './globals.css';
 import { Providers } from '@/components/providers/Providers';
-
 export const metadata: Metadata = {
-  title: "Giigle",
+  title: "Giggle",
   description: "A modern chat app",
+  icons: {
+    icon: "/logo.ico",
+  },
 };
+
 
 export default function RootLayout({
   children,
@@ -16,6 +19,10 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        {/* Favicon */}
+        <link rel="icon" href="/logo.ico" type="image/ico" />
+
+        {/* Theme handling script */}
         <script
           dangerouslySetInnerHTML={{
             __html: `
