@@ -19,13 +19,14 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   const router = useRouter();
 
   useEffect(() => {
+    console.log('[ProtectedRoute] isInitialized:', isInitialized, 'isAuthenticated:', isAuthenticated, 'isLoading:', isLoading, 'requireAuth:', requireAuth);
     if (isInitialized && !isLoading) {
       if (requireAuth && !isAuthenticated) {
-        // User is not authenticated, redirect to login
-        router.push(redirectTo);
+        console.log('[ProtectedRoute] Not authenticated, redirecting to', redirectTo);
+        router.replace(redirectTo);
       } else if (!requireAuth && isAuthenticated) {
-        // User is authenticated but trying to access auth pages, redirect to dashboard
-        router.push('/chat');
+        console.log('[ProtectedRoute] Authenticated, redirecting to /chat');
+        router.replace('/chat');
       }
     }
   }, [isInitialized, isAuthenticated, isLoading, requireAuth, redirectTo, router]);
@@ -50,4 +51,4 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   }
 
   return <>{children}</>;
-}; 
+};
