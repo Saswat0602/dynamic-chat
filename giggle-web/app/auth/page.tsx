@@ -1,18 +1,23 @@
-import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
+"use client";
+import { useEffect } from 'react';
+import { useSelector } from 'react-redux';
+import { RootState } from '@/redux/store';
 import AuthForm from '@/components/auth/AuthForm';
 
-export default async function AuthPage() {
-  const cookieStore = await cookies();
-  const refreshToken = cookieStore.get('refreshToken');
-  console.log('[AuthPage] refreshToken:', refreshToken);
+const AuthPage = () => {
+  const { isAuthenticated } = useSelector((state: RootState) => state.auth);
 
-  if (refreshToken?.value) {
-    console.log('[AuthPage] User is logged in, redirecting to /chat');
-    redirect('/chat');
-  } else {
-    console.log('[AuthPage] No refreshToken, showing AuthForm');
-  }
+  useEffect(() => {
+    const handlePopState = () => {
+      if (!isAuthenticated) {
+        window.location.replace('/auth');
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [isAuthenticated]);
 
   return <AuthForm />;
-}
+};
+
+export default AuthPage;

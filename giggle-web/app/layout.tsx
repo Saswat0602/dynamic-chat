@@ -2,6 +2,9 @@
 import { Metadata } from 'next';
 import './globals.css';
 import { Providers } from '@/components/providers/Providers';
+import ProtectedRoute from '@/components/auth/ProtectedRoute';
+import AuthGuard from '@/components/auth/AuthGuard';
+
 export const metadata: Metadata = {
   title: "Giggle",
   description: "A modern chat app",
@@ -9,7 +12,6 @@ export const metadata: Metadata = {
     icon: "/logo.ico",
   },
 };
-
 
 export default function RootLayout({
   children,
@@ -19,10 +21,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* Favicon */}
         <link rel="icon" href="/logo.ico" type="image/ico" />
-
-        {/* Theme handling script */}
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -41,7 +40,11 @@ export default function RootLayout({
       </head>
       <body>
         <Providers>
-          {children}
+          <AuthGuard>
+            <ProtectedRoute>
+              {children}
+            </ProtectedRoute>
+          </AuthGuard>
         </Providers>
       </body>
     </html>

@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { MessageCircle, Users, Shield, Smartphone, Zap, Globe, ArrowRight } from 'lucide-react';
 import NavBar from '../components/common/NavBar';
@@ -14,7 +13,6 @@ export default function GiigleLandingPage() {
   const { theme } = useTheme();
   const isAuthenticated = useSelector((state: RootState) => state.auth.isAuthenticated);
 
-  // Helper to check for refreshToken cookie
   const hasRefreshToken = () => {
     if (typeof document === 'undefined') return false;
     return document.cookie.split(';').some((c) => c.trim().startsWith('refreshToken='));
@@ -102,16 +100,6 @@ export default function GiigleLandingPage() {
                 Start Chatting Now
                 <ArrowRight className="w-5 h-5" />
               </button>
-              <button
-                className="px-8 py-4 rounded-full font-semibold text-lg transition-all duration-300 border-2 hover:bg-opacity-10"
-                style={{
-                  borderColor: "var(--primary)",
-                  color: "var(--primary)",
-                  backgroundColor: 'transparent'
-                }}
-              >
-                Watch Demo
-              </button>
             </div>
           </div>
         </div>
@@ -192,160 +180,12 @@ export default function GiigleLandingPage() {
           borderColor: "var(--border)"
         }}
       >
-        <div className="max-w-7xl mx-auto">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-            <div>
-              <div className="flex items-center space-x-2 mb-4">
-                <div
-                  className="w-8 h-8 rounded-full flex items-center justify-center"
-                  style={{
-                    background: `linear-gradient(135deg, var(--primary), var(--secondary))`
-                  }}
-                >
-                  <MessageCircle className="w-5 h-5 text-white" />
-                </div>
-                <span
-                  className="text-xl font-bold transition-colors duration-300"
-                  style={{ color: "var(--on-surface)" }}
-                >
-                  Giigle
-                </span>
-              </div>
-              <p
-                className="opacity-80 transition-colors duration-300"
-                style={{ color: "var(--on-surface-variant)" }}
-              >
-                The future of messaging is here.
-              </p>
-            </div>
-
-            <div>
-              <h4
-                className="font-semibold mb-4 transition-colors duration-300"
-                style={{ color: "var(--on-surface)" }}
-              >
-                Product
-              </h4>
-              <ul className="space-y-2">
-                <li>
-                  <Link
-                    href="#"
-                    className="opacity-80 hover:opacity-100 transition-opacity duration-300"
-                    style={{ color: "var(--on-surface-variant)" }}
-                  >
-                    Features
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="#"
-                    className="opacity-80 hover:opacity-100 transition-opacity duration-300"
-                    style={{ color: "var(--on-surface-variant)" }}
-                  >
-                    Pricing
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="#"
-                    className="opacity-80 hover:opacity-100 transition-opacity duration-300"
-                    style={{ color: "var(--on-surface-variant)" }}
-                  >
-                    Security
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <h4
-                className="font-semibold mb-4 transition-colors duration-300"
-                style={{ color: "var(--on-surface)" }}
-              >
-                Company
-              </h4>
-              <ul className="space-y-2">
-                <li>
-                  <Link
-                    href="#"
-                    className="opacity-80 hover:opacity-100 transition-opacity duration-300"
-                    style={{ color: "var(--on-surface-variant)" }}
-                  >
-                    About
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="#"
-                    className="opacity-80 hover:opacity-100 transition-opacity duration-300"
-                    style={{ color: "var(--on-surface-variant)" }}
-                  >
-                    Careers
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="#"
-                    className="opacity-80 hover:opacity-100 transition-opacity duration-300"
-                    style={{ color: "var(--on-surface-variant)" }}
-                  >
-                    Contact
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <h4
-                className="font-semibold mb-4 transition-colors duration-300"
-                style={{ color: "var(--on-surface)" }}
-              >
-                Support
-              </h4>
-              <ul className="space-y-2">
-                <li>
-                  <Link
-                    href="#"
-                    className="opacity-80 hover:opacity-100 transition-opacity duration-300"
-                    style={{ color: "var(--on-surface-variant)" }}
-                  >
-                    Help Center
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="#"
-                    className="opacity-80 hover:opacity-100 transition-opacity duration-300"
-                    style={{ color: "var(--on-surface-variant)" }}
-                  >
-                    Community
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="#"
-                    className="opacity-80 hover:opacity-100 transition-opacity duration-300"
-                    style={{ color: "var(--on-surface-variant)" }}
-                  >
-                    Privacy Policy
-                  </Link>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <div
-            className="mt-12 pt-8 border-t text-center transition-colors duration-300"
-            style={{ borderColor: "var(--border)" }}
-          >
-            <p
-              className="opacity-80 transition-colors duration-300"
-              style={{ color: "var(--on-surface-variant)" }}
-            >
-              © 2025 Giigle. All rights reserved.
-            </p>
-          </div>
-        </div>
+        <p
+          className="opacity-80 transition-colors duration-300"
+          style={{ color: "var(--on-surface-variant)" }}
+        >
+          © 2025 Giigle. All rights reserved.
+        </p>
       </footer>
     </div>
   );

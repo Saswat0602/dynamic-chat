@@ -24,7 +24,7 @@ export default function NavBar() {
         >
           <MessageCircle className="w-5 h-5 text-white" />
         </div>
-        <span className="text-xl font-bold">Giigle</span>
+        <span className="text-xl font-bold">Giggle</span>
       </div>
 
       <div className="flex items-center gap-6">
