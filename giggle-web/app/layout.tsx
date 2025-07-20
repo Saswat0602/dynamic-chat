@@ -2,8 +2,7 @@
 import { Metadata } from 'next';
 import './globals.css';
 import { Providers } from '@/components/providers/Providers';
-import ProtectedRoute from '@/components/auth/ProtectedRoute';
-import AuthGuard from '@/components/auth/AuthGuard';
+import AuthWrapper from '@/components/auth/AuthWrapper';
 
 export const metadata: Metadata = {
   title: "Giggle",
@@ -40,11 +39,9 @@ export default function RootLayout({
       </head>
       <body>
         <Providers>
-          <AuthGuard>
-            <ProtectedRoute>
-              {children}
-            </ProtectedRoute>
-          </AuthGuard>
+          <AuthWrapper>
+            {children}
+          </AuthWrapper>
         </Providers>
       </body>
     </html>
