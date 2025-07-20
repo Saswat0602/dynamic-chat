@@ -1,14 +1,16 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Sidebar from '@/components/common/Sidebar';
 import ChatList from '@/components/chat/ChatList';
 import ChatWindow from '@/components/chat/ChatWindow';
 import { Menu } from 'lucide-react';
-import { useState } from 'react';
+import type { Chat } from '@/types/chatDashboardTypes';
 
 const ChatDashboardScreen = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [selectedChat, setSelectedChat] = useState<Chat | null>(null);
+
   return (
     <div className="flex min-h-screen bg-[var(--background)] overflow-x-hidden">
       {/* Hamburger for mobile */}
@@ -22,10 +24,10 @@ const ChatDashboardScreen = () => {
       <Sidebar mobileOpen={sidebarOpen} setMobileOpen={setSidebarOpen} />
       <main className="flex flex-1 w-full md:ml-0">
         <section className="w-[350px] border-r border-[var(--divider)] bg-[var(--surface)] hidden md:block">
-          <ChatList />
+          <ChatList onSelectConversation={setSelectedChat} selectedConversationId={selectedChat?.id ?? null} />
         </section>
         <section className="flex-1 bg-[var(--surface-variant)] flex flex-col">
-          <ChatWindow />
+          <ChatWindow chat={selectedChat} />
         </section>
       </main>
     </div>

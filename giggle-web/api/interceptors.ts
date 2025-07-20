@@ -1,6 +1,7 @@
 import { AxiosError, InternalAxiosRequestConfig } from 'axios';
-import { store } from '@/redux/store';
 import { clearAuthData } from '@/redux/slices/authSlice';
+
+const getStore = () => (typeof window !== 'undefined' ? (window as any).__REDUX_STORE__ : undefined);
 
 export interface CustomAxiosRequestConfig extends InternalAxiosRequestConfig {
   _retry?: boolean;
@@ -12,8 +13,8 @@ export interface ErrorResponse {
 
 export const requestInterceptor = (config: InternalAxiosRequestConfig) => {
   try {
-    const state = store.getState();
-    const token = state.auth.accessToken;
+    const state = getStore()?.getState();
+    const token = state?.auth?.accessToken;
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -63,7 +64,7 @@ export const responseInterceptor = async (error: AxiosError): Promise<never> => 
   // If access token expired (401), try to refresh ONCE
   if (error.response.status === 401 && !originalRequest._retry) {
     originalRequest._retry = true;
-    store.dispatch(clearAuthData());
+    getStore()?.dispatch(clearAuthData());
     return Promise.reject({
       message: 'Session expired. Please login again.',
     } as ErrorResponse);

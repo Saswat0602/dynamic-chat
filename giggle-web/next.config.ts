@@ -2,7 +2,10 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   images: {
-    domains: ['ui-avatars.com'],
+    domains: [
+      'ik.imagekit.io',
+      'ui-avatars.com',
+    ],
   },
 };
 
