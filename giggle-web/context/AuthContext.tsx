@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { RootState } from '@/redux/store';
 import { authApi } from '@/api/authApi';
 import { usePathname } from 'next/navigation';
@@ -30,25 +30,22 @@ interface AuthProviderProps {
 
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [isInitialized, setIsInitialized] = useState(false);
-  const dispatch = useDispatch();
   const pathname = usePathname();
   const { user, isAuthenticated, isLoading, error } = useSelector((state: RootState) => state.auth);
 
   useEffect(() => {
     const initializeAuthState = async () => {
       try {
-        // Always try to refresh using backend cookie
         const refreshed = await authApi.tryRefreshOnInit();
-        // Only check /auth/me if refresh succeeded and NOT on a public/auth page
         const isPublicPage = pathname.startsWith('/auth');
-        if (refreshed && !isPublicPage) {
-          try {
-            await authApi.getCurrentUser();
-          } catch (error) {
-            // If current user fetch fails, clear auth state
-            console.log('Refreshed auth is invalid, clearing state');
-          }
-        }
+        // if (refreshed && !isPublicPage) {
+        //   try {
+        //     await authApi.getCurrentUser();
+        //   } catch (error) {
+        //     // If current user fetch fails, clear auth state
+        //     console.log('Refreshed auth is invalid, clearing state');
+        //   }
+        // }
       } catch (error) {
         console.error('Error initializing auth state:', error);
       } finally {

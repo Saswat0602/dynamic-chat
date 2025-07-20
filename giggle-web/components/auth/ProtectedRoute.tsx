@@ -13,29 +13,24 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   const router = useRouter();
   const pathname = usePathname();
   const [isLoading, setIsLoading] = useState(true);
-  
+
   const { isAuthenticated, accessToken } = useSelector((state: RootState) => state.auth);
 
-  // Define unprotected routes
   const unprotectedRoutes = ['/', '/auth', '/404'];
-  
-  // Check if current route is protected
-  const isProtectedRoute = !unprotectedRoutes.some(route => 
+
+  const isProtectedRoute = !unprotectedRoutes.some(route =>
     pathname === route || pathname.startsWith('/auth/')
   );
 
   useEffect(() => {
-    // Only check auth for protected routes
     if (!isProtectedRoute) {
       setIsLoading(false);
       return;
     }
 
-    // Check Redux state for authentication
     const isReduxAuthenticated = isAuthenticated && accessToken;
 
     if (!isReduxAuthenticated) {
-      // Redirect to auth page if not authenticated
       router.replace('/auth');
       return;
     }
@@ -52,7 +47,6 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
     );
   }
 
-  // Render children if route is unprotected or user is authenticated
   return <>{children}</>;
 };
 

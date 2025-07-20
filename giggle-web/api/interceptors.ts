@@ -1,6 +1,6 @@
-import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
+import { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { store } from '@/redux/store';
-import { setAuthData, clearAuthData } from '@/redux/slices/authSlice';
+import { clearAuthData } from '@/redux/slices/authSlice';
 
 export interface CustomAxiosRequestConfig extends InternalAxiosRequestConfig {
   _retry?: boolean;
@@ -10,13 +10,8 @@ export interface ErrorResponse {
   message: string;
 }
 
-// Attach ONLY the access token to each request
 export const requestInterceptor = (config: InternalAxiosRequestConfig) => {
   try {
-    console.log('Request interceptor - URL:', config.url);
-    console.log('Request interceptor - Method:', config.method);
-    console.log('Request interceptor - Base URL:', config.baseURL);
-    
     const state = store.getState();
     const token = state.auth.accessToken;
     if (token) {
@@ -28,11 +23,10 @@ export const requestInterceptor = (config: InternalAxiosRequestConfig) => {
   }
 };
 
-// Refresh token & retry logic
 export const responseInterceptor = async (error: AxiosError): Promise<never> => {
   console.log('Response interceptor - Error:', error);
   console.log('Response interceptor - Error response:', error.response);
-  
+
   const originalRequest = error.config as CustomAxiosRequestConfig;
 
   if (!error.response) {
@@ -42,7 +36,6 @@ export const responseInterceptor = async (error: AxiosError): Promise<never> => 
     } as ErrorResponse);
   }
 
-  // List of endpoints that should NOT trigger refresh logic
   const publicEndpoints = [
     '/auth/login',
     '/auth/register',
@@ -50,12 +43,9 @@ export const responseInterceptor = async (error: AxiosError): Promise<never> => 
     '/auth/forgot-password',
     '/auth/reset-password',
     '/auth/resend-otp',
-    // add any other public endpoints here
   ];
 
-  // If the request is for a public endpoint, just return the error
   if (publicEndpoints.some(endpoint => originalRequest.url?.includes(endpoint))) {
-    // Try to return the backend error message if available
     const backendMessage = (error.response.data as any)?.message;
     const data = error.response.data;
     if (data && typeof data === 'object') {
@@ -73,7 +63,6 @@ export const responseInterceptor = async (error: AxiosError): Promise<never> => 
   // If access token expired (401), try to refresh ONCE
   if (error.response.status === 401 && !originalRequest._retry) {
     originalRequest._retry = true;
-    // Remove localStorage refresh logic. Just clear Redux and reject.
     store.dispatch(clearAuthData());
     return Promise.reject({
       message: 'Session expired. Please login again.',
@@ -83,4 +72,4 @@ export const responseInterceptor = async (error: AxiosError): Promise<never> => 
   return Promise.reject({
     message: (error.response?.data as any)?.message || 'An error occurred',
   } as ErrorResponse);
-}; 
+};

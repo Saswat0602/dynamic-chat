@@ -170,10 +170,6 @@ export const useAuth = () => {
     }
   }, [dispatch]);
 
-  const initializeAuth = useCallback(() => {
-    return authApi.initializeAuth();
-  }, []);
-
   const clearAuthError = useCallback(() => {
     dispatch(clearError());
   }, [dispatch]);
@@ -194,7 +190,6 @@ export const useAuth = () => {
     getCurrentUser,
     requestPasswordReset,
     resetPassword,
-    initializeAuth,
     clearAuthError,
   };
 }; 
