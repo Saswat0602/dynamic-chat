@@ -25,38 +25,22 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   );
 
   useEffect(() => {
-    const checkAuth = () => {
-      // Check if route needs protection
-      if (!isProtectedRoute) {
-        setIsLoading(false);
-        return;
-      }
-
-      // Check Redux state for authentication
-      const isReduxAuthenticated = isAuthenticated && accessToken;
-      
-      // Check sessionStorage for refresh token as fallback
-      let hasRefreshToken = false;
-      try {
-        const refreshToken = sessionStorage.getItem('refreshToken');
-        hasRefreshToken = !!refreshToken;
-      } catch (error) {
-        console.error('Error accessing sessionStorage:', error);
-      }
-
-      // User is authenticated if either Redux shows authenticated or refresh token exists
-      const userIsAuthenticated = isReduxAuthenticated || hasRefreshToken;
-
-      if (!userIsAuthenticated) {
-        // Redirect to auth page if not authenticated
-        router.replace('/auth');
-        return;
-      }
-
+    // Only check auth for protected routes
+    if (!isProtectedRoute) {
       setIsLoading(false);
-    };
+      return;
+    }
 
-    checkAuth();
+    // Check Redux state for authentication
+    const isReduxAuthenticated = isAuthenticated && accessToken;
+
+    if (!isReduxAuthenticated) {
+      // Redirect to auth page if not authenticated
+      router.replace('/auth');
+      return;
+    }
+
+    setIsLoading(false);
   }, [isAuthenticated, accessToken, pathname, router, isProtectedRoute]);
 
   // Show loading spinner while checking authentication

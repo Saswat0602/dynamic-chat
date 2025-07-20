@@ -73,57 +73,11 @@ export const responseInterceptor = async (error: AxiosError): Promise<never> => 
   // If access token expired (401), try to refresh ONCE
   if (error.response.status === 401 && !originalRequest._retry) {
     originalRequest._retry = true;
-
-    try {
-      // Use the refresh token to get a new access token
-      const refreshToken = localStorage.getItem('refreshToken');
-      if (!refreshToken) throw new Error('No refresh token available');
-
-      const refreshResponse = await axios.post(`${originalRequest.baseURL}/auth/refresh`, {
-        refreshToken,
-      });
-
-      // Handle both possible response formats
-      let accessToken, newRefreshToken;
-      if (refreshResponse.data && refreshResponse.data.accessToken && refreshResponse.data.refreshToken) {
-        accessToken = refreshResponse.data.accessToken;
-        newRefreshToken = refreshResponse.data.refreshToken;
-      } else if (refreshResponse.data && refreshResponse.data.data && refreshResponse.data.data.accessToken && refreshResponse.data.data.refreshToken) {
-        accessToken = refreshResponse.data.data.accessToken;
-        newRefreshToken = refreshResponse.data.data.refreshToken;
-      } else {
-        throw new Error('Invalid refresh response format');
-      }
-
-      // Store new tokens
-      localStorage.setItem('accessToken', accessToken);
-      localStorage.setItem('refreshToken', newRefreshToken);
-
-      // Update Redux store with new tokens and current user
-      const state = store.getState();
-      const user = state.auth.user;
-      if (user) {
-        store.dispatch(setAuthData({
-          user,
-          accessToken,
-          refreshToken: newRefreshToken,
-        }));
-      }
-
-      // Retry the original request with the new access token
-      originalRequest.headers.Authorization = `Bearer ${accessToken}`;
-      return axios(originalRequest);
-    } catch (refreshError) {
-      // If refresh fails, clear tokens and force re-login
-      localStorage.removeItem('accessToken');
-      localStorage.removeItem('refreshToken');
-      localStorage.removeItem('user');
-      store.dispatch(clearAuthData());
-      
-      return Promise.reject({
-        message: 'Session expired. Please login again.',
-      } as ErrorResponse);
-    }
+    // Remove localStorage refresh logic. Just clear Redux and reject.
+    store.dispatch(clearAuthData());
+    return Promise.reject({
+      message: 'Session expired. Please login again.',
+    } as ErrorResponse);
   }
 
   return Promise.reject({

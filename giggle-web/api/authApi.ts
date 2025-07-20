@@ -162,12 +162,12 @@ export const authApi = {
     try {
       const response = await api.post('/auth/refresh', {}, { withCredentials: true });
       const { accessToken, refreshToken, user } = response.data.data;
-        store.dispatch(setAuthData({
-          user,
+      store.dispatch(setAuthData({
+        user,
         accessToken,
         refreshToken,
-        }));
-        return true;
+      }));
+      return true;
     } catch (error) {
       store.dispatch(clearAuthData());
       return false;
