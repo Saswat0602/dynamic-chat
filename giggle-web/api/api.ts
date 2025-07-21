@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { requestInterceptor, responseInterceptor } from './interceptors';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5050';
+const API_URL = process.env.API_BASE_URL || 'http://localhost:5050';
 
 const api = axios.create({
   baseURL: API_URL,

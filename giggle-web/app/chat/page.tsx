@@ -9,7 +9,6 @@ import type { Chat, UserSummary } from '@/types/chatDashboardTypes';
 import { useDebounce } from '@/hooks/useDebounce';
 import NavBar from '@/components/common/NavBar';
 import useMediaQuery from '@/hooks/useMediaQuery';
-import Image from 'next/image';
 
 const ChatDashboardScreen = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -72,7 +71,7 @@ const ChatDashboardScreen = () => {
               </div>
               <ChatList
                 onSelectConversation={(chat: Chat) => setSelectedChat(chat)}
-                selectedConversationId={selectedChat && typeof (selectedChat as Chat)?.id === 'number' ? (selectedChat as Chat).id : null}
+                selectedConversationId={selectedChat ? (selectedChat as Chat).id : null}
                 searchQuery={debouncedSearch}
                 onStartChat={handleStartChat}
               />
@@ -112,7 +111,7 @@ const ChatDashboardScreen = () => {
                 >
                   <svg width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-arrow-left"><path d="M19 12H5" /><path d="m12 19-7-7 7-7" /></svg>
                 </button>
-                <Image
+                <img
                   src={selectedChat.avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(selectedChat.name || 'User')}
                   alt={selectedChat.name}
                   className="w-9 h-9 rounded-full object-cover mr-2"
@@ -165,7 +164,7 @@ const ChatDashboardScreen = () => {
           </div>
           <ChatList
             onSelectConversation={(chat: Chat) => setSelectedChat(chat)}
-            selectedConversationId={selectedChat && typeof selectedChat.id === 'number' ? selectedChat.id : null}
+            selectedConversationId={selectedChat ? selectedChat.id : null}
             searchQuery={debouncedSearch}
             onStartChat={handleStartChat}
           />
