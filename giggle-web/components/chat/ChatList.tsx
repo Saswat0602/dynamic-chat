@@ -72,7 +72,7 @@ const ChatList: React.FC<ChatListProps> = ({ onSelectConversation, selectedConve
   const hasResults = filteredChats.length > 0 || newUsers.length > 0;
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="h-[92%] flex flex-col">
       <div className="flex-1 overflow-y-auto">
         {isLoading || userLoading ? (
           <div className="p-4 text-center text-sm">Loading...</div>
