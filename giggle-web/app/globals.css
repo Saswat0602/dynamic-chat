@@ -307,3 +307,26 @@ body {
   transform: translateY(-4px);
   box-shadow: 0 12px 24px var(--shadow);
 }
+
+@keyframes slide-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+.animate-slide-in {
+  animation: slide-in 0.3s cubic-bezier(0.4,0,0.2,1);
+}
+
+button:active, .touch-active {
+  filter: brightness(0.92);
+  transform: scale(0.97);
+}
+
+/* Sticky input bar for mobile chat window */
+@media (max-width: 767px) {
+  .chat-input-sticky {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    background: var(--surface);
+  }
+}

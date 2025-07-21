@@ -4,9 +4,12 @@ import React, { useRef, useState } from 'react';
 import Sidebar from '@/components/common/Sidebar';
 import ChatList from '@/components/chat/ChatList';
 import ChatWindow from '@/components/chat/ChatWindow';
-import { Menu, X } from 'lucide-react';
+import { Menu, X, Plus, Bot } from 'lucide-react';
 import type { Chat, UserSummary } from '@/types/chatDashboardTypes';
 import { useDebounce } from '@/hooks/useDebounce';
+import NavBar from '@/components/common/NavBar';
+import useMediaQuery from '@/hooks/useMediaQuery';
+import Image from 'next/image';
 
 const ChatDashboardScreen = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -14,9 +17,10 @@ const ChatDashboardScreen = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const debouncedSearch = useDebounce(searchQuery, 200);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const isDesktop = useMediaQuery('(min-width: 768px)');
 
   // Start chat with a user (pending chat, no conversation created yet)
-  const handleStartChat = (user: UserSummary) => {
+  const handleStartChat = (user: UserSummary): void => {
     setSelectedChat({
       id: -1, // Indicates pending chat
       name: user.name,
@@ -36,6 +40,96 @@ const ChatDashboardScreen = () => {
     searchInputRef.current?.blur();
   };
 
+  if (!isDesktop) {
+    // MOBILE LAYOUT
+    return (
+      <div className="flex flex-col min-h-screen h-screen bg-[var(--background)]">
+        <NavBar profileImageUrl={undefined} />
+        {/* Chat List as main view, ChatWindow as overlay */}
+        <div className="flex-1 relative">
+          {/* Chat List (hidden when chat is open) */}
+          {!selectedChat && (
+            <div className="h-full">
+              <div className="p-4 border-b border-[var(--divider)] relative">
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  placeholder="Search chats"
+                  className="w-full px-3 py-2 rounded-lg bg-[var(--input-background)] border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-blue-500 pr-10"
+                  value={searchQuery}
+                  onChange={e => setSearchQuery(e.target.value)}
+                />
+                {searchQuery && (
+                  <button
+                    className="absolute right-7 top-1/2 -translate-y-1/2 p-1 text-[var(--on-surface-variant)] hover:text-red-500 focus:outline-none"
+                    onClick={handleClearSearch}
+                    tabIndex={-1}
+                    aria-label="Clear search"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                )}
+              </div>
+              <ChatList
+                onSelectConversation={(chat: Chat) => setSelectedChat(chat)}
+                selectedConversationId={selectedChat && typeof (selectedChat as Chat)?.id === 'number' ? (selectedChat as Chat).id : null}
+                searchQuery={debouncedSearch}
+                onStartChat={handleStartChat}
+              />
+              {/* AI Bot FAB above the + FAB */}
+              <div className="fixed bottom-24 right-6 flex flex-col items-end z-50 gap-4">
+                <button
+                  className="p-4 rounded-full bg-green-500 text-white shadow-lg hover:bg-green-600 transition-all duration-200 active:scale-95 focus:outline-none"
+                  style={{ boxShadow: '0 4px 16px rgba(0,0,0,0.18)' }}
+                  onClick={() => window.location.href = '/ai-chat'}
+                  aria-label="Chat with AI Bot"
+                >
+                  <Bot className="w-7 h-7" />
+                </button>
+                <button
+                  className="p-4 rounded-full bg-[var(--primary)] text-white shadow-lg hover:bg-[var(--primary-variant)] transition-all duration-200 active:scale-95 focus:outline-none"
+                  style={{ boxShadow: '0 4px 16px rgba(0,0,0,0.18)' }}
+                  onClick={() => {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    setTimeout(() => searchInputRef.current?.focus(), 300);
+                  }}
+                  aria-label="Start new chat"
+                >
+                  <Plus className="w-7 h-7" />
+                </button>
+              </div>
+            </div>
+          )}
+          {/* Chat Window as full-screen overlay */}
+          {selectedChat && (
+            <div className="fixed inset-0 z-50 bg-[var(--background)] flex flex-col transition-transform duration-300 ease-in-out animate-slide-in">
+              {/* Single Mobile Chat Header with Back, Avatar, Name */}
+              <div className="flex items-center gap-3 px-4 py-4 border-b border-[var(--divider)] bg-[var(--surface)] shadow-sm">
+                <button
+                  className="mr-2 p-2 rounded-full hover:bg-[var(--selected)]"
+                  onClick={() => setSelectedChat(null)}
+                  aria-label="Back to chat list"
+                >
+                  <svg width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-arrow-left"><path d="M19 12H5" /><path d="m12 19-7-7 7-7" /></svg>
+                </button>
+                <Image
+                  src={selectedChat.avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(selectedChat.name || 'User')}
+                  alt={selectedChat.name}
+                  className="w-9 h-9 rounded-full object-cover mr-2"
+                />
+                <span className="font-semibold text-lg truncate">{selectedChat.name}</span>
+              </div>
+              <div className="flex-1 min-h-0">
+                <ChatWindow chat={selectedChat} isPendingChat={selectedChat?.id === -1} hideHeader />
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // DESKTOP LAYOUT (unchanged)
   return (
     <div className="flex min-h-screen h-screen bg-[var(--background)] overflow-x-hidden">
       {/* Hamburger for mobile */}
@@ -70,8 +164,8 @@ const ChatDashboardScreen = () => {
             )}
           </div>
           <ChatList
-            onSelectConversation={setSelectedChat}
-            selectedConversationId={selectedChat?.id ?? null}
+            onSelectConversation={(chat: Chat) => setSelectedChat(chat)}
+            selectedConversationId={selectedChat && typeof selectedChat.id === 'number' ? selectedChat.id : null}
             searchQuery={debouncedSearch}
             onStartChat={handleStartChat}
           />

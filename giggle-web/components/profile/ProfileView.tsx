@@ -127,9 +127,9 @@ const ProfileView = () => {
   );
 
   return (
-    <div className="h-full min-h-screen flex flex-col items-start justify-start w-full pl-8" style={{ background: 'var(--surface-variant)', color: 'var(--on-background)', minHeight: '100vh' }}>
+    <div className="h-full min-h-screen flex flex-col items-center md:items-start justify-start w-full px-2 sm:px-8 pb-8" style={{ background: 'var(--surface-variant)', color: 'var(--on-background)', minHeight: '100vh' }}>
       {/* Profile Image, Name, Status - Left-aligned */}
-      <div className="flex flex-col items-start w-full pt-10 pb-4">
+      <div className="flex flex-col items-center md:items-start w-full pt-8 pb-4">
         <div className="relative">
           <Image
             src={currentImage}
@@ -147,15 +147,15 @@ const ProfileView = () => {
             <Camera size={15} />
           </button>
         </div>
-        <h2 className="text-xl font-semibold mt-3" style={{ color: 'var(--on-surface)' }}>{user?.name || 'User'}</h2>
-        <p className="text-xs mt-1" style={{ color: 'var(--on-surface-variant)' }}>{user?.bio || ''}</p>
+        <h2 className="text-xl font-semibold mt-3 text-center" style={{ color: 'var(--on-surface)' }}>{user?.name || 'User'}</h2>
+        <p className="text-xs mt-1 text-center" style={{ color: 'var(--on-surface-variant)' }}>{user?.bio || ''}</p>
         <div className="flex items-center gap-2 mt-1">
           <div className="w-2 h-2 rounded-full" style={{ background: 'var(--success)' }}></div>
           <span className="text-xs" style={{ color: 'var(--on-surface-variant)' }}>{user?.statusMessage || 'Online'}</span>
         </div>
       </div>
       {/* Single Card for All Info */}
-      <div className="w-full max-w-md bg-[var(--surface)] rounded-2xl shadow-lg border border-[var(--border)] overflow-hidden flex flex-col mt-2" style={{ minHeight: 0 }}>
+      <div className="w-full max-w-md bg-[var(--surface)] rounded-2xl shadow-lg border border-[var(--border)] overflow-hidden flex flex-col mt-2" style={{ minHeight: 0, width: '100%' }}>
         {/* Contact Information */}
         <div className="px-6 pt-5 pb-1">
           <h3 className="text-xs font-semibold text-[var(--on-surface-variant)] mb-2">Contact Information</h3>
@@ -183,7 +183,7 @@ const ProfileView = () => {
       {showImageModal && <ImageModal />}
       {showProfileViewer && <ProfileViewer />}
       {/* Logout Text Link just below the card */}
-      <div className="w-full max-w-md mt-4">
+      <div className="w-full max-w-md mt-8" style={{ width: '100%' }}>
         <button
           onClick={handleLogout}
           className="flex items-center gap-2 text-red-600 font-semibold text-base hover:underline focus:outline-none bg-transparent border-none ml-2"

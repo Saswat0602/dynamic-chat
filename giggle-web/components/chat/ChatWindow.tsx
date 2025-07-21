@@ -5,7 +5,6 @@ import Image from 'next/image';
 import { conversationApi } from '@/api/conversationApi';
 import type { Chat } from '@/types/chatDashboardTypes';
 
-// Define a type for chat messages
 interface Message {
   id: number | string;
   content?: string;
@@ -25,9 +24,10 @@ interface Message {
 interface ChatWindowProps {
   chat: Chat | null;
   isPendingChat?: boolean;
+  hideHeader?: boolean;
 }
 
-const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat }) => {
+const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader }) => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
@@ -69,29 +69,25 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat }) => {
     return <div className="flex flex-1 items-center justify-center text-red-500 text-sm">{error}</div>;
   }
 
-  // Helper for group chat sender name
   const getSenderName = (msg: Message) => {
     if (!chat.isGroup) return null;
     return msg.sender?.name || msg.sender?.username || 'User';
   };
 
-  // Send message handler
   const handleSend = async () => {
     if (!input.trim()) return;
     setSending(true);
     try {
       let conversationId = chat.id;
-      // If pending, create the conversation first
       if (isPendingChat && chat.otherUser) {
         const conv = await conversationApi.createOrGetPersonalConversation(chat.otherUser.id);
         conversationId = conv.id;
-        // Optionally: update chat state in parent (not handled here)
       }
       await conversationApi.sendMessage(conversationId, input.trim());
       setInput('');
-      // Optionally: refresh messages (not handled here for pending chat)
     } catch (e) {
       alert('Failed to send message');
+      console.error(e);
     } finally {
       setSending(false);
     }
@@ -99,21 +95,21 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat }) => {
 
   return (
     <div className="flex flex-col h-full min-h-0">
-      {/* Chat Header */}
-      <div className="flex items-center gap-3 px-6 py-4 border-b border-[var(--divider)] bg-[var(--surface)] shadow-sm">
-        <Image
-          src={chat.avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(chat.name || 'User')}
-          alt={chat.name}
-          width={40}
-          height={40}
-          className="w-10 h-10 rounded-full object-cover"
-        />
-        <div className="flex-1 min-w-0">
-          <div className="font-semibold truncate text-lg">{chat.name}</div>
-          <div className="text-xs text-[var(--on-surface-variant)] capitalize">{chat.status}</div>
+      {!hideHeader && (
+        <div className="flex items-center gap-3 px-6 py-4 border-b border-[var(--divider)] bg-[var(--surface)] shadow-sm">
+          <Image
+            src={chat.avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(chat.name || 'User')}
+            alt={chat.name}
+            width={40}
+            height={40}
+            className="w-10 h-10 rounded-full object-cover"
+          />
+          <div className="flex-1 min-w-0">
+            <div className="font-semibold truncate text-lg">{chat.name}</div>
+            <div className="text-xs text-[var(--on-surface-variant)] capitalize">{chat.status}</div>
+          </div>
         </div>
-      </div>
-      {/* Message List */}
+      )}
       <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3 bg-[var(--surface-variant)]">
         {!isPendingChat && messages.map((msg) => {
           const mine = msg.senderId === chat.otherUser?.id || msg.mine;
@@ -145,8 +141,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat }) => {
         })}
         <div ref={messagesEndRef} />
       </div>
-      {/* Input Box */}
-      <div className="p-4 border-t border-[var(--divider)] bg-[var(--surface)] flex items-center gap-2">
+      <div className="p-4 border-t border-[var(--divider)] bg-[var(--surface)] flex items-center gap-2 chat-input-sticky">
         <input
           type="text"
           placeholder="Type a message..."
@@ -168,4 +163,4 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat }) => {
   );
 };
 
-export default ChatWindow; 
+export default ChatWindow;

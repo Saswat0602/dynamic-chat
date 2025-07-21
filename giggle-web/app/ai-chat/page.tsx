@@ -1,10 +1,12 @@
 'use client';
 
 import React, { useRef, useEffect, useState } from 'react';
+import { Bot, ArrowLeft } from 'lucide-react';
 import Sidebar from '@/components/common/Sidebar';
-import { Bot, Menu } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { sendMessageToAI } from '@/api/aiChatApi';
 import { formatAIResponse } from '@/utils/chatHelper';
+import useMediaQuery from '@/hooks/useMediaQuery';
 
 // Define a type for AI chat messages
 interface AIMessage {
@@ -23,7 +25,8 @@ const AIChatPage: React.FC = () => {
   const [messages, setMessages] = useState<AIMessage[]>(initialMessages);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(false); // mobile sidebar state
+  const router = useRouter();
+  const isDesktop = useMediaQuery('(min-width: 768px)');
   const [expandedIds, setExpandedIds] = useState<number[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -75,19 +78,31 @@ const AIChatPage: React.FC = () => {
 
   return (
     <div className="flex min-h-screen bg-[var(--background)] overflow-x-hidden">
-      {/* Hamburger for mobile */}
-      <button
-        className="fixed top-4 left-4 z-50 md:hidden bg-[var(--surface)] p-2 rounded-full shadow-lg"
-        onClick={() => setSidebarOpen(true)}
-        aria-label="Open sidebar"
-      >
-        <Menu className="w-6 h-6 text-[var(--primary)]" />
-      </button>
-      <Sidebar mobileOpen={sidebarOpen} setMobileOpen={setSidebarOpen} />
+      {/* Back button for mobile */}
+      {!isDesktop && (
+        <button
+          className="fixed top-4 left-4 z-50 md:hidden bg-[var(--surface)] p-2 rounded-full shadow-lg"
+          onClick={() => router.push('/chat')}
+          aria-label="Back to chat"
+        >
+          <ArrowLeft className="w-6 h-6 text-[var(--primary)]" />
+        </button>
+      )}
+      {isDesktop && <Sidebar mobileOpen={false} setMobileOpen={() => {}} />}
       <main className="flex flex-1 w-full md:ml-0">
         <section className="flex-1 bg-[var(--surface-variant)] flex flex-col h-screen">
           {/* Header */}
-          <div className="flex items-center gap-3 px-6 py-4 border-b border-[var(--divider)] bg-[var(--surface)] shadow-sm">
+          <div className="flex items-center gap-3 px-4 py-4 border-b border-[var(--divider)] bg-[var(--surface)] shadow-sm">
+            {/* Back arrow for mobile, inside header */}
+            {!isDesktop && (
+              <button
+                className="mr-2 p-2 rounded-full hover:bg-[var(--selected)]"
+                onClick={() => router.push('/chat')}
+                aria-label="Back to chat"
+              >
+                <ArrowLeft className="w-6 h-6 text-[var(--primary)]" />
+              </button>
+            )}
             <div className="w-10 h-10 rounded-full bg-green-500 flex items-center justify-center">
               <Bot className="w-6 h-6 text-white" />
             </div>
