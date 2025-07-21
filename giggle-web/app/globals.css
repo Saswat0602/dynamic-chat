@@ -1,0 +1,196 @@
+@import "tailwindcss";
+
+/* Light theme (default) */
+:root {
+  --primary: #5AC8FA;
+  --primary-variant: #4A9FCC;
+  --primary-gradient-1: #5AC8FA;
+  --primary-gradient-2: #007AFF;
+  --secondary: #5856D6;
+  --background: #F2F2F7;
+  --surface: #FFFFFF;
+  --surface-variant: #F2F2F7;
+  --on-surface: #000000;
+  --on-surface-variant: #666666;
+  --on-primary: #FFFFFF;
+  --on-background: #1C1C1E;
+  --border: #D1D1D6;
+  --divider: #E5E5EA;
+  --error: #FF3B30;
+  --on-error: #FFFFFF;
+  --success: #34C759;
+  --on-success: #FFFFFF;
+  --warning: #FF9500;
+  --on-warning: #FFFFFF;
+  --info: #007AFF;
+  --on-info: #FFFFFF;
+  --input-background: #F2F2F7;
+  --placeholder: #8E8E93;
+  --tab-bar-background: #FFFFFF;
+  --tab-bar-active: #007AFF;
+  --tab-bar-inactive: #8E8E93;
+  --shadow: rgba(0, 0, 0, 0.1);
+  --shadow-light: rgba(0, 0, 0, 0.05);
+  --card: #FFFFFF;
+  --accent: #FF6B6B;
+  --on-accent: #FFFFFF;
+  --pressed: rgba(0, 0, 0, 0.1);
+  --focused: rgba(0, 122, 255, 0.1);
+  --selected: rgba(0, 122, 255, 0.15);
+  --disabled: #D1D1D6;
+  --on-disabled: #8E8E93;
+  --skeleton: #E0E0E0;
+  --skeleton-shimmer: #F5F5F5;
+}
+
+/* Dark theme when explicitly set */
+:root.dark {
+  --primary: #64b5f6;
+  --primary-variant: #4A8BC2;
+  --primary-gradient-1: #64b5f6;
+  --primary-gradient-2: #1976d2;
+  --secondary: #5E5CE6;
+  --background: #000000;
+  --surface: #181818;
+  --surface-variant: #121212;
+  --on-surface: #ffffff;
+  --on-surface-variant: #bdbdbd;
+  --on-primary: #000000;
+  --on-background: #ffffff;
+  --border: #333333;
+  --divider: #222222;
+  --error: #FF453A;
+  --on-error: #ffffff;
+  --success: #32D74B;
+  --on-success: #ffffff;
+  --warning: #FF9F0A;
+  --on-warning: #000000;
+  --info: #0A84FF;
+  --on-info: #ffffff;
+  --input-background: #181818;
+  --placeholder: #888888;
+  --tab-bar-background: #000000;
+  --tab-bar-active: #64b5f6;
+  --tab-bar-inactive: #888888;
+  --shadow: rgba(0, 0, 0, 0.7);
+  --shadow-light: rgba(0, 0, 0, 0.3);
+  --card: #1e1e1e;
+  --accent: #FF6B6B;
+  --on-accent: #ffffff;
+  --pressed: rgba(255, 255, 255, 0.08);
+  --focused: rgba(100, 181, 246, 0.15);
+  --selected: rgba(100, 181, 246, 0.2);
+  --disabled: #222222;
+  --on-disabled: #888888;
+  --skeleton: #222222;
+  --skeleton-shimmer: #181818;
+}
+
+/* Light theme when explicitly set */
+:root.light {
+  --primary: #5AC8FA;
+  --primary-variant: #4A9FCC;
+  --primary-gradient-1: #5AC8FA;
+  --primary-gradient-2: #007AFF;
+  --secondary: #5856D6;
+  --background: #F2F2F7;
+  --surface: #FFFFFF;
+  --surface-variant: #F2F2F7;
+  --on-surface: #000000;
+  --on-surface-variant: #666666;
+  --on-primary: #FFFFFF;
+  --on-background: #1C1C1E;
+  --border: #D1D1D6;
+  --divider: #E5E5EA;
+  --error: #FF3B30;
+  --on-error: #FFFFFF;
+  --success: #34C759;
+  --on-success: #FFFFFF;
+  --warning: #FF9500;
+  --on-warning: #FFFFFF;
+  --info: #007AFF;
+  --on-info: #FFFFFF;
+  --input-background: #F2F2F7;
+  --placeholder: #8E8E93;
+  --tab-bar-background: #FFFFFF;
+  --tab-bar-active: #007AFF;
+  --tab-bar-inactive: #8E8E93;
+  --shadow: rgba(0, 0, 0, 0.1);
+  --shadow-light: rgba(0, 0, 0, 0.05);
+  --card: #FFFFFF;
+  --accent: #FF6B6B;
+  --on-accent: #FFFFFF;
+  --pressed: rgba(0, 0, 0, 0.1);
+  --focused: rgba(0, 122, 255, 0.1);
+  --selected: rgba(0, 122, 255, 0.15);
+  --disabled: #D1D1D6;
+  --on-disabled: #8E8E93;
+  --skeleton: #E0E0E0;
+  --skeleton-shimmer: #F5F5F5;
+}
+
+/* System preference fallback for dark theme */
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    --primary: #64b5f6;
+    --primary-variant: #4A8BC2;
+    --primary-gradient-1: #64b5f6;
+    --primary-gradient-2: #1976d2;
+    --secondary: #5E5CE6;
+    --background: #000000;
+    --surface: #181818;
+    --surface-variant: #121212;
+    --on-surface: #ffffff;
+    --on-surface-variant: #bdbdbd;
+    --on-primary: #000000;
+    --on-background: #ffffff;
+    --border: #333333;
+    --divider: #222222;
+    --error: #FF453A;
+    --on-error: #ffffff;
+    --success: #32D74B;
+    --on-success: #ffffff;
+    --warning: #FF9F0A;
+    --on-warning: #000000;
+    --info: #0A84FF;
+    --on-info: #ffffff;
+    --input-background: #181818;
+    --placeholder: #888888;
+    --tab-bar-background: #000000;
+    --tab-bar-active: #64b5f6;
+    --tab-bar-inactive: #888888;
+    --shadow: rgba(0, 0, 0, 0.7);
+    --shadow-light: rgba(0, 0, 0, 0.3);
+    --card: #1e1e1e;
+    --accent: #FF6B6B;
+    --on-accent: #ffffff;
+    --pressed: rgba(255, 255, 255, 0.08);
+    --focused: rgba(100, 181, 246, 0.15);
+    --selected: rgba(100, 181, 246, 0.2);
+    --disabled: #222222;
+    --on-disabled: #888888;
+    --skeleton: #222222;
+    --skeleton-shimmer: #181818;
+  }
+}
+
+/* Base styles */
+body {
+  background-color: var(--background);
+  color: var(--on-background);
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+* {
+  transition: color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease;
+}
+
+@keyframes shake {
+  10%, 90% { transform: translateX(-2px); }
+  20%, 80% { transform: translateX(4px); }
+  30%, 50%, 70% { transform: translateX(-8px); }
+  40%, 60% { transform: translateX(8px); }
+}
+.animate-shake {
+  animation: shake 0.5s;
+}

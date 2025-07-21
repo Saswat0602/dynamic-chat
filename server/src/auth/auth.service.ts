@@ -58,6 +58,7 @@ export class AuthService {
       return {
         accessToken: newAccessToken,
         refreshToken: newRefreshToken,
+        userId: user.id,
       };
     } catch (error) {
       throw new UnauthorizedException('Invalid refresh token');

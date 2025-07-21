@@ -2,24 +2,38 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import cookieParser from 'cookie-parser';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  // main.ts
+  app.use(cookieParser());
+
+  const allowedOrigins = [
+    'http://localhost:3000',
+    'https://giggle-indol.vercel.app',
+    'https://next-web.d3g9b6nl5i2mpi.amplifyapp.com',
+  ];
+
   app.enableCors({
-    origin: '*', // or specify your frontend URL
-    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true); // Allow mobile clients, Postman, curl
+      if (allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error('Not allowed by CORS'), false);
+    },
     credentials: true,
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
+    allowedHeaders: 'Content-Type,Authorization',
   });
-  // Enable validation
+
   app.useGlobalPipes(new ValidationPipe({
-    whitelist: true, // Strip properties that don't have decorators
-    transform: true, // Transform payloads to DTO instances
-    forbidNonWhitelisted: true, // Throw errors if non-whitelisted properties are present
+    whitelist: true,
+    transform: true,
+    forbidNonWhitelisted: true,
   }));
 
-  // Swagger setup
   const config = new DocumentBuilder()
     .setTitle('Dynamic Chat API')
     .setDescription('API documentation for the Dynamic Chat backend')
