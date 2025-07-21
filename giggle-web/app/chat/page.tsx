@@ -7,7 +7,6 @@ import ChatWindow from '@/components/chat/ChatWindow';
 import { Menu, X } from 'lucide-react';
 import type { Chat, UserSummary } from '@/types/chatDashboardTypes';
 import { useDebounce } from '@/hooks/useDebounce';
-import { conversationApi } from '@/api/conversationApi';
 
 const ChatDashboardScreen = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);

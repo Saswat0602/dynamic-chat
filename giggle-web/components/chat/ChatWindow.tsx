@@ -5,6 +5,23 @@ import Image from 'next/image';
 import { conversationApi } from '@/api/conversationApi';
 import type { Chat } from '@/types/chatDashboardTypes';
 
+// Define a type for chat messages
+interface Message {
+  id: number | string;
+  content?: string;
+  text?: string;
+  sender?: {
+    id?: number | string;
+    name?: string;
+    username?: string;
+    profilePicture?: string;
+  };
+  senderId?: number | string;
+  mine?: boolean;
+  createdAt?: string;
+  time?: string;
+}
+
 interface ChatWindowProps {
   chat: Chat | null;
   isPendingChat?: boolean;
@@ -12,7 +29,7 @@ interface ChatWindowProps {
 
 const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat }) => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const [messages, setMessages] = useState<any[]>([]);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [input, setInput] = useState('');
@@ -53,7 +70,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat }) => {
   }
 
   // Helper for group chat sender name
-  const getSenderName = (msg: any) => {
+  const getSenderName = (msg: Message) => {
     if (!chat.isGroup) return null;
     return msg.sender?.name || msg.sender?.username || 'User';
   };
@@ -137,7 +154,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat }) => {
           value={input}
           onChange={e => setInput(e.target.value)}
           disabled={sending}
-          onKeyDown={e => { if (e.key === 'Enter') handleSend(); }}
+          onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleSend(); } }}
         />
         <button
           className="px-4 py-2 rounded-full bg-[var(--primary)] text-white font-semibold shadow hover:bg-[var(--primary-variant)] transition-colors"
