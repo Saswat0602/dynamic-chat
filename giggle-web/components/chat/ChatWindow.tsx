@@ -7,16 +7,19 @@ import type { Chat } from '@/types/chatDashboardTypes';
 
 interface ChatWindowProps {
   chat: Chat | null;
+  isPendingChat?: boolean;
 }
 
-const ChatWindow: React.FC<ChatWindowProps> = ({ chat }) => {
+const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat }) => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const [messages, setMessages] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [input, setInput] = useState('');
+  const [sending, setSending] = useState(false);
 
   useEffect(() => {
-    if (!chat) return;
+    if (!chat || isPendingChat) return;
     setLoading(true);
     setError(null);
     conversationApi.getMessages(chat.id)
@@ -27,7 +30,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat }) => {
         setError('Failed to load messages');
       })
       .finally(() => setLoading(false));
-  }, [chat]);
+  }, [chat, isPendingChat]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -41,11 +44,11 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat }) => {
     );
   }
 
-  if (loading) {
+  if (!isPendingChat && loading) {
     return <div className="flex flex-1 items-center justify-center text-sm">Loading messages...</div>;
   }
 
-  if (error) {
+  if (!isPendingChat && error) {
     return <div className="flex flex-1 items-center justify-center text-red-500 text-sm">{error}</div>;
   }
 
@@ -55,8 +58,30 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat }) => {
     return msg.sender?.name || msg.sender?.username || 'User';
   };
 
+  // Send message handler
+  const handleSend = async () => {
+    if (!input.trim()) return;
+    setSending(true);
+    try {
+      let conversationId = chat.id;
+      // If pending, create the conversation first
+      if (isPendingChat && chat.otherUser) {
+        const conv = await conversationApi.createOrGetPersonalConversation(chat.otherUser.id);
+        conversationId = conv.id;
+        // Optionally: update chat state in parent (not handled here)
+      }
+      await conversationApi.sendMessage(conversationId, input.trim());
+      setInput('');
+      // Optionally: refresh messages (not handled here for pending chat)
+    } catch (e) {
+      alert('Failed to send message');
+    } finally {
+      setSending(false);
+    }
+  };
+
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full min-h-0">
       {/* Chat Header */}
       <div className="flex items-center gap-3 px-6 py-4 border-b border-[var(--divider)] bg-[var(--surface)] shadow-sm">
         <Image
@@ -73,7 +98,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat }) => {
       </div>
       {/* Message List */}
       <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3 bg-[var(--surface-variant)]">
-        {messages.map((msg) => {
+        {!isPendingChat && messages.map((msg) => {
           const mine = msg.senderId === chat.otherUser?.id || msg.mine;
           return (
             <div
@@ -103,17 +128,21 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat }) => {
         })}
         <div ref={messagesEndRef} />
       </div>
-      {/* Input Box (disabled for now) */}
+      {/* Input Box */}
       <div className="p-4 border-t border-[var(--divider)] bg-[var(--surface)] flex items-center gap-2">
         <input
           type="text"
           placeholder="Type a message..."
           className="flex-1 px-4 py-2 rounded-full bg-[var(--input-background)] border border-[var(--border)] focus:outline-none text-[var(--on-surface)]"
-          disabled
+          value={input}
+          onChange={e => setInput(e.target.value)}
+          disabled={sending}
+          onKeyDown={e => { if (e.key === 'Enter') handleSend(); }}
         />
         <button
           className="px-4 py-2 rounded-full bg-[var(--primary)] text-white font-semibold shadow hover:bg-[var(--primary-variant)] transition-colors"
-          disabled
+          onClick={handleSend}
+          disabled={sending || !input.trim()}
         >
           Send
         </button>
