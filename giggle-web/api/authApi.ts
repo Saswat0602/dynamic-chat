@@ -64,6 +64,7 @@ export const authApi = {
 
   login: async (data: LoginData): Promise<AuthResponse> => {
     try {
+      console.log(api, "=========")
       store.dispatch(setLoading(true));
       store.dispatch(clearError());
       const response = await api.post<AuthResponse>('/auth/login', {
@@ -127,9 +128,9 @@ export const authApi = {
     try {
       store.dispatch(setLoading(true));
       store.dispatch(clearError());
-      
+
       const response = await api.post('/auth/forgot-password', data);
-      
+
       store.dispatch(setLoading(false));
       return response.data;
     } catch (error: any) {
@@ -144,9 +145,9 @@ export const authApi = {
     try {
       store.dispatch(setLoading(true));
       store.dispatch(clearError());
-      
+
       const response = await api.post('/auth/reset-password', data);
-      
+
       store.dispatch(setLoading(false));
       return response.data;
     } catch (error: any) {
