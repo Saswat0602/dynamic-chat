@@ -1,14 +1,13 @@
+
 import axios from 'axios';
 import { requestInterceptor, responseInterceptor } from './interceptors';
-
-// const API_URL = 'http://192.168.36.79:5050'; //!-----GT MASTER
-const API_URL = 'http://192.168.43.134:5050'; // !------SM-J6
+import { API_BASE_URL } from '../config';
 
 const api = axios.create({
-  baseURL: API_URL,
+  baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
-    'x-mobile-client': 'true', // Always identify as mobile client
+    'x-mobile-client': 'true',
   },
   timeout: 10000,
 });
