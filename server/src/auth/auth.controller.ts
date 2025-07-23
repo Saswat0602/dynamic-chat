@@ -195,12 +195,17 @@ export class AuthController {
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response, @Body() body: any) {
+    console.log('--- /auth/refresh called ---');
+    console.log('Headers:', req.headers);
+    console.log('Cookies:', (req as any).cookies);
+    console.log('Body:', body);
     let refreshToken: string | undefined;
     if (isMobileClient(req)) {
       refreshToken = body.refreshToken;
     } else {
       refreshToken = (req as any).cookies?.['refreshToken'];
     }
+    console.log('Extracted refreshToken:', refreshToken);
     if (!refreshToken) throw new UnauthorizedException('No refresh token');
     const tokens = await this.authService.refreshTokens(refreshToken);
     const user = await this.userService.findById(tokens.userId);

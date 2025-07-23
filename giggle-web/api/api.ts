@@ -15,10 +15,20 @@ const api = axios.create({
   withCredentials: true,
 });
 
-api.interceptors.request.use(requestInterceptor);
+api.interceptors.request.use((config) => {
+  console.log('[API] Request:', config.method, config.url, config.withCredentials, config.headers, config.data);
+  return requestInterceptor(config);
+});
+
 api.interceptors.response.use(
-  (response) => response,
-  responseInterceptor
+  (response) => {
+    console.log('[API] Response:', response.config.url, response.status, response.data);
+    return response;
+  },
+  (error) => {
+    console.log('[API] Error:', error.config?.url, error.response?.status, error.response?.data);
+    return responseInterceptor(error);
+  }
 );
 
 export default api;
