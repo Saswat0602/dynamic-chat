@@ -1,36 +1,136 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Giggle Web (Next.js)
 
-## Getting Started
+## Overview
+Giggle Web is the web client for the Giggle chat platform, built with Next.js and React. This README provides setup instructions, integration guides, and important commands for development, build, and deployment processes.
 
-First, run the development server:
+---
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Table of Contents
+- [Prerequisites](#prerequisites)
+- [Project Setup](#project-setup)
+- [Development](#development)
+- [Firebase Messaging / Web Push Integration](#firebase-messaging--web-push-integration)
+- [Build & Deployment](#build--deployment)
+- [Other Useful Commands](#other-useful-commands)
+- [Troubleshooting](#troubleshooting)
+- [Notes](#notes)
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Prerequisites
+- Node.js >= 16.x
+- npm >= 7.x or yarn
+- (Optional) Firebase project for web push notifications
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+---
 
-## Learn More
+## Project Setup
+1. **Clone the repository:**
+   ```sh
+   git clone <repo-url>
+   cd giggle-web
+   ```
+2. **Install dependencies:**
+   ```sh
+   npm install
+   # or
+   yarn install
+   ```
 
-To learn more about Next.js, take a look at the following resources:
+---
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Development
+1. **Start the development server:**
+   ```sh
+   npm run dev
+   # or
+   yarn dev
+   ```
+2. **Open your browser:**
+   Visit [http://localhost:3000](http://localhost:3000)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+---
 
-## Deploy on Vercel
+## Firebase Messaging / Web Push Integration
+- If you want to enable push notifications on the web, you need to set up Firebase Cloud Messaging (FCM) for web.
+- **Install Firebase:**
+  ```sh
+  npm install firebase
+  # or
+  yarn add firebase
+  ```
+- **Configure FCM:**
+  1. Create a Firebase project and register your web app.
+  2. Add your Firebase config to your project (e.g., in `utils/auth.ts` or a new `firebase.ts`).
+  3. Set up service worker for FCM (see Firebase docs for details).
+- **Example Initialization:**
+  ```js
+  // utils/firebase.ts
+  import { initializeApp } from 'firebase/app';
+  import { getMessaging } from 'firebase/messaging';
+  
+  const firebaseConfig = { /* your config */ };
+  const app = initializeApp(firebaseConfig);
+  export const messaging = getMessaging(app);
+  ```
+- **Note:** Web push requires HTTPS and a deployed service worker.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+---
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Build & Deployment
+- **Build for production:**
+  ```sh
+  npm run build
+  # or
+  yarn build
+  ```
+- **Start production server:**
+  ```sh
+  npm start
+  # or
+  yarn start
+  ```
+- **Deploy:**
+  - You can deploy to Vercel, Netlify, or any Node.js hosting provider.
+  - For static export (if supported):
+    ```sh
+    npm run export
+    # or
+    yarn export
+    ```
+
+---
+
+## Other Useful Commands
+- **Lint:**
+  ```sh
+  npm run lint
+  # or
+  yarn lint
+  ```
+- **Format:**
+  ```sh
+  npm run format
+  # or
+  yarn format
+  ```
+- **Test:**
+  ```sh
+  npm test
+  # or
+  yarn test
+  ```
+
+---
+
+## Troubleshooting
+- If you encounter issues, try deleting `node_modules` and reinstalling dependencies.
+- Ensure your environment variables (e.g., for Firebase) are set correctly.
+- For FCM, make sure your service worker is registered and your site is served over HTTPS.
+
+---
+
+## Notes
+- Keep dependencies up to date.
+- Always test production builds before deploying.
+- For push notifications, follow Firebase and browser guidelines for permissions and service worker setup.
