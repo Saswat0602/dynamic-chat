@@ -124,6 +124,7 @@ export class AuthController {
           path: '/auth/refresh',
           maxAge: 30 * 24 * 60 * 60 * 1000,
         });
+        console.log('[Set-Cookie] /verify-otp:', res.getHeader('Set-Cookie'));
         return {
           status: 'success',
           message: 'OTP verified successfully',
@@ -171,6 +172,7 @@ export class AuthController {
           path: '/auth/refresh',
           maxAge: 30 * 24 * 60 * 60 * 1000,
         });
+        console.log('[Set-Cookie] /login:', res.getHeader('Set-Cookie'));
         return {
           status: 'success',
           message: 'Login successful',
@@ -217,6 +219,7 @@ export class AuthController {
         path: '/auth/refresh',
         maxAge: 30 * 24 * 60 * 60 * 1000,
       });
+      console.log('[Set-Cookie] /refresh:', res.getHeader('Set-Cookie'));
     }
     return {
       status: 'success',
