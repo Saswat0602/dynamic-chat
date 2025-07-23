@@ -24,6 +24,7 @@ prod:
 	docker compose -p $(PROJECT) -f docker-compose.prod.yml up -d
 
 prod-build:
+	git pull origin master
 	docker compose -p $(PROJECT) -f docker-compose.prod.yml build --no-cache
 	docker compose -p $(PROJECT) -f docker-compose.prod.yml up -d
 
@@ -94,7 +95,7 @@ migrate-status: dev-status
 studio: dev-studio
 seed: dev-seed
 shell: dev-shell
- 
+
 # Utility commands
 clean:
 	docker compose -p $(PROJECT) -f docker-compose.yml down -v
