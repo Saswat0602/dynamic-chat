@@ -4,11 +4,21 @@ import axios from 'axios';
 const PERPLEXITY_API_KEY = process.env.PERPLEXITY_API_KEY || '';
 
 export async function POST(req: NextRequest) {
-  const { message } = await req.json();
+  const { message, history } = await req.json();
   if (!message) {
     return NextResponse.json({ error: 'Message is required' }, { status: 400 });
   }
   try {
+    // Build the messages array: system + history (if any) + current user message
+    const messagesArr = [
+      {
+        role: 'system',
+        content:
+          'You are a helpful, friendly, and conversational AI assistant. Answer user questions in a natural, concise, and conversational way. Only cite sources or provide references if the user specifically asks for them. Do not just list search results. If the user asks for weather, news, or facts, summarize clearly and conversationally.'
+      },
+      ...(Array.isArray(history) ? history : []),
+      { role: 'user', content: message },
+    ];
     const response = await axios.post(
       'https://api.perplexity.ai/chat/completions',
       {
@@ -26,14 +36,7 @@ export async function POST(req: NextRequest) {
           search_context_size: 'low',
         },
         model: 'sonar-pro',
-        messages: [
-          {
-            role: 'system',
-            content:
-              'You are a helpful, friendly, and conversational AI assistant. Answer user questions in a natural, concise, and conversational way. Only cite sources or provide references if the user specifically asks for them. Do not just list search results. If the user asks for weather, news, or facts, summarize clearly and conversationally.'
-          },
-          { role: 'user', content: message },
-        ],
+        messages: messagesArr,
       },
       {
         headers: {

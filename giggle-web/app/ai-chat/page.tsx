@@ -44,7 +44,13 @@ const AIChatPage: React.FC = () => {
     setInput('');
     setLoading(true);
     try {
-      const aiRes = await sendMessageToAI(trimmed);
+      // Prepare last 3-4 messages as context
+      const history = messages.slice(-4).map(msg => ({
+        role: msg.mine ? 'user' : 'assistant',
+        content: msg.text,
+      }));
+      // Add the current message as the latest user message
+      const aiRes = await sendMessageToAI(trimmed, history);
       const aiMsg = {
         id: userMsg.id + 1,
         sender: 'AI',
