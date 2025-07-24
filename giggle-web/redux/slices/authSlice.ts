@@ -35,6 +35,10 @@ const authSlice = createSlice({
       state.refreshToken = action.payload.refreshToken || '';
       state.isAuthenticated = !!action.payload.accessToken;
       state.error = null;
+      // Sync refreshToken to localStorage
+      if (action.payload.refreshToken) {
+        localStorage.setItem('refreshToken', action.payload.refreshToken);
+      }
     },
     clearAuthData: (state) => {
       state.user = null;
@@ -42,6 +46,8 @@ const authSlice = createSlice({
       state.refreshToken = '';
       state.isAuthenticated = false;
       state.error = null;
+      // Remove refreshToken from localStorage
+      localStorage.removeItem('refreshToken');
     },
     updateUserData: (state, action: PayloadAction<any>) => {
       state.user = action.payload;

@@ -18,6 +18,13 @@ export const requestInterceptor = (config: InternalAxiosRequestConfig) => {
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+    // For refresh endpoint, attach refreshToken from localStorage if not present
+    if (config.url?.includes('/auth/refresh') && (!config.data || !config.data.refreshToken)) {
+      const refreshToken = localStorage.getItem('refreshToken');
+      if (refreshToken) {
+        config.data = { ...(typeof config.data === 'object' ? config.data : {}), refreshToken };
+      }
+    }
     return config;
   } catch (error) {
     return Promise.reject(error);
@@ -25,13 +32,9 @@ export const requestInterceptor = (config: InternalAxiosRequestConfig) => {
 };
 
 export const responseInterceptor = async (error: AxiosError): Promise<never> => {
-  console.log('Response interceptor - Error:', error);
-  console.log('Response interceptor - Error response:', error.response);
-
   const originalRequest = error.config as CustomAxiosRequestConfig;
 
   if (!error.response) {
-    console.log('Response interceptor - No response, network error');
     return Promise.reject({
       message: 'Network error. Please check your internet connection.',
     } as ErrorResponse);
@@ -61,7 +64,7 @@ export const responseInterceptor = async (error: AxiosError): Promise<never> => 
     }
   }
 
-  // If access token expired (401), try to refresh ONCE
+  // If access token expired (401), clear auth data
   if (error.response.status === 401 && !originalRequest._retry) {
     originalRequest._retry = true;
     getStore()?.dispatch(clearAuthData());

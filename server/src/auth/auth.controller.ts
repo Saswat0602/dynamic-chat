@@ -96,44 +96,24 @@ export class AuthController {
 
   @Post('verify-otp')
   @HttpCode(HttpStatus.OK)
-  async verifyOtp(@Body(new ValidationPipe({ transform: true })) verifyOtpDto: VerifyOtpDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+  async verifyOtp(@Body(new ValidationPipe({ transform: true })) verifyOtpDto: VerifyOtpDto) {
     try {
       const user = await this.userService.verifyOTP(verifyOtpDto.email, verifyOtpDto.otp);
 
-      // Update FCM token if provided
       if (verifyOtpDto.fcmToken) {
         await this.userService.updateFcmToken(user.id, verifyOtpDto.fcmToken);
       }
 
       const tokens = await this.authService.login(user);
-      if (isMobileClient(req)) {
-        return {
-          status: 'success',
-          message: 'OTP verified successfully',
-          data: {
-            user,
-            accessToken: tokens.accessToken,
-            refreshToken: tokens.refreshToken,
-          }
-        };
-      } else {
-        res.cookie('refreshToken', tokens.refreshToken, {
-          httpOnly: true,
-          secure: process.env.NODE_ENV === 'production',
-          sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-          path: '/auth/refresh',
-          maxAge: 30 * 24 * 60 * 60 * 1000,
-        });
-        console.log('[Set-Cookie] /verify-otp:', res.getHeader('Set-Cookie'));
-        return {
-          status: 'success',
-          message: 'OTP verified successfully',
-          data: {
-            user,
-            accessToken: tokens.accessToken,
-          }
-        };
-      }
+      return {
+        status: 'success',
+        message: 'OTP verified successfully',
+        data: {
+          user,
+          accessToken: tokens.accessToken,
+          refreshToken: tokens.refreshToken,
+        }
+      };
     } catch (err) {
       throw new BadRequestException({
         status: 'error',
@@ -145,7 +125,7 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  async login(@Body(new ValidationPipe({ transform: true })) loginDto: LoginDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+  async login(@Body(new ValidationPipe({ transform: true })) loginDto: LoginDto, @Req() req: Request) {
     try {
       const user = await this.userService.validateUser(loginDto);
 
@@ -154,34 +134,16 @@ export class AuthController {
       }
 
       const tokens = await this.authService.login(user);
-      if (isMobileClient(req)) {
-        return {
-          status: 'success',
-          message: 'Login successful',
-          data: {
-            user,
-            accessToken: tokens.accessToken,
-            refreshToken: tokens.refreshToken,
-          }
-        };
-      } else {
-        res.cookie('refreshToken', tokens.refreshToken, {
-          httpOnly: true,
-          secure: process.env.NODE_ENV === 'production',
-          sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-          path: '/auth/refresh',
-          maxAge: 30 * 24 * 60 * 60 * 1000,
-        });
-        console.log('[Set-Cookie] /login:', res.getHeader('Set-Cookie'));
-        return {
-          status: 'success',
-          message: 'Login successful',
-          data: {
-            user,
-            accessToken: tokens.accessToken,
-          }
-        };
-      }
+
+      return {
+        status: 'success',
+        message: 'Login successful',
+        data: {
+          user,
+          accessToken: tokens.accessToken,
+          refreshToken: tokens.refreshToken, // <-- Return refreshToken in response
+        }
+      };
     } catch (err) {
       console.error('Login Error:', err);
       if (err instanceof UnauthorizedException) throw err;
@@ -193,34 +155,20 @@ export class AuthController {
     }
   }
 
-
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
-  async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response, @Body() body: any) {
-    console.log('--- /auth/refresh called ---');
-    console.log('Headers:', req.headers);
-    console.log('Cookies:', (req as any).cookies);
-    console.log('Body:', body);
+  async refresh(@Req() req: Request, @Body() body: any) {
     let refreshToken: string | undefined;
-    if (isMobileClient(req)) {
+    // Try to get refresh token from Authorization header
+    const authHeader = req.headers['authorization'];
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      refreshToken = authHeader.slice(7);
+    } else if (body.refreshToken) {
       refreshToken = body.refreshToken;
-    } else {
-      refreshToken = (req as any).cookies?.['refreshToken'];
     }
-    console.log('Extracted refreshToken:', refreshToken);
     if (!refreshToken) throw new UnauthorizedException('No refresh token');
     const tokens = await this.authService.refreshTokens(refreshToken);
     const user = await this.userService.findById(tokens.userId);
-    if (!isMobileClient(req)) {
-      res.cookie('refreshToken', tokens.refreshToken, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-        path: '/auth/refresh',
-        maxAge: 30 * 24 * 60 * 60 * 1000,
-      });
-      console.log('[Set-Cookie] /refresh:', res.getHeader('Set-Cookie'));
-    }
     return {
       status: 'success',
       message: 'Token refreshed successfully',
@@ -234,8 +182,7 @@ export class AuthController {
 
   @Post('logout')
   @HttpCode(HttpStatus.OK)
-  async logout(@Res({ passthrough: true }) res: Response) {
-    res.clearCookie('refreshToken', { path: '/auth/refresh' });
+  async logout() {
     return { status: 'success', message: 'Logged out' };
   }
 

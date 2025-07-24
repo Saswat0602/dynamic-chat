@@ -35,7 +35,12 @@ export const authApi = {
         store.dispatch(setAuthData({
           user: responseData.user,
           accessToken: responseData.accessToken,
+          refreshToken: responseData.refreshToken,
         }));
+        // Always store refreshToken in localStorage
+        if (responseData.refreshToken) {
+          localStorage.setItem('refreshToken', responseData.refreshToken);
+        }
       }
       store.dispatch(setLoading(false));
       return response.data;
@@ -64,7 +69,6 @@ export const authApi = {
 
   login: async (data: LoginData): Promise<AuthResponse> => {
     try {
-      console.log(api, "=========")
       store.dispatch(setLoading(true));
       store.dispatch(clearError());
       const response = await api.post<AuthResponse>('/auth/login', {
@@ -77,8 +81,12 @@ export const authApi = {
         store.dispatch(setAuthData({
           user: responseData.user,
           accessToken: responseData.accessToken,
-          refreshToken: responseData.refreshToken, // for completeness
+          refreshToken: responseData.refreshToken,
         }));
+        // Always store refreshToken in localStorage
+        if (responseData.refreshToken) {
+          localStorage.setItem('refreshToken', responseData.refreshToken);
+        }
       }
       store.dispatch(setLoading(false));
       return response.data;
@@ -91,8 +99,22 @@ export const authApi = {
   },
 
   refresh: async () => {
-    // No need to send refreshToken, backend reads from cookie
-    const response = await api.post('/auth/refresh', {}, { withCredentials: true });
+    const refreshToken = localStorage.getItem('refreshToken');
+    if (!refreshToken) throw new Error('No refresh token');
+    const response = await api.post('/auth/refresh', {}, {
+      headers: {
+        Authorization: `Bearer ${refreshToken}`,
+      },
+    });
+    const { accessToken, refreshToken: newRefreshToken, user } = response.data.data;
+    store.dispatch(setAuthData({
+      user,
+      accessToken,
+      refreshToken: newRefreshToken,
+    }));
+    if (newRefreshToken) {
+      localStorage.setItem('refreshToken', newRefreshToken);
+    }
     return response.data;
   },
 
@@ -122,6 +144,7 @@ export const authApi = {
   logout: async () => {
     await api.post('/auth/logout', {});
     store.dispatch(clearAuthData());
+    localStorage.removeItem('refreshToken');
   },
 
   requestPasswordReset: async (data: ForgotPasswordData) => {
@@ -161,12 +184,14 @@ export const authApi = {
   // On app start, always try to refresh
   tryRefreshOnInit: async () => {
     try {
-      const response = await api.post('/auth/refresh', {}, { withCredentials: true });
-      const { accessToken, refreshToken, user } = response.data.data;
+      const refreshToken = localStorage.getItem('refreshToken');
+      if (!refreshToken) throw new Error('No refresh token');
+      const response = await api.post('/auth/refresh', { refreshToken });
+      const { accessToken, refreshToken: newRefreshToken, user } = response.data.data;
       store.dispatch(setAuthData({
         user,
         accessToken,
-        refreshToken,
+        refreshToken: newRefreshToken,
       }));
       return true;
     } catch (error) {
