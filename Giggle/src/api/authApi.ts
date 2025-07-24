@@ -39,7 +39,7 @@ export const authApi = {
           refreshToken: responseData.refreshToken
         }));
       }
-      
+
       return response.data;
     } catch (error) {
       console.error('OTP verification error:', error);
@@ -60,15 +60,13 @@ export const authApi = {
   login: async (data: LoginData): Promise<AuthResponse> => {
     try {
       const fcmToken = await getFCMToken();
-      console.log(fcmToken,"fcmToken=========")
       const response = await api.post<AuthResponse>('/auth/login', {
         identifier: data.identifier,
         password: data.password,
         fcmToken
       });
-      console.log(response,"response========")
       const { data: responseData } = response.data;
-      
+
       if (responseData?.accessToken && responseData?.refreshToken && responseData?.user) {
         // Store in Redux
         store.dispatch(setAuthData({
@@ -77,7 +75,6 @@ export const authApi = {
           refreshToken: responseData.refreshToken
         }));
       }
-      console.log(response.data,"response.data====")
 
       return response.data;
     } catch (error) {
@@ -90,7 +87,7 @@ export const authApi = {
     try {
       const response = await api.get('/auth/me');
       const userData = response.data.data;
-      
+
       if (userData) {
         // Update user data in Redux
         store.dispatch(setAuthData({
@@ -99,7 +96,7 @@ export const authApi = {
           refreshToken: store.getState().auth.refreshToken
         }));
       }
-      
+
       return userData;
     } catch (error) {
       console.error('Get current user error:', error);
@@ -111,7 +108,7 @@ export const authApi = {
     try {
       // Clear AsyncStorage
       await AsyncStorage.multiRemove([TOKEN_KEY, REFRESH_TOKEN_KEY, USER_KEY]);
-      
+
       // Clear from Redux
       store.dispatch(clearAuthData());
     } catch (error) {

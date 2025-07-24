@@ -47,7 +47,6 @@ export function ThemeProvider({
 
     setTheme(resolvedTheme);
     applyTheme(resolvedTheme);
-    console.log('ThemeProvider useEffect: resolvedTheme =', resolvedTheme);
   }, [storageKey]);
 
   const applyTheme = (newTheme: Theme) => {

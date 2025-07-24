@@ -45,7 +45,6 @@ const AIChatPage: React.FC = () => {
     setLoading(true);
     try {
       const aiRes = await sendMessageToAI(trimmed);
-      console.log('AI response:', aiRes.reply);
       const aiMsg = {
         id: userMsg.id + 1,
         sender: 'AI',
@@ -88,7 +87,7 @@ const AIChatPage: React.FC = () => {
           <ArrowLeft className="w-6 h-6 text-[var(--primary)]" />
         </button>
       )}
-      {isDesktop && <Sidebar mobileOpen={false} setMobileOpen={() => {}} />}
+      {isDesktop && <Sidebar mobileOpen={false} setMobileOpen={() => { }} />}
       <main className="flex flex-1 w-full md:ml-0">
         <section className="flex-1 bg-[var(--surface-variant)] flex flex-col h-screen">
           {/* Header */}
@@ -119,11 +118,10 @@ const AIChatPage: React.FC = () => {
                 className={`flex ${msg.mine ? 'justify-end' : 'justify-start'}`}
               >
                 <div
-                  className={`max-w-xs px-4 py-2 rounded-2xl shadow text-sm ${
-                    msg.mine
+                  className={`max-w-xs px-4 py-2 rounded-2xl shadow text-sm ${msg.mine
                       ? 'bg-[var(--primary)] text-white rounded-br-none'
                       : 'bg-green-50 dark:bg-green-900 text-green-900 dark:text-green-100 border border-green-200 dark:border-green-800 rounded-bl-none'
-                  }`}
+                    }`}
                 >
                   {msg.mine ? (
                     <div>{msg.text}</div>
@@ -195,4 +193,4 @@ const AIChatPage: React.FC = () => {
   );
 };
 
-export default AIChatPage; 
+export default AIChatPage;

@@ -23,6 +23,7 @@ import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
 import { Response, Request } from 'express';
+import { handleAuthError } from './authErrorHandler';
 
 function isMobileClient(req: Request) {
   return req.headers['x-mobile-client'] === 'true';
@@ -46,51 +47,13 @@ export class AuthController {
         name: registerDto.name,
         phoneNumber: registerDto.phoneNumber,
       });
-
       return {
         status: 'success',
         message: 'OTP sent to your email',
         data: { userId: user.id }
       };
     } catch (err) {
-      // Handle Prisma unique constraint violation
-      if (err instanceof PrismaClientKnownRequestError && err.code === 'P2002') {
-        throw new BadRequestException({
-          status: 'error',
-          message: 'Email already exists',
-          code: 'EMAIL_EXISTS',
-          statusCode: HttpStatus.BAD_REQUEST
-        });
-      }
-
-      // Handle BadRequestException from UserService
-      if (err instanceof BadRequestException) {
-        throw new BadRequestException({
-          status: 'error',
-          message: err.message,
-          code: 'EMAIL_EXISTS',
-          statusCode: HttpStatus.BAD_REQUEST
-        });
-      }
-
-      // Handle email sending errors
-      if (err.message?.includes('Failed to send verification email')) {
-        throw new InternalServerErrorException({
-          status: 'error',
-          message: 'Failed to send verification email. Please try again later.',
-          code: 'EMAIL_SEND_FAILED',
-          statusCode: HttpStatus.INTERNAL_SERVER_ERROR
-        });
-      }
-
-      // Handle other errors
-      console.error('Register Error:', err);
-      throw new InternalServerErrorException({
-        status: 'error',
-        message: 'Registration failed. Please try again later.',
-        code: 'REGISTRATION_FAILED',
-        statusCode: HttpStatus.INTERNAL_SERVER_ERROR
-      });
+      handleAuthError(err, 'register');
     }
   }
 
@@ -99,13 +62,11 @@ export class AuthController {
   async verifyOtp(@Body(new ValidationPipe({ transform: true })) verifyOtpDto: VerifyOtpDto) {
     try {
       const user = await this.userService.verifyOTP(verifyOtpDto.email, verifyOtpDto.otp);
-
       if (verifyOtpDto.fcmToken) {
         await this.userService.updateFcmToken(user.id, verifyOtpDto.fcmToken);
       }
-
       const tokens = await this.authService.login(user);
-      return {
+      const response = {
         status: 'success',
         message: 'OTP verified successfully',
         data: {
@@ -114,12 +75,9 @@ export class AuthController {
           refreshToken: tokens.refreshToken,
         }
       };
+      return response;
     } catch (err) {
-      throw new BadRequestException({
-        status: 'error',
-        message: err.message || 'OTP verification failed',
-        code: 'OTP_VERIFICATION_FAILED'
-      });
+      handleAuthError(err, 'verify-otp');
     }
   }
 
@@ -128,62 +86,61 @@ export class AuthController {
   async login(@Body(new ValidationPipe({ transform: true })) loginDto: LoginDto, @Req() req: Request) {
     try {
       const user = await this.userService.validateUser(loginDto);
-
       if (loginDto.fcmToken) {
         await this.userService.updateFcmToken(user.id, loginDto.fcmToken);
       }
-
       const tokens = await this.authService.login(user);
-
-      return {
+      const response = {
         status: 'success',
         message: 'Login successful',
         data: {
           user,
           accessToken: tokens.accessToken,
-          refreshToken: tokens.refreshToken, // <-- Return refreshToken in response
+          refreshToken: tokens.refreshToken,
         }
       };
+      return response;
     } catch (err) {
-      console.error('Login Error:', err);
-      if (err instanceof UnauthorizedException) throw err;
-      throw new InternalServerErrorException({
-        status: 'error',
-        message: 'Login failed',
-        code: 'LOGIN_FAILED'
-      });
+      handleAuthError(err, 'login');
     }
   }
 
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   async refresh(@Req() req: Request, @Body() body: any) {
-    let refreshToken: string | undefined;
-    // Try to get refresh token from Authorization header
-    const authHeader = req.headers['authorization'];
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      refreshToken = authHeader.slice(7);
-    } else if (body.refreshToken) {
-      refreshToken = body.refreshToken;
-    }
-    if (!refreshToken) throw new UnauthorizedException('No refresh token');
-    const tokens = await this.authService.refreshTokens(refreshToken);
-    const user = await this.userService.findById(tokens.userId);
-    return {
-      status: 'success',
-      message: 'Token refreshed successfully',
-      data: {
-        user,
-        accessToken: tokens.accessToken,
-        refreshToken: tokens.refreshToken,
+    try {
+      let refreshToken: string | undefined;
+      const authHeader = req.headers['authorization'];
+      if (authHeader && authHeader.startsWith('Bearer ')) {
+        refreshToken = authHeader.slice(7);
+      } else if (body.refreshToken) {
+        refreshToken = body.refreshToken;
       }
-    };
+      if (!refreshToken) throw new UnauthorizedException('No refresh token');
+      const tokens = await this.authService.refreshTokens(refreshToken);
+      const user = await this.userService.findById(tokens.userId);
+      return {
+        status: 'success',
+        message: 'Token refreshed successfully',
+        data: {
+          user,
+          accessToken: tokens.accessToken,
+          refreshToken: tokens.refreshToken,
+        }
+      };
+    } catch (err) {
+      handleAuthError(err, 'refresh');
+    }
   }
 
   @Post('logout')
   @HttpCode(HttpStatus.OK)
   async logout() {
-    return { status: 'success', message: 'Logged out' };
+    try {
+      return { status: 'success', message: 'Logged out' };
+    } catch (err) {
+      handleAuthError(err, 'logout');
+    }
   }
 
   @UseGuards(JwtAuthGuard)
@@ -205,11 +162,7 @@ export class AuthController {
         data: user
       };
     } catch (err) {
-      throw new InternalServerErrorException({
-        status: 'error',
-        message: 'Failed to fetch user data',
-        code: 'FETCH_USER_FAILED'
-      });
+      handleAuthError(err, 'getMe');
     }
   }
 
@@ -223,18 +176,7 @@ export class AuthController {
         message: 'New OTP sent to your email',
       };
     } catch (err) {
-      if (err instanceof NotFoundException) {
-        throw new NotFoundException({
-          status: 'error',
-          message: 'User not found',
-          code: 'USER_NOT_FOUND'
-        });
-      }
-      throw new InternalServerErrorException({
-        status: 'error',
-        message: 'Failed to resend OTP',
-        code: 'RESEND_OTP_FAILED'
-      });
+      handleAuthError(err, 'resend-otp');
     }
   }
 }

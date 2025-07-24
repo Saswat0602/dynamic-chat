@@ -181,7 +181,6 @@ export const authApi = {
     }
   },
 
-  // On app start, always try to refresh
   tryRefreshOnInit: async () => {
     try {
       const refreshToken = localStorage.getItem('refreshToken');

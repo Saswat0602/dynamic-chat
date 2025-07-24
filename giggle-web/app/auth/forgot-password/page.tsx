@@ -25,7 +25,6 @@ export default function ForgotPasswordPage() {
       return;
     }
     setIsSubmitting(true);
-    console.log("[ForgotPasswordPage] Form submitted with email:", email);
     setTimeout(() => {
       setIsSubmitting(false);
       setSubmitted(true);

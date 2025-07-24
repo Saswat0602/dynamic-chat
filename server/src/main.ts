@@ -9,34 +9,26 @@ async function bootstrap() {
   const allowedOrigins = [
     'http://localhost:3000',
     'https://giggle-indol.vercel.app',
-    'https://next-web.d3g9b6nl5i2mpi.amplifyapp.com', // Removed trailing slash
+    'https://next-web.d3g9b6nl5i2mpi.amplifyapp.com',
   ];
 
   app.enableCors({
     origin: (origin, callback) => {
-      console.log('🔍 CORS Debug - Origin received:', origin);
-      console.log('🔍 CORS Debug - Allowed origins:', allowedOrigins);
 
-      // Allow requests with no origin (mobile apps, Postman, curl, etc.)
       if (!origin) {
-        console.log('✅ CORS - No origin, allowing request');
         return callback(null, true);
       }
 
-      // Check if origin is in allowed list
       if (allowedOrigins.includes(origin)) {
-        console.log('✅ CORS - Origin allowed:', origin);
         return callback(null, true);
       }
 
       // Also check without trailing slash
       const originWithoutSlash = origin.endsWith('/') ? origin.slice(0, -1) : origin;
       if (allowedOrigins.includes(originWithoutSlash)) {
-        console.log('✅ CORS - Origin allowed (without slash):', originWithoutSlash);
         return callback(null, true);
       }
 
-      console.log('❌ CORS - Origin not allowed:', origin);
       return callback(new Error(`CORS: Origin ${origin} not allowed`), false);
     },
     credentials: true,
@@ -63,7 +55,6 @@ async function bootstrap() {
 
   const port = process.env.PORT ?? 3000;
   console.log(`🚀 Server starting on port ${port}`);
-  console.log('🔒 CORS enabled for origins:', allowedOrigins);
 
   await app.listen(port);
 }

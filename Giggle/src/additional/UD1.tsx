@@ -324,7 +324,6 @@
 //             style={styles.downloadButton}
 //             onPress={() => {
 //               // Download logic will be added later
-//               console.log('Download pressed');
 //             }}
 //           >
 //             <Icon name="download" size={24} color="white" />
@@ -336,4 +335,4 @@
 //   );
 // };
 
-// export default UserDetailsModal; 
+// export default UserDetailsModal;

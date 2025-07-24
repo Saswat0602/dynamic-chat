@@ -78,7 +78,11 @@ export class UserService {
       },
     });
 
-    await this.mailService.sendOTPEmail(email, otpCode);
+    // Fire-and-forget email sending
+    this.mailService.sendOTPEmail(email, otpCode)
+      .catch((err) => {
+        console.error('[DEBUG] Failed to send OTP email:', err);
+      });
 
     return user;
   }

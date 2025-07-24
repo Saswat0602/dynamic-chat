@@ -1,63 +1,68 @@
-# Stage 1: Build the app
-FROM node:22-alpine as builder
+# ! Dockerfile for NestJS app with Prisma and PM2 for production
 
-# Install dependencies
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci --only=production
+# # Stage 1: Build the app
+# FROM node:22-alpine as builder
 
-# Install NestJS CLI and Prisma as dev dependencies for build
-RUN npm install @nestjs/cli prisma --no-save
+# # Install dependencies
+# WORKDIR /app
+# COPY package*.json ./
+# RUN npm ci --only=production
 
-# Copy app source code
-COPY . .
+# # Install NestJS CLI and Prisma as dev dependencies for build
+# RUN npm install @nestjs/cli prisma --no-save
 
-# Generate Prisma client
-RUN npx prisma generate
+# # Copy app source code
+# COPY . .
 
-# Build the NestJS app
-RUN npx nest build
+# # Generate Prisma client
+# RUN npx prisma generate
 
-# Stage 2: Lightweight runtime with PM2
-FROM node:22-alpine
+# # Build the NestJS app
+# RUN npx nest build
 
-# Install PM2
-RUN npm install -g pm2
-
-WORKDIR /app
-
-# Copy built app and production dependencies only
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/package*.json ./
-
-# Copy Prisma client
-COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
-COPY --from=builder /app/prisma ./prisma
-
-# Expose port
-EXPOSE 3000
-
-# Start the app with PM2
-CMD ["pm2-runtime", "dist/main.js"]
-
-
+# # Stage 2: Lightweight runtime with PM2
 # FROM node:22-alpine
 
-# # Install bash + ts-node-dev globally
-# RUN apk add --no-cache bash && npm install -g ts-node-dev
+# # Install PM2
+# RUN npm install -g pm2
 
 # WORKDIR /app
 
-# # Copy dependencies and install
-# COPY package*.json ./
-# RUN npm install
+# # Copy built app and production dependencies only
+# COPY --from=builder /app/dist ./dist
+# COPY --from=builder /app/node_modules ./node_modules
+# COPY --from=builder /app/package*.json ./
 
-# # Copy source
-# COPY . .
+# # Copy Prisma client
+# COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
+# COPY --from=builder /app/prisma ./prisma
 
-# # Add wait-for.sh and make it executable
-# COPY scripts/wait-for.sh ./scripts/wait-for.sh
-# RUN chmod +x ./scripts/wait-for.sh
+# # Expose port
+# EXPOSE 3000
 
-# CMD ["./scripts/wait-for.sh", "db", "npm", "run", "start:dev"]
+# # Start the app with PM2
+# CMD ["pm2-runtime", "dist/main.js"]
+
+
+# !# Alternative Dockerfile for development with ts-node-dev
+
+
+FROM node:22-alpine
+
+# Install bash + ts-node-dev globally
+RUN apk add --no-cache bash && npm install -g ts-node-dev
+
+WORKDIR /app
+
+# Copy dependencies and install
+COPY package*.json ./
+RUN npm install
+
+# Copy source
+COPY . .
+
+# Add wait-for.sh and make it executable
+COPY scripts/wait-for.sh ./scripts/wait-for.sh
+RUN chmod +x ./scripts/wait-for.sh
+
+CMD ["./scripts/wait-for.sh", "db", "npm", "run", "start:dev"]
