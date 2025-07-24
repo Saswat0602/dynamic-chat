@@ -14,8 +14,8 @@ export default function GiigleLandingPage() {
   const isAuthenticated = useSelector((state: RootState) => state.auth.isAuthenticated);
 
   const hasRefreshToken = () => {
-    if (typeof document === 'undefined') return false;
-    return document.cookie.split(';').some((c) => c.trim().startsWith('refreshToken='));
+    if (typeof window === 'undefined') return false;
+    return !!localStorage.getItem('refreshToken');
   };
 
   const features = [
