@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 import type { RootState } from '@/redux/store';
 import type { UserSummary, DeliveryStatus } from '@/types/chatDashboardTypes';
 import { formatTime } from '@/utils/chatHelper';
+import useMediaQuery from '@/hooks/useMediaQuery';
 
 interface MessageItemProps {
   message: {
@@ -23,6 +24,7 @@ interface MessageItemProps {
 const MessageItem: React.FC<MessageItemProps> = ({ message, isGroup, chat }) => {
   const currentUser = useSelector((state: RootState) => state.auth.user);
   const isSent = message.senderId === currentUser?.id || message.mine;
+  const isMobile = useMediaQuery('(max-width: 768px)');
 
   // Get message content properly
   const getMessageContent = () => {
@@ -62,20 +64,25 @@ const MessageItem: React.FC<MessageItemProps> = ({ message, isGroup, chat }) => 
   const getTickIcon = () => {
     if (!isSent) return null;
 
+    const tickSize = isMobile ? 'text-[10px]' : 'text-xs';
+
     if (message.deliveryStatus?.isRead && message.deliveryStatus.readBy && message.deliveryStatus.readBy.length > 0) {
-      return <span className="ml-1 text-xs font-bold text-blue-600 opacity-90">✓✓</span>;
+      // Read - Bright blue for both themes
+      return <span className={`ml-1 ${tickSize} font-bold text-blue-400 opacity-100`}>✓✓</span>;
     } else if (message.deliveryStatus?.isDelivered && message.deliveryStatus.deliveredTo && message.deliveryStatus.deliveredTo.length > 0) {
-      return <span className="ml-1 text-xs font-bold text-gray-400 opacity-80">✓✓</span>;
+      // Delivered - Light gray/white for visibility
+      return <span className={`ml-1 ${tickSize} font-bold text-gray-300 opacity-90`}>✓✓</span>;
     } else {
-      return <span className="ml-1 text-xs font-bold text-gray-400 opacity-80">✓</span>;
+      // Sent - Light gray/white for visibility
+      return <span className={`ml-1 ${tickSize} font-bold text-gray-300 opacity-90`}>✓</span>;
     }
   };
 
   return (
-    <div className={`flex mb-2 ${isSent ? 'justify-end' : 'justify-start'}`}>
+    <div className={`flex ${isMobile ? 'mb-1' : 'mb-2'} ${isSent ? 'justify-end' : 'justify-start'}`}>
       <div className={`relative ${isSent ? 'ml-4 sm:ml-8 md:ml-12' : 'mr-4 sm:mr-8 md:mr-12'}`}>
         <div
-          className={`px-3 py-2 shadow-sm relative rounded-2xl max-w-[85%] min-w-[80px] ${
+          className={`${isMobile ? 'px-2 py-1.5' : 'px-3 py-2'} shadow-sm relative rounded-2xl max-w-[85%] min-w-[80px] ${
             isSent 
               ? 'bg-[var(--primary)] text-white rounded-br-md' 
               : 'bg-[var(--surface)] text-[var(--on-surface)] border border-[var(--border)] rounded-bl-md'
@@ -89,12 +96,12 @@ const MessageItem: React.FC<MessageItemProps> = ({ message, isGroup, chat }) => 
           )}
           
           {/* Message content with proper spacing */}
-          <div className={`pr-16 pb-4 text-base leading-5 ${hasLineBreaks() ? 'whitespace-pre-wrap' : 'whitespace-nowrap'}`}>
+          <div className={`${isMobile ? 'pr-12 pb-2' : 'pr-16 pb-4'} ${isMobile ? 'text-sm' : 'text-base'} leading-5 ${hasLineBreaks() ? 'whitespace-pre-wrap' : 'whitespace-nowrap'}`}>
             {getMessageContent()}
           </div>
           
           {/* Time and tick icon positioned at bottom */}
-          <div className="absolute bottom-2 right-2 flex items-center text-xs opacity-80">
+          <div className={`absolute ${isMobile ? 'bottom-1 right-1.5' : 'bottom-2 right-2'} flex items-center ${isMobile ? 'text-[10px]' : 'text-xs'} opacity-80`}>
             <span className={`mr-1 ${isSent ? 'text-white' : 'text-gray-500'}`}>
               {getFormattedTime()}
             </span>
