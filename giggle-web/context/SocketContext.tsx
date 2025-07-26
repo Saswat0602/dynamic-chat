@@ -27,7 +27,7 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
   const [socket, setSocket] = useState<Socket | null>(null);
   const { chatStatuses, setChatStatuses } = useGlobalContext();
   const [typingUsers, setTypingUsers] = useState<Record<number, number[]>>({});
-  
+
   // Store handler references to ensure proper cleanup
   const handlersRef = useRef<{
     handleOnlineUsers?: (data: any) => void;
@@ -64,7 +64,7 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
       console.log('Socket connected');
       setIsConnected(true);
     });
-    
+
     newSocket.on('disconnect', () => {
       console.log('Socket disconnected');
       setIsConnected(false);
@@ -118,12 +118,12 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
         unread: typeof data.unread === 'number' ? data.unread : 0,
         deliveryStatus: data.deliveryStatus || {},
       }));
-      
+
       // Emit messageDelivered if not from current user
       if (auth?.user?.id && data.senderId !== auth.user.id) {
-        newSocket.emit('messageDelivered', { 
-          clientMessageId: data.clientMessageId, 
-          conversationId: data.conversationId 
+        newSocket.emit('messageDelivered', {
+          clientMessageId: data.clientMessageId,
+          conversationId: data.conversationId
         });
       }
     };
@@ -195,7 +195,7 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
     // Clean up on unmount
     return () => {
       const handlers = handlersRef.current;
-      
+
       // Remove specific handler references
       if (handlers.handleOnlineUsers) {
         newSocket.off('onlineUsers', handlers.handleOnlineUsers);
@@ -214,7 +214,7 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
       }
       newSocket.off('userStartTyping', handleUserStartTyping);
       newSocket.off('userStopTyping', handleUserStopTyping);
-      
+
       setIsConnected(false);
     };
   }, [accessToken, setChatStatuses, auth?.user?.id]);

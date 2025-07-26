@@ -59,12 +59,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
     setError(null);
     conversationApi.getMessages(chat.id)
       .then((data) => {
-        console.log('🔥 RAW MESSAGES FROM API:', data.messages);
-
-        // Process messages with dates like React Native
         const processedMessages = processMessagesWithDates(data.messages || []);
-        console.log('✅ PROCESSED MESSAGES WITH DATES:', processedMessages);
-
         setMessages(processedMessages);
       })
       .catch(() => {
@@ -107,13 +102,13 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
   const handleSend = async () => {
     if (!input.trim()) return;
     setSending(true);
-    
+
     // Stop typing when sending message
     if (socket && chat && !isPendingChat) {
       setIsTyping(false);
       socket.emit('stopTyping', { conversationId: chat.id });
     }
-    
+
     try {
       let conversationId = chat.id;
       if (isPendingChat && chat.otherUser) {
@@ -216,7 +211,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
             <div className="text-xs capitalize pointer-events-none" style={{ color: 'var(--on-surface-variant)' }}>
               {!chat.isGroup && chat.otherUser ? (
                 chatStatuses?.[String(chat.otherUser.id)]?.isOnline ? 'online' :
-                (chatStatuses?.[String(chat.otherUser.id)]?.lastSeen ? formatLastSeen(chatStatuses[String(chat.otherUser.id)].lastSeen!) : 'offline')
+                  (chatStatuses?.[String(chat.otherUser.id)]?.lastSeen ? formatLastSeen(chatStatuses[String(chat.otherUser.id)].lastSeen!) : 'offline')
               ) : (
                 chat.status || 'offline'
               )}
@@ -240,7 +235,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
         {/* Messages List - Chronological order (oldest to newest) */}
         <div className="space-y-1">
           {!isPendingChat && messages.map((msg, index) => renderMessage(msg, index))}
-          
+
           {/* Typing indicator */}
           {!isPendingChat && chat && typingUsers[chat.id] && typingUsers[chat.id].length > 0 && (
             <div className="flex items-center gap-2 px-4 py-2">
@@ -252,7 +247,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
               <span className="text-sm text-gray-500">typing...</span>
             </div>
           )}
-          
+
           {/* Scroll anchor */}
           <div ref={messagesEndRef} />
         </div>
@@ -281,12 +276,12 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
               setIsTyping(true);
               socket.emit('startTyping', { conversationId: chat.id });
             }
-            
+
             // Clear existing timeout
             if (typingTimeoutRef.current) {
               clearTimeout(typingTimeoutRef.current);
             }
-            
+
             // Set new timeout to stop typing
             typingTimeoutRef.current = setTimeout(() => {
               if (socket && chat && !isPendingChat) {
