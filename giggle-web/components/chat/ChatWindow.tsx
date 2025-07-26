@@ -1,11 +1,14 @@
 'use client';
 
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect, useState, useMemo } from 'react';
 import Image from 'next/image';
+import { useSelector } from 'react-redux';
+import type { RootState } from '@/redux/store';
 import { conversationApi } from '@/api/conversationApi';
 import type { Chat } from '@/types/chatDashboardTypes';
 import MessageItem from './MessageItem';
-import { formatLastSeen, getUserInitials } from '@/utils/chatHelper';
+import DateHeader from './DateHeader';
+import { formatLastSeen, getUserInitials, processMessagesWithDates } from '@/utils/chatHelper';
 import UserProfileModal from './UserProfileModal';
 import MobileProfileModal from './MobileProfileModal';
 
@@ -23,6 +26,9 @@ interface Message {
   mine?: boolean;
   createdAt?: string;
   time?: string;
+  showDateHeader?: boolean;
+  dateHeaderText?: string;
+  deliveryStatus?: any;
 }
 
 interface ChatWindowProps {
@@ -40,15 +46,12 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
   const [sending, setSending] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
-
-  console.log('ChatWindow render - chat:', chat, 'showProfileModal:', showProfileModal, 'isMobile:', isMobile);
+  const currentUser = useSelector((state: RootState) => state.auth.user);
 
   // Check for mobile view
   useEffect(() => {
     const checkMobile = () => {
-      const mobile = window.innerWidth <= 768;
-      console.log('checkMobile - window.innerWidth:', window.innerWidth, 'isMobile:', mobile);
-      setIsMobile(mobile);
+      setIsMobile(window.innerWidth <= 768);
     };
     
     checkMobile();
@@ -63,7 +66,13 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
     setError(null);
     conversationApi.getMessages(chat.id)
       .then((data) => {
-        setMessages(data.messages || []);
+        console.log('🔥 RAW MESSAGES FROM API:', data.messages);
+        
+        // Process messages with dates like React Native
+        const processedMessages = processMessagesWithDates(data.messages || []);
+        console.log('✅ PROCESSED MESSAGES WITH DATES:', processedMessages);
+        
+        setMessages(processedMessages);
       })
       .catch(() => {
         setError('Failed to load messages');
@@ -71,8 +80,11 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
       .finally(() => setLoading(false));
   }, [chat, isPendingChat]);
 
+  // Auto scroll to bottom when messages change
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (messagesEndRef.current) {
+      messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
+    }
   }, [messages]);
 
   if (!chat) {
@@ -116,20 +128,40 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
   };
 
   const handleProfileClick = () => {
-    console.log('🔥 Profile clicked!');
-    console.log('Current state - isMobile:', isMobile, 'showProfileModal:', showProfileModal);
-    console.log('Chat data:', chat);
-    console.log('Chat otherUser:', chat?.otherUser);
     setShowProfileModal(true);
-    console.log('✅ setShowProfileModal(true) called');
   };
 
   const handleCloseProfile = () => {
-    console.log('❌ Closing profile modal');
     setShowProfileModal(false);
   };
 
-  console.log('🎯 About to render - showProfileModal:', showProfileModal, 'isMobile:', isMobile);
+  // Render message with date header (like React Native)
+  const renderMessage = (msg: Message, index: number) => {
+    let normalizedSender = undefined;
+    if (msg.sender && typeof msg.sender === 'object') {
+      normalizedSender = {
+        id: typeof msg.sender.id === 'number' ? msg.sender.id : (typeof msg.sender.id === 'string' ? parseInt(msg.sender.id, 10) || 0 : 0),
+        name: msg.sender.name || '',
+        username: msg.sender.username || '',
+        phoneNumber: 'phoneNumber' in msg.sender && typeof msg.sender.phoneNumber === 'string' ? msg.sender.phoneNumber : '',
+        profilePicture: msg.sender.profilePicture || '',
+        isOnline: 'isOnline' in msg.sender && typeof msg.sender.isOnline === 'boolean' ? msg.sender.isOnline : false,
+      };
+    }
+
+    return (
+      <React.Fragment key={`${msg.id}-${index}`}>
+        {msg.showDateHeader && msg.dateHeaderText && (
+          <DateHeader text={msg.dateHeaderText} />
+        )}
+        <MessageItem
+          message={{ ...msg, sender: normalizedSender }}
+          isGroup={chat.isGroup}
+          chat={chat}
+        />
+      </React.Fragment>
+    );
+  };
 
   return (
     <div className="flex flex-col h-full min-h-0">
@@ -139,28 +171,9 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
             borderColor: 'var(--divider)',
             backgroundColor: 'var(--surface)'
           }}>
-          {/* Test button for debugging */}
-          <button 
-            onClick={() => {
-              console.log('🧪 Test button clicked!');
-              handleProfileClick();
-            }}
-            className="absolute top-2 right-2 bg-red-500 text-white px-2 py-1 text-xs rounded z-50"
-          >
-            TEST
-          </button>
-          
           <div
             className="w-10 h-10 rounded-full object-cover cursor-pointer hover:opacity-80 transition-opacity flex items-center justify-center text-sm font-semibold relative z-20"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              console.log('📷 Avatar clicked!', e);
-              handleProfileClick();
-            }}
-            onTouchStart={(e) => {
-              console.log('📱 Avatar touched!', e);
-            }}
+            onClick={handleProfileClick}
             style={{
               backgroundColor: chat.avatar ? 'transparent' : 'var(--primary)',
               color: chat.avatar ? 'transparent' : 'var(--on-primary)',
@@ -181,15 +194,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
           </div>
           <div 
             className="flex-1 min-w-0 cursor-pointer relative z-20" 
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              console.log('📝 Name area clicked!', e);
-              handleProfileClick();
-            }}
-            onTouchStart={(e) => {
-              console.log('📱 Name area touched!', e);
-            }}
+            onClick={handleProfileClick}
             style={{ pointerEvents: 'auto' }}
           >
             <div className="font-semibold truncate text-lg pointer-events-none" style={{ color: 'var(--on-surface)' }}>
@@ -202,31 +207,24 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
           </div>
         </div>
       )}
-      <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3"
-        style={{ backgroundColor: 'var(--surface-variant)' }}>
-        {!isPendingChat && messages.map((msg) => {
-          let normalizedSender = undefined;
-          if (msg.sender && typeof msg.sender === 'object') {
-            normalizedSender = {
-              id: typeof msg.sender.id === 'number' ? msg.sender.id : (typeof msg.sender.id === 'string' ? parseInt(msg.sender.id, 10) || 0 : 0),
-              name: msg.sender.name || '',
-              username: msg.sender.username || '',
-              phoneNumber: 'phoneNumber' in msg.sender && typeof msg.sender.phoneNumber === 'string' ? msg.sender.phoneNumber : '',
-              profilePicture: msg.sender.profilePicture || '',
-              isOnline: 'isOnline' in msg.sender && typeof msg.sender.isOnline === 'boolean' ? msg.sender.isOnline : false,
-            };
-          }
-          return (
-            <MessageItem
-              key={msg.id}
-              message={{ ...msg, sender: normalizedSender }}
-              isGroup={chat.isGroup}
-              chat={chat}
-            />
-          );
-        })}
-        <div ref={messagesEndRef} />
+      
+      {/* Messages Container - Fixed height and proper scrolling */}
+      <div 
+        className="flex-1 overflow-y-auto px-4 py-2"
+        style={{ 
+          backgroundColor: 'var(--surface-variant)',
+          minHeight: 0,
+          maxHeight: '100%'
+        }}
+      >
+        {/* Messages List - Chronological order (oldest to newest) */}
+        <div className="space-y-1">
+          {!isPendingChat && messages.map((msg, index) => renderMessage(msg, index))}
+          {/* Scroll anchor */}
+          <div ref={messagesEndRef} />
+        </div>
       </div>
+
       <div className="p-4 border-t flex items-center gap-2 chat-input-sticky"
         style={{
           borderColor: 'var(--divider)',
@@ -259,11 +257,6 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
         </button>
       </div>
 
-      {(() => {
-        console.log('🚀 Rendering modals - isMobile:', isMobile, 'showProfileModal:', showProfileModal);
-        return null;
-      })()}
-      
       {isMobile ? (
         <MobileProfileModal
           isVisible={showProfileModal}

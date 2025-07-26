@@ -10,6 +10,7 @@ import type { Chat, UserSummary } from '@/types/chatDashboardTypes';
 import { useDebounce } from '@/hooks/useDebounce';
 import NavBar from '@/components/common/NavBar';
 import useMediaQuery from '@/hooks/useMediaQuery';
+import { formatLastSeen } from '@/utils/chatHelper';
 
 const ChatDashboardScreen = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -161,16 +162,25 @@ const ChatDashboardScreen = () => {
                 />
                 
                 {/* Clickable name */}
-                <span 
-                  className="font-semibold text-lg truncate cursor-pointer hover:opacity-80 transition-opacity" 
-                  style={{ color: 'var(--on-surface)' }}
+                <div 
+                  className="flex-1 min-w-0 cursor-pointer hover:opacity-80 transition-opacity" 
                   onClick={(e) => {
-                    console.log('📝 Mobile name clicked!', e);
+                    console.log('📝 Mobile name area clicked!', e);
                     handleMobileProfileClick();
                   }}
                 >
-                  {selectedChat.name}
-                </span>
+                  <div className="font-semibold text-lg truncate" style={{ color: 'var(--on-surface)' }}>
+                    {selectedChat.name}
+                  </div>
+                  <div className="text-xs truncate" style={{ color: 'var(--on-surface-variant)' }}>
+                    {selectedChat.otherUser?.isOnline 
+                      ? 'Online' 
+                      : selectedChat.otherUser?.lastSeen 
+                        ? formatLastSeen(selectedChat.otherUser.lastSeen)
+                        : 'Last seen recently'
+                    }
+                  </div>
+                </div>
               </div>
               <div className="flex-1 min-h-0">
                 <ChatWindow chat={selectedChat} isPendingChat={selectedChat?.id === -1} hideHeader />

@@ -101,39 +101,18 @@ export function getNormalizedLastMessageObj(chat: any, statusObj?: any) {
   return null;
 }
 
-export function formatTime(isoString: string) {
-  if (!isoString) return '';
-  const messageDate = new Date(isoString);
-  const now = new Date();
-  if (isNaN(messageDate.getTime())) return '';
-  const isSameDay =
-    messageDate.getFullYear() === now.getFullYear() &&
-    messageDate.getMonth() === now.getMonth() &&
-    messageDate.getDate() === now.getDate();
-  if (isSameDay) {
-    let hours = messageDate.getHours();
-    const minutes = messageDate.getMinutes();
-    const ampm = hours >= 12 ? 'PM' : 'AM';
-    hours = hours % 12;
-    hours = hours || 12;
-    const formattedMinutes = minutes < 10 ? `0${minutes}` : minutes;
-    return `${hours}:${formattedMinutes} ${ampm}`;
-  } else {
-    const yesterday = new Date(now);
-    yesterday.setDate(yesterday.getDate() - 1);
-    const isYesterday =
-      messageDate.getFullYear() === yesterday.getFullYear() &&
-      messageDate.getMonth() === yesterday.getMonth() &&
-      messageDate.getDate() === yesterday.getDate();
-    if (isYesterday) {
-      return 'Yesterday';
-    } else {
-      const day = messageDate.getDate();
-      const monthName = messageDate.toLocaleString('default', { month: 'long' });
-      return `${day} ${monthName}`;
-    }
-  }
-}
+export const formatTime = (isoString: string) => {
+  const date = new Date(isoString);
+  
+  // Only show time in AM/PM format
+  const formattedTime = date.toLocaleTimeString('en-US', { 
+    hour: 'numeric', 
+    minute: '2-digit', 
+    hour12: true 
+  });
+  
+  return formattedTime;
+};
 
 export function formatLastSeen(lastSeen: string) {
   if (!lastSeen) return '';
@@ -176,8 +155,77 @@ export function formatLastSeen(lastSeen: string) {
   return `${prefix} ${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()} at ${time}`;
 }
 
-export function getUserInitials(name: string) {
+export const getUserInitials = (name: string) => {
   if (!name) return 'U';
   return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
-}
+};
+
+export const getDateKey = (date: Date): string => {
+  const d = new Date(date);
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+};
+
+export const formatDateForHeader = (date: Date): string => {
+  const now = new Date();
+  const messageDate = new Date(date);
+
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+
+  const messageDateStart = new Date(messageDate.getFullYear(), messageDate.getMonth(), messageDate.getDate());
+
+  const todayTime = today.getTime();
+  const yesterdayTime = yesterday.getTime();
+  const messageDateTime = messageDateStart.getTime();
+
+  if (messageDateTime === todayTime) {
+    return 'Today';
+  } else if (messageDateTime === yesterdayTime) {
+    return 'Yesterday';
+  } else {
+    const months = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'
+    ];
+    return `${messageDate.getDate()} ${months[messageDate.getMonth()]} ${messageDate.getFullYear()}`;
+  }
+};
+
+export const processMessagesWithDates = (messages: any[]): any[] => {
+  if (messages.length === 0) return [];
+
+  // Sort messages chronologically (oldest first) - this is the correct order
+  const chronological = [...messages].sort((a, b) => 
+    new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+  );
+  
+  const processedMessages: any[] = [];
+  let lastDateKey = '';
+
+  for (let i = 0; i < chronological.length; i++) {
+    const currentMessage = chronological[i];
+    const currentDate = new Date(currentMessage.createdAt);
+    const currentDateKey = getDateKey(currentDate);
+
+    let showDateHeader = false;
+    let dateHeaderText = '';
+
+    // Show date header when date changes (first message or different date)
+    if (i === 0 || currentDateKey !== lastDateKey) {
+      showDateHeader = true;
+      dateHeaderText = formatDateForHeader(currentDate);
+      lastDateKey = currentDateKey;
+    }
+
+    processedMessages.push({
+      ...currentMessage,
+      showDateHeader,
+      dateHeaderText
+    });
+  }
+
+  // Return messages in chronological order (oldest to newest)
+  return processedMessages;
+};
 
