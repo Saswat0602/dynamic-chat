@@ -24,88 +24,81 @@ const MessageItem: React.FC<MessageItemProps> = ({ message, isGroup, chat }) => 
   const currentUser = useSelector((state: RootState) => state.auth.user);
   const isSent = message.senderId === currentUser?.id || message.mine;
 
-  // Tick icon logic exactly like React Native
-  let tickIcon = null;
-  if (isSent) {
-    if (message.deliveryStatus?.isRead && message.deliveryStatus.readBy && message.deliveryStatus.readBy.length > 0) {
-      // Blue double tick for read messages
-      tickIcon = (
-        <span className="ml-1 text-xs font-bold" style={{ color: '#0e31e3' }}>
-          ✓✓
-        </span>
-      );
-    } else if (message.deliveryStatus?.isDelivered && message.deliveryStatus.deliveredTo && message.deliveryStatus.deliveredTo.length > 0) {
-      // Gray double tick for delivered messages
-      tickIcon = (
-        <span className="ml-1 text-xs font-bold" style={{ color: '#a8a8a8' }}>
-          ✓✓
-        </span>
-      );
-    } else {
-      // Single gray tick for sent messages
-      tickIcon = (
-        <span className="ml-1 text-xs font-bold" style={{ color: '#a8a8a8' }}>
-          ✓
-        </span>
-      );
+  // Get message content properly
+  const getMessageContent = () => {
+    const content = message.content || message.text || '';
+    
+    // If content is an array, join it
+    if (Array.isArray(content)) {
+      return content.join('');
     }
-  }
+    
+    // If it's a string, return as is
+    if (typeof content === 'string') {
+      return content;
+    }
+    
+    // Fallback
+    return String(content || '');
+  };
+
+  // Check if message has line breaks
+  const hasLineBreaks = () => {
+    const content = getMessageContent();
+    return content.includes('\n');
+  };
+
+  // Get formatted time
+  const getFormattedTime = () => {
+    try {
+      return message.createdAt ? formatTime(message.createdAt) : '';
+    } catch (error) {
+      console.error('Error formatting time:', error);
+      return '';
+    }
+  };
+
+  // Tick icon logic
+  const getTickIcon = () => {
+    if (!isSent) return null;
+
+    if (message.deliveryStatus?.isRead && message.deliveryStatus.readBy && message.deliveryStatus.readBy.length > 0) {
+      return <span className="ml-1 text-xs font-bold text-blue-600 opacity-90">✓✓</span>;
+    } else if (message.deliveryStatus?.isDelivered && message.deliveryStatus.deliveredTo && message.deliveryStatus.deliveredTo.length > 0) {
+      return <span className="ml-1 text-xs font-bold text-gray-400 opacity-80">✓✓</span>;
+    } else {
+      return <span className="ml-1 text-xs font-bold text-gray-400 opacity-80">✓</span>;
+    }
+  };
 
   return (
-    <div className={`flex mb-1 ${isSent ? 'justify-end' : 'justify-start'}`}>
-      <div
-        className={`relative ${isSent ? 'ml-12 sm:ml-16 md:ml-20' : 'mr-12 sm:mr-16 md:mr-20'}`}
-        style={{
-          maxWidth: '75%',
-          minWidth: '60px'
-        }}
-      >
+    <div className={`flex mb-2 ${isSent ? 'justify-end' : 'justify-start'}`}>
+      <div className={`relative ${isSent ? 'ml-4 sm:ml-8 md:ml-12' : 'mr-4 sm:mr-8 md:mr-12'}`}>
         <div
-          className="px-4 py-2 shadow-sm relative"
-          style={{
-            backgroundColor: isSent ? 'var(--primary)' : 'var(--surface)',
-            color: isSent ? 'var(--on-primary)' : 'var(--on-surface)',
-            borderRadius: isSent ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
-            border: isSent ? 'none' : '1px solid var(--border)',
-            boxShadow: '0 1px 2px rgba(0, 0, 0, 0.1)',
-            wordBreak: 'break-word'
-          }}
+          className={`px-3 py-2 shadow-sm relative rounded-2xl max-w-[85%] min-w-[80px] ${
+            isSent 
+              ? 'bg-[var(--primary)] text-white rounded-br-md' 
+              : 'bg-[var(--surface)] text-[var(--on-surface)] border border-[var(--border)] rounded-bl-md'
+          }`}
         >
           {/* Group sender name */}
           {isGroup && !isSent && message.sender && (
-            <div 
-              className="text-xs font-semibold mb-1"
-              style={{ color: 'var(--primary)' }}
-            >
+            <div className="text-xs font-semibold mb-1 text-[var(--primary)]">
               {message.sender.name || message.sender.username || 'User'}
             </div>
           )}
           
-          {/* Message content */}
-          <div 
-            className="pb-4"
-            style={{ 
-              fontSize: '16px',
-              lineHeight: '20px',
-              whiteSpace: 'pre-wrap'
-            }}
-          >
-            {message.content || message.text}
+          {/* Message content with proper spacing */}
+          <div className={`pr-16 pb-4 text-base leading-5 ${hasLineBreaks() ? 'whitespace-pre-wrap' : 'whitespace-nowrap'}`}>
+            {getMessageContent()}
           </div>
           
-          {/* Time and tick icon */}
-          <div
-            className="absolute bottom-1 right-2 flex items-center"
-            style={{
-              fontSize: '11px',
-              color: isSent ? 'rgba(255, 255, 255, 0.7)' : 'var(--on-surface-variant)',
-              opacity: 0.8
-            }}
-          >
-            <span>
-              {message.createdAt ? formatTime(message.createdAt) : ''}
+          {/* Time and tick icon positioned at bottom */}
+          <div className="absolute bottom-2 right-2 flex items-center text-xs opacity-80">
+            <span className={`mr-1 ${isSent ? 'text-white' : 'text-gray-500'}`}>
+              {getFormattedTime()}
             </span>
-            {tickIcon}
+            {getTickIcon()}
           </div>
         </div>
       </div>

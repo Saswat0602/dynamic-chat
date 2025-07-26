@@ -339,3 +339,5 @@ button:active, .touch-active {
 .hide-scrollbar::-webkit-scrollbar {
   display: none; /* Chrome/Safari/Webkit */
 }
+
+

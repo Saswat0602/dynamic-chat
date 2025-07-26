@@ -39,6 +39,7 @@ interface ChatWindowProps {
 
 const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader }) => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -119,6 +120,10 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
       }
       await conversationApi.sendMessage(conversationId, input.trim());
       setInput('');
+      // Keep focus on input after sending
+      setTimeout(() => {
+        inputRef.current?.focus();
+      }, 50);
     } catch (e) {
       alert('Failed to send message');
       console.error(e);
@@ -210,13 +215,16 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
       
       {/* Messages Container - Fixed height and proper scrolling */}
       <div 
-        className="flex-1 overflow-y-auto px-4 py-2"
+        className="flex-1 overflow-y-auto px-4 py-2 flex flex-col"
         style={{ 
           backgroundColor: 'var(--surface-variant)',
           minHeight: 0,
           maxHeight: '100%'
         }}
       >
+        {/* Spacer to push messages to bottom */}
+        <div className="flex-1 min-h-0"></div>
+        
         {/* Messages List - Chronological order (oldest to newest) */}
         <div className="space-y-1">
           {!isPendingChat && messages.map((msg, index) => renderMessage(msg, index))}
@@ -231,6 +239,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
           backgroundColor: 'var(--surface)'
         }}>
         <input
+          ref={inputRef}
           type="text"
           placeholder="Type a message..."
           className="flex-1 px-4 py-2 rounded-full border focus:outline-none"
@@ -242,7 +251,13 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
           value={input}
           onChange={e => setInput(e.target.value)}
           disabled={sending}
-          onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleSend(); } }}
+          onKeyDown={e => { 
+            if (e.key === 'Enter') { 
+              e.preventDefault(); 
+              handleSend(); 
+            } 
+          }}
+          autoFocus
         />
         <button
           className="px-4 py-2 rounded-full font-semibold shadow transition-colors disabled:opacity-50"
