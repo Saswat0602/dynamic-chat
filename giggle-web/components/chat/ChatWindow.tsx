@@ -7,6 +7,7 @@ import type { Chat } from '@/types/chatDashboardTypes';
 import MessageItem from './MessageItem';
 import { formatLastSeen, getUserInitials } from '@/utils/chatHelper';
 import UserProfileModal from './UserProfileModal';
+import MobileProfileModal from './MobileProfileModal';
 
 interface Message {
   id: number | string;
@@ -38,6 +39,23 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+
+  console.log('ChatWindow render - chat:', chat, 'showProfileModal:', showProfileModal, 'isMobile:', isMobile);
+
+  // Check for mobile view
+  useEffect(() => {
+    const checkMobile = () => {
+      const mobile = window.innerWidth <= 768;
+      console.log('checkMobile - window.innerWidth:', window.innerWidth, 'isMobile:', mobile);
+      setIsMobile(mobile);
+    };
+    
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
 
   useEffect(() => {
     if (!chat || isPendingChat) return;
@@ -97,20 +115,56 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
     }
   };
 
+  const handleProfileClick = () => {
+    console.log('🔥 Profile clicked!');
+    console.log('Current state - isMobile:', isMobile, 'showProfileModal:', showProfileModal);
+    console.log('Chat data:', chat);
+    console.log('Chat otherUser:', chat?.otherUser);
+    setShowProfileModal(true);
+    console.log('✅ setShowProfileModal(true) called');
+  };
+
+  const handleCloseProfile = () => {
+    console.log('❌ Closing profile modal');
+    setShowProfileModal(false);
+  };
+
+  console.log('🎯 About to render - showProfileModal:', showProfileModal, 'isMobile:', isMobile);
+
   return (
     <div className="flex flex-col h-full min-h-0">
       {!hideHeader && (
-        <div className="flex items-center gap-3 px-6 py-4 border-b shadow-sm"
+        <div className="flex items-center gap-3 px-6 py-4 border-b shadow-sm relative z-10"
           style={{
             borderColor: 'var(--divider)',
             backgroundColor: 'var(--surface)'
           }}>
+          {/* Test button for debugging */}
+          <button 
+            onClick={() => {
+              console.log('🧪 Test button clicked!');
+              handleProfileClick();
+            }}
+            className="absolute top-2 right-2 bg-red-500 text-white px-2 py-1 text-xs rounded z-50"
+          >
+            TEST
+          </button>
+          
           <div
-            className="w-10 h-10 rounded-full object-cover cursor-pointer hover:opacity-80 transition-opacity flex items-center justify-center text-sm font-semibold"
-            onClick={() => setShowProfileModal(true)}
+            className="w-10 h-10 rounded-full object-cover cursor-pointer hover:opacity-80 transition-opacity flex items-center justify-center text-sm font-semibold relative z-20"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              console.log('📷 Avatar clicked!', e);
+              handleProfileClick();
+            }}
+            onTouchStart={(e) => {
+              console.log('📱 Avatar touched!', e);
+            }}
             style={{
               backgroundColor: chat.avatar ? 'transparent' : 'var(--primary)',
-              color: chat.avatar ? 'transparent' : 'var(--on-primary)'
+              color: chat.avatar ? 'transparent' : 'var(--on-primary)',
+              pointerEvents: 'auto'
             }}
           >
             {chat.avatar ? (
@@ -119,17 +173,29 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
                 alt={chat.name}
                 width={40}
                 height={40}
-                className="w-10 h-10 rounded-full object-cover"
+                className="w-10 h-10 rounded-full object-cover pointer-events-none"
               />
             ) : (
               getUserInitials(chat.name || 'User')
             )}
           </div>
-          <div className="flex-1 min-w-0 cursor-pointer" onClick={() => setShowProfileModal(true)}>
-            <div className="font-semibold truncate text-lg" style={{ color: 'var(--on-surface)' }}>
+          <div 
+            className="flex-1 min-w-0 cursor-pointer relative z-20" 
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              console.log('📝 Name area clicked!', e);
+              handleProfileClick();
+            }}
+            onTouchStart={(e) => {
+              console.log('📱 Name area touched!', e);
+            }}
+            style={{ pointerEvents: 'auto' }}
+          >
+            <div className="font-semibold truncate text-lg pointer-events-none" style={{ color: 'var(--on-surface)' }}>
               {chat.name}
             </div>
-            <div className="text-xs capitalize" style={{ color: 'var(--on-surface-variant)' }}>
+            <div className="text-xs capitalize pointer-events-none" style={{ color: 'var(--on-surface-variant)' }}>
               {chat.otherUser?.isOnline ? 'online' :
                 (chat.otherUser?.lastSeen ? formatLastSeen(chat.otherUser.lastSeen) : chat.status)}
             </div>
@@ -193,11 +259,24 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
         </button>
       </div>
 
-      <UserProfileModal
-        isVisible={showProfileModal}
-        onClose={() => setShowProfileModal(false)}
-        user={chat?.otherUser}
-      />
+      {(() => {
+        console.log('🚀 Rendering modals - isMobile:', isMobile, 'showProfileModal:', showProfileModal);
+        return null;
+      })()}
+      
+      {isMobile ? (
+        <MobileProfileModal
+          isVisible={showProfileModal}
+          onClose={handleCloseProfile}
+          user={chat?.otherUser}
+        />
+      ) : (
+        <UserProfileModal
+          isVisible={showProfileModal}
+          onClose={handleCloseProfile}
+          user={chat?.otherUser}
+        />
+      )}
     </div>
   );
 };

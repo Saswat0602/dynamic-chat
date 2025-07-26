@@ -4,6 +4,7 @@ import React, { useRef, useState } from 'react';
 import Sidebar from '@/components/common/Sidebar';
 import ChatList from '@/components/chat/ChatList';
 import ChatWindow from '@/components/chat/ChatWindow';
+import MobileProfileModal from '@/components/chat/MobileProfileModal';
 import { Menu, X, Plus, Bot } from 'lucide-react';
 import type { Chat, UserSummary } from '@/types/chatDashboardTypes';
 import { useDebounce } from '@/hooks/useDebounce';
@@ -14,6 +15,7 @@ const ChatDashboardScreen = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [selectedChat, setSelectedChat] = useState<Chat | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [showMobileProfile, setShowMobileProfile] = useState(false);
   const debouncedSearch = useDebounce(searchQuery, 200);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const isDesktop = useMediaQuery('(min-width: 768px)');
@@ -37,6 +39,11 @@ const ChatDashboardScreen = () => {
   const handleClearSearch = () => {
     setSearchQuery('');
     searchInputRef.current?.blur();
+  };
+
+  const handleMobileProfileClick = () => {
+    console.log('🔥 Mobile profile clicked!', selectedChat?.otherUser);
+    setShowMobileProfile(true);
   };
 
   // Render mobile layout
@@ -141,12 +148,27 @@ const ChatDashboardScreen = () => {
                 >
                   <svg width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-arrow-left"><path d="M19 12H5" /><path d="m12 19-7-7 7-7" /></svg>
                 </button>
+                
+                {/* Clickable avatar */}
                 <img
                   src={selectedChat.avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(selectedChat.name || 'User')}
                   alt={selectedChat.name}
-                  className="w-9 h-9 rounded-full object-cover mr-2"
+                  className="w-9 h-9 rounded-full object-cover mr-2 cursor-pointer hover:opacity-80 transition-opacity"
+                  onClick={(e) => {
+                    console.log('📷 Mobile avatar clicked!', e);
+                    handleMobileProfileClick();
+                  }}
                 />
-                <span className="font-semibold text-lg truncate" style={{ color: 'var(--on-surface)' }}>
+                
+                {/* Clickable name */}
+                <span 
+                  className="font-semibold text-lg truncate cursor-pointer hover:opacity-80 transition-opacity" 
+                  style={{ color: 'var(--on-surface)' }}
+                  onClick={(e) => {
+                    console.log('📝 Mobile name clicked!', e);
+                    handleMobileProfileClick();
+                  }}
+                >
                   {selectedChat.name}
                 </span>
               </div>
@@ -156,6 +178,13 @@ const ChatDashboardScreen = () => {
             </div>
           )}
         </div>
+        
+        {/* Mobile Profile Modal */}
+        <MobileProfileModal
+          isVisible={showMobileProfile}
+          onClose={() => setShowMobileProfile(false)}
+          user={selectedChat?.otherUser}
+        />
       </div>
     );
   }
