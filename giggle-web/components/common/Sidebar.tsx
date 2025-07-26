@@ -2,19 +2,23 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { User, MessageCircle, Settings, Plus, Phone, Bot } from 'lucide-react';
+import { MessageCircle, Settings, Phone, Bot } from 'lucide-react';
 import { useRouter, usePathname } from 'next/navigation';
+import { useSelector } from 'react-redux';
+import type { RootState } from '@/redux/store';
+import { getUserInitials } from '@/utils/chatHelper';
+import Image from 'next/image';
 
 const navItems = [
   { href: '/chat', icon: MessageCircle, label: 'Chats' },
   { href: '/call-logs', icon: Phone, label: 'Call Logs' },
-  { href: '/profile', icon: User, label: 'Profile' },
   { href: '/settings', icon: Settings, label: 'Settings' },
 ];
 
 const Sidebar: React.FC<{ mobileOpen: boolean; setMobileOpen: (open: boolean) => void }> = ({ mobileOpen, setMobileOpen }) => {
   const pathname = usePathname();
   const router = useRouter();
+  const currentUser = useSelector((state: RootState) => state.auth.user);
 
   return (
     <aside
@@ -64,17 +68,32 @@ const Sidebar: React.FC<{ mobileOpen: boolean; setMobileOpen: (open: boolean) =>
         </nav>
         <div className="flex flex-col gap-3 mt-auto mb-4 items-center">
           <button
-            className="p-3 rounded-full bg-[var(--primary)] text-white shadow-lg hover:bg-[var(--primary-variant)] hover:shadow-xl transition-all duration-200 transform hover:scale-105"
-            title="New Chat"
-          >
-            <Plus className="w-6 h-6" />
-          </button>
-          <button
             className="p-3 rounded-full bg-gradient-to-r from-[var(--primary)] to-green-500 text-white shadow-lg hover:from-[var(--primary-variant)] hover:to-green-600 hover:shadow-xl transition-all duration-200 transform hover:scale-105"
             title="Chat with AI"
             onClick={() => { setMobileOpen(false); router.push('/ai-chat'); }}
           >
             <Bot className="w-6 h-6" />
+          </button>
+
+          {/* User Profile Picture */}
+          <button
+            className="p-3 rounded-full hover:bg-[var(--selected)] transition-colors"
+            title={currentUser?.name || 'Profile'}
+            onClick={() => { setMobileOpen(false); router.push('/profile'); }}
+          >
+            {currentUser?.profilePicture ? (
+              <Image
+                src={currentUser.profilePicture}
+                alt="Profile"
+                width={48}
+                height={48}
+                className="w-12 h-12 rounded-full object-cover"
+              />
+            ) : (
+              <span className="w-12 h-12 flex items-center justify-center rounded-full bg-[var(--primary)] text-white font-bold text-base">
+                {currentUser?.name ? getUserInitials(currentUser.name) : 'U'}
+              </span>
+            )}
           </button>
         </div>
       </div>

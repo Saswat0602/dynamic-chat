@@ -4,8 +4,9 @@ import { MessageCircle, Sun, Moon } from "lucide-react";
 import { useTheme } from "@/context/ThemeContext";
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
+import { getUserInitials } from '@/utils/chatHelper';
 
-export default function NavBar({ profileImageUrl }: { profileImageUrl?: string }) {
+export default function NavBar({ profileImageUrl, userName }: { profileImageUrl?: string; userName?: string }) {
   const { theme, toggleTheme } = useTheme();
   const router = useRouter();
 
@@ -49,7 +50,9 @@ export default function NavBar({ profileImageUrl }: { profileImageUrl?: string }
           {profileImageUrl ? (
             <Image src={profileImageUrl} alt="Profile" width={32} height={32} className="w-8 h-8 rounded-full object-cover" />
           ) : (
-            <span className="w-8 h-8 flex items-center justify-center rounded-full bg-[var(--primary)] text-white font-bold text-lg">N</span>
+            <span className="w-8 h-8 flex items-center justify-center rounded-full bg-[var(--primary)] text-white font-bold text-sm">
+              {userName ? getUserInitials(userName) : 'U'}
+            </span>
           )}
         </button>
       </div>

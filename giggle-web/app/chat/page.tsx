@@ -6,12 +6,14 @@ import Sidebar from '@/components/common/Sidebar';
 import ChatList from '@/components/chat/ChatList';
 import ChatWindow from '@/components/chat/ChatWindow';
 import MobileProfileModal from '@/components/chat/MobileProfileModal';
-import { Menu, X, Plus, Bot } from 'lucide-react';
+import { Menu, X, Bot } from 'lucide-react';
 import type { Chat, UserSummary } from '@/types/chatDashboardTypes';
 import { useDebounce } from '@/hooks/useDebounce';
 import NavBar from '@/components/common/NavBar';
 import { useUI } from '@/hooks/useUI';
-import { formatLastSeen } from '@/utils/chatHelper';
+import { formatLastSeen, getUserInitials } from '@/utils/chatHelper';
+import { useSelector } from 'react-redux';
+import type { RootState } from '@/redux/store';
 
 const ChatDashboardScreen = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -22,6 +24,7 @@ const ChatDashboardScreen = () => {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const { isMobile } = useUI();
   const isDesktop = !isMobile;
+  const currentUser = useSelector((state: RootState) => state.auth.user);
 
   // Start chat with a user (pending chat, no conversation created yet)
   const handleStartChat = (user: UserSummary): void => {
@@ -53,7 +56,7 @@ const ChatDashboardScreen = () => {
   if (!isDesktop) {
     return (
       <div className="flex flex-col min-h-screen h-screen" style={{ background: 'var(--background)' }}>
-        <NavBar profileImageUrl={undefined} />
+        <NavBar profileImageUrl={currentUser?.profilePicture} userName={currentUser?.name} />
         {/* Chat List as main view, ChatWindow as overlay */}
         <div className="flex-1 relative">
           {/* Chat List (hidden when chat is open) */}
@@ -91,8 +94,8 @@ const ChatDashboardScreen = () => {
                 searchQuery={debouncedSearch}
                 onStartChat={handleStartChat}
               />
-              {/* AI Bot FAB above the + FAB */}
-              <div className="fixed bottom-24 right-6 flex flex-col items-end z-50 gap-4">
+              {/* AI Bot FAB - repositioned to bottom */}
+              <div className="fixed bottom-6 right-6 z-50">
                 <button
                   className="p-4 rounded-full bg-green-500 text-white shadow-lg hover:bg-green-600 transition-all duration-200 active:scale-95 focus:outline-none"
                   style={{ boxShadow: '0 4px 16px rgba(0,0,0,0.18)' }}
@@ -100,26 +103,6 @@ const ChatDashboardScreen = () => {
                   aria-label="Chat with AI Bot"
                 >
                   <Bot className="w-7 h-7" />
-                </button>
-                <button
-                  className="p-4 rounded-full text-white shadow-lg transition-all duration-200 active:scale-95 focus:outline-none"
-                  style={{ 
-                    backgroundColor: 'var(--primary)',
-                    boxShadow: '0 4px 16px rgba(0,0,0,0.18)' 
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.backgroundColor = 'var(--primary-variant)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor = 'var(--primary)';
-                  }}
-                  onClick={() => {
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                    setTimeout(() => searchInputRef.current?.focus(), 300);
-                  }}
-                  aria-label="Start new chat"
-                >
-                  <Plus className="w-7 h-7" />
                 </button>
               </div>
             </div>
@@ -129,13 +112,13 @@ const ChatDashboardScreen = () => {
             <div className="fixed inset-0 z-50 flex flex-col transition-transform duration-300 ease-in-out animate-slide-in"
                  style={{ background: 'var(--background)' }}>
               {/* Single Mobile Chat Header with Back, Avatar, Name */}
-              <div className="flex items-center gap-3 px-4 py-4 border-b shadow-sm"
+              <div className="flex items-center px-3 py-4 border-b shadow-sm"
                    style={{ 
                      borderColor: 'var(--divider)', 
                      backgroundColor: 'var(--surface)' 
                    }}>
                 <button
-                  className="mr-2 p-2 rounded-full"
+                  className="p-2 rounded-full mr-1"
                   style={{ 
                     backgroundColor: 'transparent',
                     color: 'var(--on-surface)'
@@ -156,9 +139,9 @@ const ChatDashboardScreen = () => {
                 <Image
                   src={selectedChat.avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(selectedChat.name || 'User')}
                   alt={selectedChat.name}
-                  width={36}
-                  height={36}
-                  className="w-9 h-9 rounded-full object-cover mr-2 cursor-pointer hover:opacity-80 transition-opacity"
+                  width={40}
+                  height={40}
+                  className="w-10 h-10 rounded-full object-cover mr-3 cursor-pointer hover:opacity-80 transition-opacity"
                   onClick={() => {
                     console.log('📷 Mobile avatar clicked!');
                     handleMobileProfileClick();
