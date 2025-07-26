@@ -2,9 +2,11 @@
 import React, { useState } from "react";
 import { useTheme } from "@/context/ThemeContext";
 import Link from "next/link";
+import { useUI } from '@/hooks/useUI';
 
 export default function ForgotPasswordPage() {
   const { theme } = useTheme();
+  const { isMobile } = useUI();
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -33,24 +35,24 @@ export default function ForgotPasswordPage() {
 
   return (
     <div
-      className="min-h-screen flex items-center justify-center px-4"
+      className={`min-h-screen flex items-center justify-center ${isMobile ? 'px-4 py-6' : 'px-4'}`}
       style={{ background: "var(--background)", color: "var(--on-background)" }}
     >
       <div
-        className="w-full max-w-md rounded-2xl shadow-xl p-8"
+        className={`w-full ${isMobile ? 'max-w-sm' : 'max-w-md'} rounded-2xl shadow-xl ${isMobile ? 'p-6' : 'p-8'}`}
         style={{ background: "var(--surface)", boxShadow: "0 8px 32px var(--shadow)" }}
       >
-        <div className="flex flex-col items-center mb-8">
+        <div className={`flex flex-col items-center ${isMobile ? 'mb-6' : 'mb-8'}`}>
           <div
-            className="w-16 h-16 rounded-full flex items-center justify-center mb-4"
+            className={`${isMobile ? 'w-14 h-14' : 'w-16 h-16'} rounded-full flex items-center justify-center mb-4`}
             style={{ background: "var(--primary)" }}
           >
-            <span className="text-2xl font-bold text-white">A</span>
+            <span className={`${isMobile ? 'text-xl' : 'text-2xl'} font-bold text-white`}>A</span>
           </div>
-          <h2 className="text-2xl font-bold mb-1" style={{ color: "var(--on-surface)" }}>
+          <h2 className={`${isMobile ? 'text-xl' : 'text-2xl'} font-bold mb-1`} style={{ color: "var(--on-surface)" }}>
             Forgot Password
           </h2>
-          <p className="text-base opacity-80 text-center" style={{ color: "var(--on-surface-variant)" }}>
+          <p className={`${isMobile ? 'text-sm' : 'text-base'} opacity-80 text-center`} style={{ color: "var(--on-surface-variant)" }}>
             Enter your email address and we&apos;ll send you a code to reset your password.
           </p>
         </div>
@@ -70,7 +72,7 @@ export default function ForgotPasswordPage() {
             </Link>
           </div>
         ) : (
-          <form className="space-y-5" onSubmit={handleSubmit} autoComplete="off">
+          <form className={`${isMobile ? 'space-y-4' : 'space-y-5'}`} onSubmit={handleSubmit} autoComplete="off">
             <div>
               <label className="block text-sm font-semibold mb-1" htmlFor="email" style={{ color: "var(--on-surface-variant)" }}>
                 Email Address
@@ -79,7 +81,7 @@ export default function ForgotPasswordPage() {
                 id="email"
                 name="email"
                 type="email"
-                className={`w-full px-4 py-3 rounded-lg border-2 focus:outline-none transition-all ${error ? "border-red-500" : "border-[var(--border)] focus:border-[var(--primary)]"}`}
+                className={`w-full ${isMobile ? 'px-3 py-2.5' : 'px-4 py-3'} rounded-lg border-2 focus:outline-none transition-all ${error ? "border-red-500" : "border-[var(--border)] focus:border-[var(--primary)]"}`}
                 style={{ background: "var(--input-background)", color: "var(--on-surface)" }}
                 value={email}
                 onChange={e => { setEmail(e.target.value); setError(""); }}
@@ -90,7 +92,7 @@ export default function ForgotPasswordPage() {
             </div>
             <button
               type="submit"
-              className="w-full py-3 rounded-lg font-semibold text-lg flex items-center justify-center transition-all mt-2 shadow-md hover:shadow-lg"
+              className={`w-full ${isMobile ? 'py-2.5' : 'py-3'} rounded-lg font-semibold ${isMobile ? 'text-base' : 'text-lg'} flex items-center justify-center transition-all mt-2 shadow-md hover:shadow-lg`}
               style={{
                 background: "var(--primary)",
                 color: "var(--on-primary)",
