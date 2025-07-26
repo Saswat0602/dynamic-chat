@@ -2,20 +2,15 @@ import React from 'react';
 import { useSelector } from 'react-redux';
 import type { RootState } from '@/redux/store';
 import type { UserSummary, DeliveryStatus } from '@/types/chatDashboardTypes';
+import type { Message } from '@/hooks/useChatManager';
 import { formatTime } from '@/utils/chatHelper';
 import { useUI } from '@/hooks/useUI';
 
 interface MessageItemProps {
-  message: {
-    id: number | string;
-    content?: string;
+  message: Message & {
     text?: string;
-    sender?: UserSummary;
-    senderId?: number | string;
     mine?: boolean;
-    createdAt?: string;
     time?: string;
-    deliveryStatus?: DeliveryStatus;
   };
   isGroup?: boolean;
   chat?: { otherUser?: UserSummary };
@@ -60,22 +55,33 @@ const MessageItem: React.FC<MessageItemProps> = ({ message, isGroup }) => {
     }
   };
 
-  // Tick icon logic
+  // Tick icon logic - improved to match React Native version
   const getTickIcon = () => {
     if (!isSent) return null;
 
     const tickSize = isMobile ? 'text-[10px]' : 'text-xs';
+    const deliveryStatus = message.deliveryStatus;
 
-    if (message.deliveryStatus?.isRead && message.deliveryStatus.readBy && message.deliveryStatus.readBy.length > 0) {
-      // Read - Bright blue for both themes
-      return <span className={`ml-1 ${tickSize} font-bold text-blue-400 opacity-100`}>✓✓</span>;
-    } else if (message.deliveryStatus?.isDelivered && message.deliveryStatus.deliveredTo && message.deliveryStatus.deliveredTo.length > 0) {
-      // Delivered - Light gray/white for visibility
+    // Handle optimistic messages (temporary messages with string IDs)
+    const isOptimistic = typeof message.id === 'string';
+    
+    if (isOptimistic) {
+      // Optimistic message - show single gray tick
+      return <span className={`ml-1 ${tickSize} font-bold text-gray-400 opacity-70`}>✓</span>;
+    }
+
+    if (deliveryStatus?.isRead && deliveryStatus.readBy && deliveryStatus.readBy.length > 0) {
+      // Read - Bright blue double tick
+      return <span className={`ml-1 ${tickSize} font-bold text-blue-500 opacity-100`}>✓✓</span>;
+    } else if (deliveryStatus?.isDelivered && deliveryStatus.deliveredTo && deliveryStatus.deliveredTo.length > 0) {
+      // Delivered - Light gray double tick
       return <span className={`ml-1 ${tickSize} font-bold text-gray-300 opacity-90`}>✓✓</span>;
-    } else {
-      // Sent - Light gray/white for visibility
+    } else if (!isOptimistic) {
+      // Sent but not delivered - single gray tick
       return <span className={`ml-1 ${tickSize} font-bold text-gray-300 opacity-90`}>✓</span>;
     }
+
+    return null;
   };
 
   return (

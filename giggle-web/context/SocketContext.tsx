@@ -61,13 +61,21 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
     setSocket(newSocket);
 
     newSocket.on('connect', () => {
-      console.log('Socket connected');
+      console.log('Socket connected successfully');
       setIsConnected(true);
     });
 
     newSocket.on('disconnect', () => {
       console.log('Socket disconnected');
       setIsConnected(false);
+    });
+
+    newSocket.on('connect_error', (error) => {
+      console.error('Socket connection error:', error);
+    });
+
+    newSocket.on('error', (error) => {
+      console.error('Socket error:', error);
     });
 
     // Helper to update chatStatuses
@@ -112,7 +120,7 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
 
     // GLOBAL message handlers - only for updating chat list/status
     const handleGlobalNewMessage = (data: any) => {
-      console.log('Global new message:', data);
+      console.log('Global new message received:', data);
       updateChatStatus(data.conversationId, (prevStatus: any) => ({
         lastMessage: data,
         unread: typeof data.unread === 'number' ? data.unread : 0,
@@ -121,6 +129,7 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
 
       // Emit messageDelivered if not from current user
       if (auth?.user?.id && data.senderId !== auth.user.id) {
+        console.log('Emitting messageDelivered for received message');
         newSocket.emit('messageDelivered', {
           clientMessageId: data.clientMessageId,
           conversationId: data.conversationId

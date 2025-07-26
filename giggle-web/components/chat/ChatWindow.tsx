@@ -1,35 +1,27 @@
 'use client';
 
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect, useState, useCallback } from 'react';
 import Image from 'next/image';
-import { conversationApi } from '@/api/conversationApi';
+import { useSelector } from 'react-redux';
+import type { RootState } from '@/redux/store';
 import type { Chat, DeliveryStatus } from '@/types/chatDashboardTypes';
 import MessageItem from './MessageItem';
 import DateHeader from './DateHeader';
-import { formatLastSeen, getUserInitials, processMessagesWithDates } from '@/utils/chatHelper';
+import { formatLastSeen, getUserInitials } from '@/utils/chatHelper';
 import UserProfileModal from './UserProfileModal';
 import MobileProfileModal from './MobileProfileModal';
 import { useUI } from '@/hooks/useUI';
 import { useGlobalContext } from '@/context/GlobalContext';
 import { useSocket } from '@/context/SocketContext';
+import { useChatManager, type Message } from '@/hooks/useChatManager';
 
-interface Message {
-  id: number | string;
-  content?: string;
-  text?: string;
-  sender?: {
-    id?: number | string;
-    name?: string;
-    username?: string;
-    profilePicture?: string;
-  };
-  senderId?: number | string;
-  mine?: boolean;
-  createdAt?: string;
-  time?: string;
-  showDateHeader?: boolean;
-  dateHeaderText?: string;
-  deliveryStatus?: DeliveryStatus;
+interface ChatState {
+  messages: Message[];
+  hasMore?: boolean;
+  nextCursor?: number;
+  initialLoading?: boolean;
+  loadingMore?: boolean;
+  error?: string;
 }
 
 interface ChatWindowProps {
@@ -41,9 +33,7 @@ interface ChatWindowProps {
 const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader }) => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const currentUser = useSelector((state: RootState) => state.auth.user);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
@@ -53,26 +43,58 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
   const { chatStatuses } = useGlobalContext();
   const { socket, typingUsers } = useSocket();
 
-  useEffect(() => {
-    if (!chat || isPendingChat) return;
-    setLoading(true);
-    setError(null);
-    conversationApi.getMessages(chat.id)
-      .then((data) => {
-        const processedMessages = processMessagesWithDates(data.messages || []);
-        setMessages(processedMessages);
-      })
-      .catch(() => {
-        setError('Failed to load messages');
-      })
-      .finally(() => setLoading(false));
-  }, [chat, isPendingChat]);
+  // Chat state management
+  const [chatState, setChatState] = useState<ChatState>({
+    messages: [],
+    initialLoading: true,
+    hasMore: false,
+    nextCursor: undefined,
+    error: undefined
+  });
 
+  // Update state handler for useChatManager
+  const handleStateUpdate = useCallback((updates: Partial<ChatState>) => {
+    setChatState(prev => ({ ...prev, ...updates }));
+  }, []);
+
+  // Initialize chat manager
+  const chatManager = useChatManager({
+    socket,
+    conversationId: chat?.id || 0,
+    currentUserId: currentUser?.id || 0,
+    onStateUpdate: handleStateUpdate
+  });
+
+  console.log('[ChatWindow] Chat manager initialized:', { 
+    chatId: chat?.id, 
+    currentUserId: currentUser?.id, 
+    socketConnected: socket?.connected,
+    messageCount: chatState.messages.length 
+  });
+
+  // Process messages with date headers when they change
+  const processedMessages = React.useMemo(() => {
+    if (!chatManager || isPendingChat) return [];
+    return chatManager.getProcessedMessages(chatState.messages);
+  }, [chatState.messages, chatManager, isPendingChat]);
+
+  // Auto-scroll to bottom when new messages arrive
   useEffect(() => {
     if (messagesEndRef.current) {
       messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
     }
-  }, [messages]);
+  }, [processedMessages]);
+
+  // Process message statuses when messages are visible
+  useEffect(() => {
+    if (chatManager && !isPendingChat && processedMessages.length > 0) {
+      // Small delay to ensure messages are rendered
+      const timer = setTimeout(() => {
+        chatManager.processMessageStatuses();
+      }, 500);
+      return () => clearTimeout(timer);
+    }
+  }, [chatManager, processedMessages, isPendingChat]);
 
   // Cleanup typing timeout on unmount
   useEffect(() => {
@@ -91,39 +113,60 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
     );
   }
 
-  if (!isPendingChat && loading) {
+  if (!isPendingChat && chatState.initialLoading) {
     return <div className="flex flex-1 items-center justify-center text-sm">Loading messages...</div>;
   }
 
-  if (!isPendingChat && error) {
-    return <div className="flex flex-1 items-center justify-center text-red-500 text-sm">{error}</div>;
+  if (!isPendingChat && chatState.error) {
+    return <div className="flex flex-1 items-center justify-center text-red-500 text-sm">{chatState.error}</div>;
   }
 
   const handleSend = async () => {
-    if (!input.trim()) return;
+    if (!input.trim() || sending) return;
+    
+    console.log('[ChatWindow] Sending message:', { 
+      content: input.trim(), 
+      isPendingChat, 
+      chatId: chat?.id,
+      chatManager: !!chatManager 
+    });
+    
     setSending(true);
 
     // Stop typing when sending message
-    if (socket && chat && !isPendingChat) {
+    if (socket && chat && !isPendingChat && isTyping) {
       setIsTyping(false);
       socket.emit('stopTyping', { conversationId: chat.id });
     }
 
     try {
-      let conversationId = chat.id;
-      if (isPendingChat && chat.otherUser) {
-        const conv = await conversationApi.createOrGetPersonalConversation(chat.otherUser.id);
-        conversationId = conv.id;
+      if (isPendingChat) {
+        console.log('[ChatWindow] Handling pending chat creation');
+        // Handle pending chat creation (existing logic)
+        let conversationId = chat.id;
+        if (chat.otherUser) {
+          const conversationApi = await import('@/api/conversationApi');
+          const conv = await conversationApi.conversationApi.createOrGetPersonalConversation(chat.otherUser.id);
+          conversationId = conv.id;
+        }
+        await import('@/api/conversationApi').then(api => 
+          api.conversationApi.sendMessage(conversationId, input.trim())
+        );
+      } else {
+        console.log('[ChatWindow] Using chat manager to send message');
+        // Use chat manager for real-time sending
+        const success = await chatManager?.sendMessage(input.trim());
+        console.log('[ChatWindow] Message send result:', success);
       }
-      await conversationApi.sendMessage(conversationId, input.trim());
+      
       setInput('');
       // Keep focus on input after sending
       setTimeout(() => {
         inputRef.current?.focus();
       }, 50);
     } catch (e) {
+      console.error('[ChatWindow] Failed to send message:', e);
       alert('Failed to send message');
-      console.error(e);
     } finally {
       setSending(false);
     }
@@ -135,6 +178,31 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
 
   const handleCloseProfile = () => {
     setShowProfileModal(false);
+  };
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setInput(e.target.value);
+    
+    // Handle typing indicators for real conversations
+    if (!isPendingChat && socket && chat) {
+      if (!isTyping && e.target.value.trim()) {
+        setIsTyping(true);
+        socket.emit('startTyping', { conversationId: chat.id });
+      }
+
+      // Clear existing timeout
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+      }
+
+      // Set new timeout to stop typing
+      typingTimeoutRef.current = setTimeout(() => {
+        if (isTyping) {
+          setIsTyping(false);
+          socket.emit('stopTyping', { conversationId: chat.id });
+        }
+      }, 3000);
+    }
   };
 
   // Render message with date header (like React Native)
@@ -234,7 +302,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
 
         {/* Messages List - Chronological order (oldest to newest) */}
         <div className="space-y-1">
-          {!isPendingChat && messages.map((msg, index) => renderMessage(msg, index))}
+          {!isPendingChat && processedMessages.map((msg, index) => renderMessage(msg, index))}
 
           {/* Typing indicator */}
           {!isPendingChat && chat && typingUsers[chat.id] && typingUsers[chat.id].length > 0 && (
@@ -269,27 +337,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
             color: 'var(--on-surface)'
           }}
           value={input}
-          onChange={e => {
-            setInput(e.target.value);
-            // Handle typing indicators
-            if (!isTyping && socket && chat && !isPendingChat) {
-              setIsTyping(true);
-              socket.emit('startTyping', { conversationId: chat.id });
-            }
-
-            // Clear existing timeout
-            if (typingTimeoutRef.current) {
-              clearTimeout(typingTimeoutRef.current);
-            }
-
-            // Set new timeout to stop typing
-            typingTimeoutRef.current = setTimeout(() => {
-              if (socket && chat && !isPendingChat) {
-                setIsTyping(false);
-                socket.emit('stopTyping', { conversationId: chat.id });
-              }
-            }, 3000);
-          }}
+          onChange={handleInputChange}
           disabled={sending}
           onKeyDown={e => {
             if (e.key === 'Enter') {
