@@ -6,7 +6,7 @@ import Sidebar from '@/components/common/Sidebar';
 import { useRouter } from 'next/navigation';
 import { sendMessageToAI } from '@/api/aiChatApi';
 import { formatAIResponse } from '@/utils/chatHelper';
-import useMediaQuery from '@/hooks/useMediaQuery';
+import { useUI } from '@/hooks/useUI';
 
 // Define a type for AI chat messages
 interface AIMessage {
@@ -26,7 +26,8 @@ const AIChatPage: React.FC = () => {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const router = useRouter();
-  const isDesktop = useMediaQuery('(min-width: 768px)');
+  const { isMobile } = useUI();
+  const isDesktop = !isMobile;
   const [expandedIds, setExpandedIds] = useState<number[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 

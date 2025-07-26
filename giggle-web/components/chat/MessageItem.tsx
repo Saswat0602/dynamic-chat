@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux';
 import type { RootState } from '@/redux/store';
 import type { UserSummary, DeliveryStatus } from '@/types/chatDashboardTypes';
 import { formatTime } from '@/utils/chatHelper';
-import useMediaQuery from '@/hooks/useMediaQuery';
+import { useUI } from '@/hooks/useUI';
 
 interface MessageItemProps {
   message: {
@@ -24,7 +24,7 @@ interface MessageItemProps {
 const MessageItem: React.FC<MessageItemProps> = ({ message, isGroup }) => {
   const currentUser = useSelector((state: RootState) => state.auth.user);
   const isSent = message.senderId === currentUser?.id || message.mine;
-  const isMobile = useMediaQuery('(max-width: 768px)');
+  const { isMobile } = useUI();
 
   // Get message content properly
   const getMessageContent = () => {

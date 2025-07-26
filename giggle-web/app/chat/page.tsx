@@ -10,7 +10,7 @@ import { Menu, X, Plus, Bot } from 'lucide-react';
 import type { Chat, UserSummary } from '@/types/chatDashboardTypes';
 import { useDebounce } from '@/hooks/useDebounce';
 import NavBar from '@/components/common/NavBar';
-import useMediaQuery from '@/hooks/useMediaQuery';
+import { useUI } from '@/hooks/useUI';
 import { formatLastSeen } from '@/utils/chatHelper';
 
 const ChatDashboardScreen = () => {
@@ -20,7 +20,8 @@ const ChatDashboardScreen = () => {
   const [showMobileProfile, setShowMobileProfile] = useState(false);
   const debouncedSearch = useDebounce(searchQuery, 200);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const isDesktop = useMediaQuery('(min-width: 768px)');
+  const { isMobile } = useUI();
+  const isDesktop = !isMobile;
 
   // Start chat with a user (pending chat, no conversation created yet)
   const handleStartChat = (user: UserSummary): void => {

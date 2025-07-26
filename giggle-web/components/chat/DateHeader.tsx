@@ -1,12 +1,12 @@
 import React from 'react';
-import useMediaQuery from '@/hooks/useMediaQuery';
+import { useUI } from '@/hooks/useUI';
 
 interface DateHeaderProps {
   text: string;
 }
 
 const DateHeader: React.FC<DateHeaderProps> = ({ text }) => {
-  const isMobile = useMediaQuery('(max-width: 768px)');
+  const { isMobile } = useUI();
 
   return (
     <div className={`flex justify-center items-center ${isMobile ? 'my-2' : 'my-4'}`}>

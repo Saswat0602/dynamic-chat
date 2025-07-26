@@ -3,6 +3,7 @@ import { Metadata } from 'next';
 import './globals.css';
 import { Providers } from '@/components/providers/Providers';
 import AuthWrapper from '@/components/auth/AuthWrapper';
+import ScreenSizeProvider from '@/components/common/ScreenSizeProvider';
 
 export const metadata: Metadata = {
   title: "Giggle",
@@ -39,9 +40,11 @@ export default function RootLayout({
       </head>
       <body>
         <Providers>
-          <AuthWrapper>
-            {children}
-          </AuthWrapper>
+          <ScreenSizeProvider>
+            <AuthWrapper>
+              {children}
+            </AuthWrapper>
+          </ScreenSizeProvider>
         </Providers>
       </body>
     </html>

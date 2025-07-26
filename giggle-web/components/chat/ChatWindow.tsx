@@ -9,6 +9,7 @@ import DateHeader from './DateHeader';
 import { formatLastSeen, getUserInitials, processMessagesWithDates } from '@/utils/chatHelper';
 import UserProfileModal from './UserProfileModal';
 import MobileProfileModal from './MobileProfileModal';
+import { useUI } from '@/hooks/useUI';
 
 interface Message {
   id: number | string;
@@ -44,18 +45,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth <= 768);
-    };
-
-    checkMobile();
-    window.addEventListener('resize', checkMobile);
-
-    return () => window.removeEventListener('resize', checkMobile);
-  }, []);
+  const { isMobile } = useUI();
 
   useEffect(() => {
     if (!chat || isPendingChat) return;
