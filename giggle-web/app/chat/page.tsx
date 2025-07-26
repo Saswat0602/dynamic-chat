@@ -39,28 +39,34 @@ const ChatDashboardScreen = () => {
     searchInputRef.current?.blur();
   };
 
+  // Render mobile layout
   if (!isDesktop) {
-    // MOBILE LAYOUT
     return (
-      <div className="flex flex-col min-h-screen h-screen bg-[var(--background)]">
+      <div className="flex flex-col min-h-screen h-screen" style={{ background: 'var(--background)' }}>
         <NavBar profileImageUrl={undefined} />
         {/* Chat List as main view, ChatWindow as overlay */}
         <div className="flex-1 relative">
           {/* Chat List (hidden when chat is open) */}
           {!selectedChat && (
             <div className="h-full">
-              <div className="p-4 border-b border-[var(--divider)] relative">
+              <div className="p-4 border-b relative" style={{ borderColor: 'var(--divider)' }}>
                 <input
                   ref={searchInputRef}
                   type="text"
                   placeholder="Search chats"
-                  className="w-full px-3 py-2 rounded-lg bg-[var(--input-background)] border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-blue-500 pr-10"
+                  className="w-full px-3 py-2 rounded-lg border focus:outline-none focus:ring-2 focus:ring-blue-500 pr-10"
+                  style={{
+                    backgroundColor: 'var(--input-background)',
+                    borderColor: 'var(--border)',
+                    color: 'var(--on-surface)'
+                  }}
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
                 />
                 {searchQuery && (
                   <button
-                    className="absolute right-7 top-1/2 -translate-y-1/2 p-1 text-[var(--on-surface-variant)] hover:text-red-500 focus:outline-none"
+                    className="absolute right-7 top-1/2 -translate-y-1/2 p-1 hover:text-red-500 focus:outline-none"
+                    style={{ color: 'var(--on-surface-variant)' }}
                     onClick={handleClearSearch}
                     tabIndex={-1}
                     aria-label="Clear search"
@@ -86,8 +92,17 @@ const ChatDashboardScreen = () => {
                   <Bot className="w-7 h-7" />
                 </button>
                 <button
-                  className="p-4 rounded-full bg-[var(--primary)] text-white shadow-lg hover:bg-[var(--primary-variant)] transition-all duration-200 active:scale-95 focus:outline-none"
-                  style={{ boxShadow: '0 4px 16px rgba(0,0,0,0.18)' }}
+                  className="p-4 rounded-full text-white shadow-lg transition-all duration-200 active:scale-95 focus:outline-none"
+                  style={{ 
+                    backgroundColor: 'var(--primary)',
+                    boxShadow: '0 4px 16px rgba(0,0,0,0.18)' 
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.backgroundColor = 'var(--primary-variant)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.backgroundColor = 'var(--primary)';
+                  }}
                   onClick={() => {
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                     setTimeout(() => searchInputRef.current?.focus(), 300);
@@ -101,11 +116,26 @@ const ChatDashboardScreen = () => {
           )}
           {/* Chat Window as full-screen overlay */}
           {selectedChat && (
-            <div className="fixed inset-0 z-50 bg-[var(--background)] flex flex-col transition-transform duration-300 ease-in-out animate-slide-in">
+            <div className="fixed inset-0 z-50 flex flex-col transition-transform duration-300 ease-in-out animate-slide-in"
+                 style={{ background: 'var(--background)' }}>
               {/* Single Mobile Chat Header with Back, Avatar, Name */}
-              <div className="flex items-center gap-3 px-4 py-4 border-b border-[var(--divider)] bg-[var(--surface)] shadow-sm">
+              <div className="flex items-center gap-3 px-4 py-4 border-b shadow-sm"
+                   style={{ 
+                     borderColor: 'var(--divider)', 
+                     backgroundColor: 'var(--surface)' 
+                   }}>
                 <button
-                  className="mr-2 p-2 rounded-full hover:bg-[var(--selected)]"
+                  className="mr-2 p-2 rounded-full"
+                  style={{ 
+                    backgroundColor: 'transparent',
+                    color: 'var(--on-surface)'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.backgroundColor = 'var(--selected)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.backgroundColor = 'transparent';
+                  }}
                   onClick={() => setSelectedChat(null)}
                   aria-label="Back to chat list"
                 >
@@ -116,7 +146,9 @@ const ChatDashboardScreen = () => {
                   alt={selectedChat.name}
                   className="w-9 h-9 rounded-full object-cover mr-2"
                 />
-                <span className="font-semibold text-lg truncate">{selectedChat.name}</span>
+                <span className="font-semibold text-lg truncate" style={{ color: 'var(--on-surface)' }}>
+                  {selectedChat.name}
+                </span>
               </div>
               <div className="flex-1 min-h-0">
                 <ChatWindow chat={selectedChat} isPendingChat={selectedChat?.id === -1} hideHeader />
@@ -128,32 +160,43 @@ const ChatDashboardScreen = () => {
     );
   }
 
-  // DESKTOP LAYOUT (unchanged)
+  // Render desktop layout
   return (
-    <div className="flex min-h-screen h-screen bg-[var(--background)] overflow-x-hidden">
+    <div className="flex min-h-screen h-screen overflow-x-hidden" style={{ background: 'var(--background)' }}>
       {/* Hamburger for mobile */}
       <button
-        className="fixed top-4 left-4 z-50 md:hidden bg-[var(--surface)] p-2 rounded-full shadow-lg"
+        className="fixed top-4 left-4 z-50 md:hidden p-2 rounded-full shadow-lg"
+        style={{ backgroundColor: 'var(--surface)', color: 'var(--primary)' }}
         onClick={() => setSidebarOpen(true)}
         aria-label="Open sidebar"
       >
-        <Menu className="w-6 h-6 text-[var(--primary)]" />
+        <Menu className="w-6 h-6" />
       </button>
       <Sidebar mobileOpen={sidebarOpen} setMobileOpen={setSidebarOpen} />
       <main className="flex flex-1 w-full md:ml-0 min-h-0">
-        <section className="w-[350px] border-r border-[var(--divider)] bg-[var(--surface)] hidden md:block h-full">
-          <div className="p-4 border-b border-[var(--divider)] relative">
+        <section className="w-[350px] border-r hidden md:block h-full"
+                 style={{ 
+                   borderColor: 'var(--divider)', 
+                   backgroundColor: 'var(--surface)' 
+                 }}>
+          <div className="p-4 border-b relative" style={{ borderColor: 'var(--divider)' }}>
             <input
               ref={searchInputRef}
               type="text"
               placeholder="Search chats"
-              className="w-full px-3 py-2 rounded-lg bg-[var(--input-background)] border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-blue-500 pr-10"
+              className="w-full px-3 py-2 rounded-lg border focus:outline-none focus:ring-2 focus:ring-blue-500 pr-10"
+              style={{
+                backgroundColor: 'var(--input-background)',
+                borderColor: 'var(--border)',
+                color: 'var(--on-surface)'
+              }}
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
             />
             {searchQuery && (
               <button
-                className="absolute right-7 top-1/2 -translate-y-1/2 p-1 text-[var(--on-surface-variant)] hover:text-red-500 focus:outline-none"
+                className="absolute right-7 top-1/2 -translate-y-1/2 p-1 hover:text-red-500 focus:outline-none"
+                style={{ color: 'var(--on-surface-variant)' }}
                 onClick={handleClearSearch}
                 tabIndex={-1}
                 aria-label="Clear search"
@@ -169,7 +212,7 @@ const ChatDashboardScreen = () => {
             onStartChat={handleStartChat}
           />
         </section>
-        <section className="flex-1 bg-[var(--surface-variant)] flex flex-col min-h-0">
+        <section className="flex-1 flex flex-col min-h-0" style={{ backgroundColor: 'var(--surface-variant)' }}>
           <ChatWindow chat={selectedChat} isPendingChat={selectedChat?.id === -1} />
         </section>
       </main>

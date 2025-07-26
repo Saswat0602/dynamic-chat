@@ -10,11 +10,27 @@ export interface UserSummary {
   statusMessage?: string;
 }
 
+export interface DeliveryStatus {
+  isDelivered: boolean;
+  deliveredTo: number[];
+  isRead: boolean;
+  readBy: number[];
+}
+
+export interface LastMessageObj {
+  id: number | null;
+  content: string;
+  createdAt: string | null;
+  sender?: UserSummary | null;
+  deliveryStatus: DeliveryStatus;
+  clientMessageId?: string | null;
+}
+
 export interface Chat {
   id: number;
   name: string;
   lastMessage: string;
-  lastMessageObj?: any;
+  lastMessageObj?: LastMessageObj;
   time: string;
   unread: number;
   avatar?: string;

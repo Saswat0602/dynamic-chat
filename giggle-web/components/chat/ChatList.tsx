@@ -2,8 +2,10 @@ import React, { useMemo, useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useGetUserConversationsQuery } from '@/redux/slices/conversationsApi';
 import type { Chat, UserSummary } from '@/types/chatDashboardTypes';
-import { getNormalizedLastMessageObj } from '@/utils/chatHelper';
+import { getNormalizedLastMessageObj, formatTime } from '@/utils/chatHelper';
 import { userApi } from '@/api/userApi';
+import { useSelector } from 'react-redux';
+import type { RootState } from '@/redux/store';
 
 interface ChatListProps {
   onSelectConversation: (chat: Chat) => void;
@@ -23,27 +25,30 @@ const ChatList: React.FC<ChatListProps> = ({ onSelectConversation, selectedConve
   const { data: conversations = [], isLoading } = useGetUserConversationsQuery();
   const [userResults, setUserResults] = useState<UserSummary[]>([]);
   const [userLoading, setUserLoading] = useState(false);
+  const currentUser = useSelector((state: RootState) => state.auth.user);
 
   // Filter and normalize chats
   const filteredChats = useMemo(() => {
     return conversations
       .map((chat: Chat) => {
-        const lastMessageObj = getNormalizedLastMessageObj(chat);
+        const lastMessageObj = getNormalizedLastMessageObj(chat) as import('@/types/chatDashboardTypes').LastMessageObj | null;
+        if (!lastMessageObj) return null;
         return {
           ...chat,
           lastMessageObj,
-          lastMessage: lastMessageObj?.content || '',
-          time: lastMessageObj?.createdAt || chat.time || '',
+          lastMessage: lastMessageObj.content || '',
+          time: lastMessageObj.createdAt || chat.time || '',
         };
       })
-      .filter((chat: Chat) => {
+      .filter((chat: Chat | null) => {
+        if (!chat) return false;
         const q = searchQuery.trim().toLowerCase();
         if (!q) return true;
         return (
           chat.name.toLowerCase().includes(q) ||
           (chat.lastMessage && chat.lastMessage.toLowerCase().includes(q))
         );
-      });
+      }) as Chat[];
   }, [conversations, searchQuery]);
 
   // Backend user search (debounced)
@@ -81,40 +86,81 @@ const ChatList: React.FC<ChatListProps> = ({ onSelectConversation, selectedConve
         ) : (
           <>
             {/* Chats */}
-            {filteredChats.map((chat: Chat) => (
-              <div
-                key={chat.id}
-                className={`flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-[var(--selected)] transition-colors border-b border-[var(--divider)] ${selectedConversationId === chat.id ? 'bg-[var(--selected)]' : ''}`}
-                onClick={() => onSelectConversation(chat)}
-              >
-                <Image
-                  src={chat.avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(chat.name || 'User')}
-                  alt={chat.name}
-                  width={48}
-                  height={48}
-                  className="w-12 h-12 rounded-full object-cover"
-                />
-                <div className="flex-1 min-w-0">
-                  <div className="flex justify-between items-center">
-                    <span className="font-semibold truncate">{highlightMatch(chat.name, searchQuery)}</span>
-                    <span className="text-xs text-[var(--on-surface-variant)]">
-                      {chat.time ? new Date(chat.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
-                    </span>
-                  </div>
-                  <div className="text-sm text-[var(--on-surface-variant)] truncate">
-                    {highlightMatch(chat.lastMessage, searchQuery)}
+            {filteredChats.map((chat: Chat) => {
+              // Tick logic
+              let tickIcon = null;
+              if (chat.lastMessageObj && chat.lastMessageObj.sender && currentUser && chat.lastMessageObj.sender.id === currentUser.id) {
+                const deliveryStatus = chat.lastMessageObj.deliveryStatus;
+                if (deliveryStatus?.isRead && deliveryStatus.readBy?.length) {
+                  tickIcon = <span style={{ color: '#0e31e3', fontSize: 14, marginRight: 4, opacity: 0.9 }}>✓✓</span>; // blue double
+                } else if (deliveryStatus?.isDelivered && deliveryStatus.deliveredTo?.length) {
+                  tickIcon = <span style={{ color: '#a8a8a8', fontSize: 14, marginRight: 4, opacity: 0.8 }}>✓✓</span>; // gray double
+                } else {
+                  tickIcon = <span style={{ color: '#a8a8a8', fontSize: 14, marginRight: 4, opacity: 0.8 }}>✓</span>; // single
+                }
+              }
+              return (
+                <div
+                  key={chat.id}
+                  className={`flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors border-b`}
+                  style={{
+                    backgroundColor: selectedConversationId === chat.id ? 'var(--selected)' : 'transparent',
+                    borderColor: 'var(--divider)'
+                  }}
+                  onMouseEnter={(e) => {
+                    if (selectedConversationId !== chat.id) {
+                      e.currentTarget.style.backgroundColor = 'var(--surface-variant)';
+                    }
+                  }}
+                  onMouseLeave={(e) => {
+                    if (selectedConversationId !== chat.id) {
+                      e.currentTarget.style.backgroundColor = 'transparent';
+                    }
+                  }}
+                  onClick={() => onSelectConversation(chat)}
+                >
+                  <Image
+                    src={chat.avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(chat.name || 'User')}
+                    alt={chat.name}
+                    width={48}
+                    height={48}
+                    className="w-12 h-12 rounded-full object-cover"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <div className="flex justify-between items-center">
+                      <span className="font-semibold truncate" style={{ color: 'var(--on-surface)' }}>
+                        {highlightMatch(chat.name, searchQuery)}
+                      </span>
+                      <span className="text-xs" style={{ color: 'var(--on-surface-variant)' }}>
+                        {chat.time ? formatTime(chat.time) : ''}
+                      </span>
+                    </div>
+                    <div className="text-sm truncate flex items-center" style={{ color: 'var(--on-surface-variant)' }}>
+                      {tickIcon}
+                      {highlightMatch(chat.lastMessage, searchQuery)}
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
             {/* New users from search */}
             {newUsers.length > 0 && (
-              <div className="px-4 pt-2 pb-1 text-xs text-[var(--on-surface-variant)]">Users</div>
+              <div className="px-4 pt-2 pb-1 text-xs" style={{ color: 'var(--on-surface-variant)' }}>Users</div>
             )}
             {newUsers.map((user: UserSummary) => (
               <div
                 key={user.id}
-                className="flex items-center gap-3 px-4 py-3 border-b border-[var(--divider)] bg-[var(--surface)] cursor-pointer hover:bg-[var(--selected)]"
+                className="flex items-center gap-3 px-4 py-3 border-b cursor-pointer transition-colors"
+                style={{ 
+                  borderColor: 'var(--divider)',
+                  backgroundColor: 'var(--surface)'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = 'var(--selected)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = 'var(--surface)';
+                }}
                 onClick={() => onStartChat(user)}
               >
                 <Image
@@ -125,11 +171,25 @@ const ChatList: React.FC<ChatListProps> = ({ onSelectConversation, selectedConve
                   className="w-12 h-12 rounded-full object-cover"
                 />
                 <div className="flex-1 min-w-0">
-                  <span className="font-semibold truncate">{highlightMatch(user.name, searchQuery)}</span>
-                  <div className="text-xs text-[var(--on-surface-variant)] truncate">{user.username}</div>
+                  <span className="font-semibold truncate" style={{ color: 'var(--on-surface)' }}>
+                    {highlightMatch(user.name, searchQuery)}
+                  </span>
+                  <div className="text-xs truncate" style={{ color: 'var(--on-surface-variant)' }}>
+                    {user.username}
+                  </div>
                 </div>
                 <button
-                  className="ml-2 px-3 py-1 rounded bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition-colors"
+                  className="ml-2 px-3 py-1 rounded text-xs font-semibold transition-colors"
+                  style={{
+                    backgroundColor: 'var(--primary)',
+                    color: 'var(--on-primary)'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.backgroundColor = 'var(--primary-variant)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.backgroundColor = 'var(--primary)';
+                  }}
                   onClick={e => { e.stopPropagation(); onStartChat(user); }}
                 >
                   Start chat

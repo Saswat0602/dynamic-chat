@@ -57,19 +57,30 @@ export function getNormalizedLastMessageObj(chat: any, statusObj?: any) {
   // Prefer the lastMessage from statusObj if available
   const lastMsg = statusObj?.lastMessage || chat.lastMessageObj || chat.lastMessage;
   if (lastMsg && typeof lastMsg === 'object' && 'id' in lastMsg) {
+    let sender: import('@/types/chatDashboardTypes').UserSummary | null | undefined = undefined;
+    if (lastMsg.sender && typeof lastMsg.sender === 'object') {
+      // Fill missing fields with defaults
+      sender = {
+        id: lastMsg.sender.id,
+        name: lastMsg.sender.name || '',
+        username: lastMsg.sender.username || '',
+        phoneNumber: lastMsg.sender.phoneNumber || '',
+        profilePicture: lastMsg.sender.profilePicture || '',
+        isOnline: typeof lastMsg.sender.isOnline === 'boolean' ? lastMsg.sender.isOnline : false,
+      };
+    }
     return {
       id: lastMsg.id,
       content: lastMsg.content,
       createdAt: lastMsg.createdAt,
-      sender: lastMsg.sender && typeof lastMsg.sender === 'object'
-        ? {
-            id: lastMsg.sender.id,
-            name: lastMsg.sender.name,
-            profilePicture: lastMsg.sender.profilePicture,
-          }
-        : undefined,
-      deliveryStatus: lastMsg.deliveryStatus,
-      clientMessageId: lastMsg.clientMessageId,
+      sender,
+      deliveryStatus: lastMsg.deliveryStatus || {
+        isDelivered: false,
+        deliveredTo: [],
+        isRead: false,
+        readBy: [],
+      },
+      clientMessageId: lastMsg.clientMessageId || null,
     };
   }
   if (typeof lastMsg === 'string' && lastMsg.length > 0) {
@@ -88,5 +99,85 @@ export function getNormalizedLastMessageObj(chat: any, statusObj?: any) {
     };
   }
   return null;
+}
+
+export function formatTime(isoString: string) {
+  if (!isoString) return '';
+  const messageDate = new Date(isoString);
+  const now = new Date();
+  if (isNaN(messageDate.getTime())) return '';
+  const isSameDay =
+    messageDate.getFullYear() === now.getFullYear() &&
+    messageDate.getMonth() === now.getMonth() &&
+    messageDate.getDate() === now.getDate();
+  if (isSameDay) {
+    let hours = messageDate.getHours();
+    const minutes = messageDate.getMinutes();
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    hours = hours % 12;
+    hours = hours || 12;
+    const formattedMinutes = minutes < 10 ? `0${minutes}` : minutes;
+    return `${hours}:${formattedMinutes} ${ampm}`;
+  } else {
+    const yesterday = new Date(now);
+    yesterday.setDate(yesterday.getDate() - 1);
+    const isYesterday =
+      messageDate.getFullYear() === yesterday.getFullYear() &&
+      messageDate.getMonth() === yesterday.getMonth() &&
+      messageDate.getDate() === yesterday.getDate();
+    if (isYesterday) {
+      return 'Yesterday';
+    } else {
+      const day = messageDate.getDate();
+      const monthName = messageDate.toLocaleString('default', { month: 'long' });
+      return `${day} ${monthName}`;
+    }
+  }
+}
+
+export function formatLastSeen(lastSeen: string) {
+  if (!lastSeen) return '';
+
+  const date = new Date(lastSeen);
+  const now = new Date();
+
+  const stripTime = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+  const today = stripTime(now);
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate() - 1);
+
+  const messageDate = stripTime(date);
+
+  // AM/PM time
+  const time = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+
+  const daysOfWeek = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const months = ['January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'];
+
+  const prefix = 'last seen';
+
+  if (messageDate.getTime() === today.getTime()) {
+      return `${prefix} today at ${time}`;
+  }
+
+  if (messageDate.getTime() === yesterday.getTime()) {
+      return `${prefix} yesterday at ${time}`;
+  }
+
+  const diffMs = today.getTime() - messageDate.getTime();
+  const diffDays = diffMs / (1000 * 60 * 60 * 24);
+
+  if (diffDays < 7) {
+      return `${prefix} ${daysOfWeek[date.getDay()]} at ${time}`;
+  }
+
+  return `${prefix} ${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()} at ${time}`;
+}
+
+export function getUserInitials(name: string) {
+  if (!name) return 'U';
+  return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
 }
 
