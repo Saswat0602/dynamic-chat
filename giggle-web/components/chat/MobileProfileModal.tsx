@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, Phone, Video, BellOff, Camera } from 'lucide-react';
 import { formatLastSeen } from '@/utils/chatHelper';
 import type { UserSummary } from '@/types/chatDashboardTypes';
+import { useGlobalContext } from '@/context/GlobalContext';
 
 interface MobileProfileModalProps {
   isVisible: boolean;
@@ -11,12 +12,15 @@ interface MobileProfileModalProps {
 
 const MobileProfileModal: React.FC<MobileProfileModalProps> = ({ isVisible, onClose, user }) => {
   const [selectedTab, setSelectedTab] = useState('Media');
+  const { chatStatuses } = useGlobalContext();
 
   if (!isVisible) return null;
 
   const getOnlineStatus = (user?: UserSummary) => {
     if (!user) return '';
-    if (user.isOnline) return 'Online';
+    const realTimeStatus = chatStatuses?.[String(user.id)];
+    if (realTimeStatus?.isOnline) return 'Online';
+    if (realTimeStatus?.lastSeen) return formatLastSeen(realTimeStatus.lastSeen);
     if (user.lastSeen) return formatLastSeen(user.lastSeen);
     return 'Last seen recently';
   };

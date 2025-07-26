@@ -14,6 +14,7 @@ import { useUI } from '@/hooks/useUI';
 import { formatLastSeen, getUserInitials } from '@/utils/chatHelper';
 import { useSelector } from 'react-redux';
 import type { RootState } from '@/redux/store';
+import { useGlobalContext } from '@/context/GlobalContext';
 
 const ChatDashboardScreen = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -25,9 +26,11 @@ const ChatDashboardScreen = () => {
   const { isMobile } = useUI();
   const isDesktop = !isMobile;
   const currentUser = useSelector((state: RootState) => state.auth.user);
+  const { chatStatuses } = useGlobalContext();
 
   // Start chat with a user (pending chat, no conversation created yet)
   const handleStartChat = (user: UserSummary): void => {
+    const realTimeStatus = chatStatuses?.[String(user.id)];
     setSelectedChat({
       id: -1, // Indicates pending chat
       name: user.name,
@@ -36,7 +39,7 @@ const ChatDashboardScreen = () => {
       lastMessage: '',
       time: '',
       unread: 0,
-      status: user.isOnline ? 'online' : 'offline',
+      status: realTimeStatus?.isOnline ? 'online' : 'offline',
       type: 'personal',
       isGroup: false,
     });

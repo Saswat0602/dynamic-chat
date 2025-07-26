@@ -10,6 +10,8 @@ import { formatLastSeen, getUserInitials, processMessagesWithDates } from '@/uti
 import UserProfileModal from './UserProfileModal';
 import MobileProfileModal from './MobileProfileModal';
 import { useUI } from '@/hooks/useUI';
+import { useGlobalContext } from '@/context/GlobalContext';
+import { useSocket } from '@/context/SocketContext';
 
 interface Message {
   id: number | string;
@@ -45,7 +47,11 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
+  const [isTyping, setIsTyping] = useState(false);
+  const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const { isMobile } = useUI();
+  const { chatStatuses } = useGlobalContext();
+  const { socket, typingUsers } = useSocket();
 
   useEffect(() => {
     if (!chat || isPendingChat) return;
@@ -73,6 +79,15 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
     }
   }, [messages]);
 
+  // Cleanup typing timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+      }
+    };
+  }, []);
+
   if (!chat) {
     return (
       <div className="flex flex-1 items-center justify-center text-[var(--on-surface-variant)] text-lg">
@@ -92,6 +107,13 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
   const handleSend = async () => {
     if (!input.trim()) return;
     setSending(true);
+    
+    // Stop typing when sending message
+    if (socket && chat && !isPendingChat) {
+      setIsTyping(false);
+      socket.emit('stopTyping', { conversationId: chat.id });
+    }
+    
     try {
       let conversationId = chat.id;
       if (isPendingChat && chat.otherUser) {
@@ -156,25 +178,31 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
             borderColor: 'var(--divider)',
             backgroundColor: 'var(--surface)'
           }}>
-          <div
-            className="w-10 h-10 rounded-full object-cover cursor-pointer hover:opacity-80 transition-opacity flex items-center justify-center text-sm font-semibold relative z-20"
-            onClick={handleProfileClick}
-            style={{
-              backgroundColor: chat.avatar ? 'transparent' : 'var(--primary)',
-              color: chat.avatar ? 'transparent' : 'var(--on-primary)',
-              pointerEvents: 'auto'
-            }}
-          >
-            {chat.avatar ? (
-              <Image
-                src={chat.avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(chat.name || 'User')}
-                alt={chat.name}
-                width={40}
-                height={40}
-                className="w-10 h-10 rounded-full object-cover pointer-events-none"
-              />
-            ) : (
-              getUserInitials(chat.name || 'User')
+          <div className="relative">
+            <div
+              className="w-10 h-10 rounded-full object-cover cursor-pointer hover:opacity-80 transition-opacity flex items-center justify-center text-sm font-semibold relative z-20"
+              onClick={handleProfileClick}
+              style={{
+                backgroundColor: chat.avatar ? 'transparent' : 'var(--primary)',
+                color: chat.avatar ? 'transparent' : 'var(--on-primary)',
+                pointerEvents: 'auto'
+              }}
+            >
+              {chat.avatar ? (
+                <Image
+                  src={chat.avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(chat.name || 'User')}
+                  alt={chat.name}
+                  width={40}
+                  height={40}
+                  className="w-10 h-10 rounded-full object-cover pointer-events-none"
+                />
+              ) : (
+                getUserInitials(chat.name || 'User')
+              )}
+            </div>
+            {/* Online indicator for personal chats */}
+            {!chat.isGroup && chat.otherUser && chatStatuses?.[String(chat.otherUser.id)]?.isOnline && (
+              <div className="absolute -bottom-1 -right-1 w-3 h-3 bg-green-500 border-2 border-white rounded-full"></div>
             )}
           </div>
           <div
@@ -186,8 +214,12 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
               {chat.name}
             </div>
             <div className="text-xs capitalize pointer-events-none" style={{ color: 'var(--on-surface-variant)' }}>
-              {chat.otherUser?.isOnline ? 'online' :
-                (chat.otherUser?.lastSeen ? formatLastSeen(chat.otherUser.lastSeen) : chat.status)}
+              {!chat.isGroup && chat.otherUser ? (
+                chatStatuses?.[String(chat.otherUser.id)]?.isOnline ? 'online' :
+                (chatStatuses?.[String(chat.otherUser.id)]?.lastSeen ? formatLastSeen(chatStatuses[String(chat.otherUser.id)].lastSeen!) : 'offline')
+              ) : (
+                chat.status || 'offline'
+              )}
             </div>
           </div>
         </div>
@@ -208,6 +240,19 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
         {/* Messages List - Chronological order (oldest to newest) */}
         <div className="space-y-1">
           {!isPendingChat && messages.map((msg, index) => renderMessage(msg, index))}
+          
+          {/* Typing indicator */}
+          {!isPendingChat && chat && typingUsers[chat.id] && typingUsers[chat.id].length > 0 && (
+            <div className="flex items-center gap-2 px-4 py-2">
+              <div className="flex space-x-1">
+                <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
+                <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
+                <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+              </div>
+              <span className="text-sm text-gray-500">typing...</span>
+            </div>
+          )}
+          
           {/* Scroll anchor */}
           <div ref={messagesEndRef} />
         </div>
@@ -229,7 +274,27 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
             color: 'var(--on-surface)'
           }}
           value={input}
-          onChange={e => setInput(e.target.value)}
+          onChange={e => {
+            setInput(e.target.value);
+            // Handle typing indicators
+            if (!isTyping && socket && chat && !isPendingChat) {
+              setIsTyping(true);
+              socket.emit('startTyping', { conversationId: chat.id });
+            }
+            
+            // Clear existing timeout
+            if (typingTimeoutRef.current) {
+              clearTimeout(typingTimeoutRef.current);
+            }
+            
+            // Set new timeout to stop typing
+            typingTimeoutRef.current = setTimeout(() => {
+              if (socket && chat && !isPendingChat) {
+                setIsTyping(false);
+                socket.emit('stopTyping', { conversationId: chat.id });
+              }
+            }, 3000);
+          }}
           disabled={sending}
           onKeyDown={e => {
             if (e.key === 'Enter') {

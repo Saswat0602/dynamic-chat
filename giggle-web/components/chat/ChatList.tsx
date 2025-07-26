@@ -6,6 +6,7 @@ import { getNormalizedLastMessageObj, formatTime } from '@/utils/chatHelper';
 import { userApi } from '@/api/userApi';
 import { useSelector } from 'react-redux';
 import type { RootState } from '@/redux/store';
+import { useGlobalContext } from '@/context/GlobalContext';
 
 interface ChatListProps {
   onSelectConversation: (chat: Chat) => void;
@@ -26,6 +27,7 @@ const ChatList: React.FC<ChatListProps> = ({ onSelectConversation, selectedConve
   const [userResults, setUserResults] = useState<UserSummary[]>([]);
   const [userLoading, setUserLoading] = useState(false);
   const currentUser = useSelector((state: RootState) => state.auth.user);
+  const { chatStatuses } = useGlobalContext();
 
   // Filter and normalize chats
   const filteredChats = useMemo(() => {
@@ -99,6 +101,12 @@ const ChatList: React.FC<ChatListProps> = ({ onSelectConversation, selectedConve
                   tickIcon = <span style={{ color: '#a8a8a8', fontSize: 14, marginRight: 4, opacity: 0.8 }}>✓</span>; // single
                 }
               }
+              // Determine online status for personal chats
+              let isOnline = false;
+              if (!chat.isGroup && chat.otherUser) {
+                isOnline = !!chatStatuses?.[String(chat.otherUser.id)]?.isOnline;
+              }
+
               return (
                 <div
                   key={chat.id}
@@ -119,13 +127,18 @@ const ChatList: React.FC<ChatListProps> = ({ onSelectConversation, selectedConve
                   }}
                   onClick={() => onSelectConversation(chat)}
                 >
-                  <Image
-                    src={chat.avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(chat.name || 'User')}
-                    alt={chat.name}
-                    width={48}
-                    height={48}
-                    className="w-12 h-12 rounded-full object-cover"
-                  />
+                  <div className="relative">
+                    <Image
+                      src={chat.avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(chat.name || 'User')}
+                      alt={chat.name}
+                      width={48}
+                      height={48}
+                      className="w-12 h-12 rounded-full object-cover"
+                    />
+                    {isOnline && (
+                      <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 border-2 border-white rounded-full"></div>
+                    )}
+                  </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex justify-between items-center">
                       <span className="font-semibold truncate" style={{ color: 'var(--on-surface)' }}>
@@ -147,29 +160,38 @@ const ChatList: React.FC<ChatListProps> = ({ onSelectConversation, selectedConve
             {newUsers.length > 0 && (
               <div className="px-4 pt-2 pb-1 text-xs" style={{ color: 'var(--on-surface-variant)' }}>Users</div>
             )}
-            {newUsers.map((user: UserSummary) => (
-              <div
-                key={user.id}
-                className="flex items-center gap-3 px-4 py-3 border-b cursor-pointer transition-colors"
-                style={{ 
-                  borderColor: 'var(--divider)',
-                  backgroundColor: 'var(--surface)'
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = 'var(--selected)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = 'var(--surface)';
-                }}
-                onClick={() => onStartChat(user)}
-              >
-                <Image
-                  src={user.profilePicture || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(user.name || 'User')}
-                  alt={user.name}
-                  width={48}
-                  height={48}
-                  className="w-12 h-12 rounded-full object-cover"
-                />
+            {newUsers.map((user: UserSummary) => {
+              // Determine online status for new users
+              const isOnline = !!chatStatuses?.[String(user.id)]?.isOnline;
+              
+              return (
+                <div
+                  key={user.id}
+                  className="flex items-center gap-3 px-4 py-3 border-b cursor-pointer transition-colors"
+                  style={{ 
+                    borderColor: 'var(--divider)',
+                    backgroundColor: 'var(--surface)'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.backgroundColor = 'var(--selected)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.backgroundColor = 'var(--surface)';
+                  }}
+                  onClick={() => onStartChat(user)}
+                >
+                  <div className="relative">
+                    <Image
+                      src={user.profilePicture || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(user.name || 'User')}
+                      alt={user.name}
+                      width={48}
+                      height={48}
+                      className="w-12 h-12 rounded-full object-cover"
+                    />
+                    {isOnline && (
+                      <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 border-2 border-white rounded-full"></div>
+                    )}
+                  </div>
                 <div className="flex-1 min-w-0">
                   <span className="font-semibold truncate" style={{ color: 'var(--on-surface)' }}>
                     {highlightMatch(user.name, searchQuery)}
@@ -194,8 +216,9 @@ const ChatList: React.FC<ChatListProps> = ({ onSelectConversation, selectedConve
                 >
                   Start chat
                 </button>
-              </div>
-            ))}
+                </div>
+              );
+            })}
           </>
         )}
       </div>
