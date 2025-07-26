@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
+import Image from 'next/image';
 import Sidebar from '@/components/common/Sidebar';
 import ChatList from '@/components/chat/ChatList';
 import ChatWindow from '@/components/chat/ChatWindow';
@@ -151,12 +152,14 @@ const ChatDashboardScreen = () => {
                 </button>
                 
                 {/* Clickable avatar */}
-                <img
+                <Image
                   src={selectedChat.avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(selectedChat.name || 'User')}
                   alt={selectedChat.name}
+                  width={36}
+                  height={36}
                   className="w-9 h-9 rounded-full object-cover mr-2 cursor-pointer hover:opacity-80 transition-opacity"
-                  onClick={(e) => {
-                    console.log('📷 Mobile avatar clicked!', e);
+                  onClick={() => {
+                    console.log('📷 Mobile avatar clicked!');
                     handleMobileProfileClick();
                   }}
                 />

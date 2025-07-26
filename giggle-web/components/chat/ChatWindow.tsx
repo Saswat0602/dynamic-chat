@@ -1,11 +1,9 @@
 'use client';
 
-import React, { useRef, useEffect, useState, useMemo } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import Image from 'next/image';
-import { useSelector } from 'react-redux';
-import type { RootState } from '@/redux/store';
 import { conversationApi } from '@/api/conversationApi';
-import type { Chat } from '@/types/chatDashboardTypes';
+import type { Chat, DeliveryStatus } from '@/types/chatDashboardTypes';
 import MessageItem from './MessageItem';
 import DateHeader from './DateHeader';
 import { formatLastSeen, getUserInitials, processMessagesWithDates } from '@/utils/chatHelper';
@@ -28,7 +26,7 @@ interface Message {
   time?: string;
   showDateHeader?: boolean;
   dateHeaderText?: string;
-  deliveryStatus?: any;
+  deliveryStatus?: DeliveryStatus;
 }
 
 interface ChatWindowProps {
@@ -47,17 +45,15 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
   const [sending, setSending] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
-  const currentUser = useSelector((state: RootState) => state.auth.user);
 
-  // Check for mobile view
   useEffect(() => {
     const checkMobile = () => {
       setIsMobile(window.innerWidth <= 768);
     };
-    
+
     checkMobile();
     window.addEventListener('resize', checkMobile);
-    
+
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
@@ -68,11 +64,11 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
     conversationApi.getMessages(chat.id)
       .then((data) => {
         console.log('🔥 RAW MESSAGES FROM API:', data.messages);
-        
+
         // Process messages with dates like React Native
         const processedMessages = processMessagesWithDates(data.messages || []);
         console.log('✅ PROCESSED MESSAGES WITH DATES:', processedMessages);
-        
+
         setMessages(processedMessages);
       })
       .catch(() => {
@@ -81,7 +77,6 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
       .finally(() => setLoading(false));
   }, [chat, isPendingChat]);
 
-  // Auto scroll to bottom when messages change
   useEffect(() => {
     if (messagesEndRef.current) {
       messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
@@ -103,11 +98,6 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
   if (!isPendingChat && error) {
     return <div className="flex flex-1 items-center justify-center text-red-500 text-sm">{error}</div>;
   }
-
-  const getSenderName = (msg: Message) => {
-    if (!chat.isGroup) return null;
-    return msg.sender?.name || msg.sender?.username || 'User';
-  };
 
   const handleSend = async () => {
     if (!input.trim()) return;
@@ -197,8 +187,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
               getUserInitials(chat.name || 'User')
             )}
           </div>
-          <div 
-            className="flex-1 min-w-0 cursor-pointer relative z-20" 
+          <div
+            className="flex-1 min-w-0 cursor-pointer relative z-20"
             onClick={handleProfileClick}
             style={{ pointerEvents: 'auto' }}
           >
@@ -212,11 +202,11 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
           </div>
         </div>
       )}
-      
+
       {/* Messages Container - Fixed height and proper scrolling */}
-      <div 
+      <div
         className="flex-1 overflow-y-auto px-4 py-2 flex flex-col"
-        style={{ 
+        style={{
           backgroundColor: 'var(--surface-variant)',
           minHeight: 0,
           maxHeight: '100%'
@@ -224,7 +214,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
       >
         {/* Spacer to push messages to bottom */}
         <div className="flex-1 min-h-0"></div>
-        
+
         {/* Messages List - Chronological order (oldest to newest) */}
         <div className="space-y-1">
           {!isPendingChat && messages.map((msg, index) => renderMessage(msg, index))}
@@ -251,11 +241,11 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
           value={input}
           onChange={e => setInput(e.target.value)}
           disabled={sending}
-          onKeyDown={e => { 
-            if (e.key === 'Enter') { 
-              e.preventDefault(); 
-              handleSend(); 
-            } 
+          onKeyDown={e => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              handleSend();
+            }
           }}
           autoFocus
         />

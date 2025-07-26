@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { X, Phone, Video, BellOff, UserX, Camera } from 'lucide-react';
-import { formatLastSeen, getUserInitials } from '@/utils/chatHelper';
+import { X, Phone, Video, BellOff, Camera } from 'lucide-react';
+import { formatLastSeen } from '@/utils/chatHelper';
 import type { UserSummary } from '@/types/chatDashboardTypes';
 
 interface MobileProfileModalProps {

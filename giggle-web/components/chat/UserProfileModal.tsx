@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import Image from 'next/image';
-import { X, Phone, Video, BellOff, UserX, Mail, Clock } from 'lucide-react';
+// import Image from 'next/image';
+import { X, Phone, Video, BellOff, UserX } from 'lucide-react';
 import { formatLastSeen, getUserInitials } from '@/utils/chatHelper';
 import type { UserSummary } from '@/types/chatDashboardTypes';
 
@@ -107,11 +107,11 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({ isVisible, onClose,
     ? { height: '100vh', display: 'flex', flexDirection: 'column' as const }
     : { maxHeight: '90vh', display: 'flex', flexDirection: 'column' as const, height: undefined };
 
-  // Responsive tab content max height
-  const tabContentMaxHeight =
-    typeof window !== 'undefined' && window.innerWidth <= 768
-      ? 'calc(100vh - 420px)'
-      : '350px';
+  // Responsive tab content max height - commented out as not used
+  // const tabContentMaxHeight =
+  //   typeof window !== 'undefined' && window.innerWidth <= 768
+  //     ? 'calc(100vh - 420px)'
+  //     : '350px';
 
   return (
     <div 

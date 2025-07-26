@@ -21,7 +21,7 @@ interface MessageItemProps {
   chat?: { otherUser?: UserSummary };
 }
 
-const MessageItem: React.FC<MessageItemProps> = ({ message, isGroup, chat }) => {
+const MessageItem: React.FC<MessageItemProps> = ({ message, isGroup }) => {
   const currentUser = useSelector((state: RootState) => state.auth.user);
   const isSent = message.senderId === currentUser?.id || message.mine;
   const isMobile = useMediaQuery('(max-width: 768px)');
