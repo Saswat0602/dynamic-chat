@@ -6,6 +6,9 @@ import { RootState } from '@/redux/store';
 import { updateUserData } from '@/redux/slices/authSlice';
 import api from '@/api/api';
 
+const iconHover = 'transition-all duration-300 hover:scale-110 hover:shadow-lg hover:brightness-125';
+const iconHoverRed = 'transition-all duration-300 hover:scale-110 hover:shadow-lg hover:brightness-125 hover:drop-shadow-[0_0_8px_rgba(239,68,68,0.7)]';
+
 interface ProfileModalsProps {
   showImageModal: boolean;
   setShowImageModal: (show: boolean) => void;
@@ -169,7 +172,9 @@ const ProfileModals: React.FC<ProfileModalsProps> = ({
             style={{ backgroundColor: 'var(--surface-variant)' }}
             disabled={imageUploading}
           >
-                         <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ backgroundColor: 'rgba(59, 130, 246, 0.2)' }}>
+                         <div 
+                className={`w-10 h-10 rounded-full flex items-center justify-center ${iconHover}`}
+                style={{ backgroundColor: 'rgba(59, 130, 246, 0.2)' }}>
                <Eye size={20} style={{ color: '#3b82f6' }} />
              </div>
             <span className="font-medium" style={{ color: 'var(--on-surface)' }}>View photo</span>
@@ -180,7 +185,9 @@ const ProfileModals: React.FC<ProfileModalsProps> = ({
              style={{ backgroundColor: 'var(--surface-variant)' }}
              disabled={imageUploading}
            >
-             <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ backgroundColor: 'rgba(16, 185, 129, 0.2)' }}>
+             <div 
+                className={`w-10 h-10 rounded-full flex items-center justify-center ${iconHover}`}
+                style={{ backgroundColor: 'rgba(16, 185, 129, 0.2)' }}>
                {imageUploading ? (
                  <Loader size={20} className="animate-spin" style={{ color: '#10b981' }} />
                ) : (
@@ -197,7 +204,9 @@ const ProfileModals: React.FC<ProfileModalsProps> = ({
             style={{ backgroundColor: 'var(--surface-variant)' }}
             disabled={imageUploading}
           >
-                         <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ backgroundColor: 'rgba(239, 68, 68, 0.2)' }}>
+                         <div 
+                className={`w-10 h-10 rounded-full flex items-center justify-center ${iconHoverRed}`}
+                style={{ backgroundColor: 'rgba(239, 68, 68, 0.2)' }}>
                <Trash2 size={20} style={{ color: '#ef4444' }} />
              </div>
             <span className="font-medium" style={{ color: 'var(--error)' }}>Remove photo</span>

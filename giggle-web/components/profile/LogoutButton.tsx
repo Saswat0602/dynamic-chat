@@ -21,7 +21,7 @@ const LogoutButton: React.FC = () => {
     <div className="rounded-2xl shadow-lg p-4 md:p-6" style={{ backgroundColor: 'var(--surface)' }}>
       <button
         onClick={handleLogout}
-        className="w-full flex items-center justify-center gap-2 md:gap-3 p-3 md:p-4 rounded-xl transition-colors font-medium hover:opacity-80"
+        className="w-full flex items-center justify-center gap-2 md:gap-3 p-3 md:p-4 rounded-xl transition-all font-medium hover:scale-105 hover:shadow-lg hover:brightness-110 hover:ring-2 hover:ring-red-400"
         style={{ 
           backgroundColor: 'rgba(239, 68, 68, 0.1)',
           color: 'var(--error)',
@@ -37,8 +37,8 @@ const LogoutButton: React.FC = () => {
           </>
         ) : (
           <>
-            <LogOut size={18} className="md:hidden" />
-            <LogOut size={20} className="hidden md:block" />
+            <LogOut size={18} className="md:hidden transition-all duration-300 hover:scale-125 hover:drop-shadow-[0_0_8px_rgba(239,68,68,0.7)]" />
+            <LogOut size={20} className="hidden md:block transition-all duration-300 hover:scale-125 hover:drop-shadow-[0_0_8px_rgba(239,68,68,0.7)]" />
             Logout
           </>
         )}

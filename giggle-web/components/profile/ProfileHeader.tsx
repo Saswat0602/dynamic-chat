@@ -1,10 +1,11 @@
 import React, { useState, useRef, ChangeEvent } from 'react';
-import { Camera, Edit3, Loader } from 'lucide-react';
+import { Camera, Edit3, Loader, Palette } from 'lucide-react';
 import Image from 'next/image';
 import { useSelector, useDispatch } from 'react-redux';
 import { RootState } from '@/redux/store';
 import { updateUserData } from '@/redux/slices/authSlice';
 import api from '@/api/api';
+import CoverThemeModal, { coverThemes } from './CoverThemeModal';
 
 interface ProfileHeaderProps {
   onEditField: (field: 'name' | 'bio', value: string) => void;
@@ -25,13 +26,45 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
 }) => {
   const user = useSelector((state: RootState) => state.auth.user);
   const dispatch = useDispatch();
+  const [showCoverModal, setShowCoverModal] = useState(false);
+  const [currentCoverTheme, setCurrentCoverTheme] = useState(user?.coverTheme || 'ocean');
+
+  const getCurrentGradient = () => {
+    const theme = coverThemes.find(t => t.id === currentCoverTheme);
+    return theme?.gradient || coverThemes[0].gradient;
+  };
+
+  const handleThemeSelect = async (theme: any) => {
+    try {
+      setCurrentCoverTheme(theme.id);
+      const response = await api.patch('/users/me', { coverTheme: theme.id });
+      if (response.data && response.data.user) {
+        dispatch(updateUserData(response.data.user));
+      } else if (response.data) {
+        dispatch(updateUserData(response.data));
+      }
+      setShowCoverModal(false);
+    } catch (error) {
+      console.error('Error updating cover theme:', error);
+    }
+  };
 
   return (
     <div className="rounded-2xl shadow-lg overflow-hidden mb-6" style={{ backgroundColor: 'var(--surface)' }}>
       <div 
-        className="h-32 md:h-40 relative"
-        style={{ background: 'linear-gradient(135deg, var(--primary) 0%, var(--primary-variant) 100%)' }}
-      ></div>
+        className="h-32 md:h-40 relative transition-all duration-500 ease-in-out"
+        style={{ background: getCurrentGradient() }}
+      >
+        {/* Cover Theme Button */}
+        <button
+          onClick={() => setShowCoverModal(true)}
+          className="absolute top-4 right-4 w-8 h-8 md:w-10 md:h-10 rounded-full shadow-lg flex items-center justify-center transition-all duration-300 hover:scale-110 hover:shadow-xl hover:brightness-110"
+          style={{ backgroundColor: 'rgba(255, 255, 255, 0.2)', backdropFilter: 'blur(10px)' }}
+        >
+          <Palette size={16} className="md:hidden text-white drop-shadow-lg" />
+          <Palette size={18} className="hidden md:block text-white drop-shadow-lg" />
+        </button>
+      </div>
       <div className="relative px-4 md:px-6 pb-6">
         {/* Profile Image */}
         <div className="absolute -top-12 md:-top-16 left-4 md:left-6">
@@ -57,7 +90,7 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
              </div>
              <button
                onClick={onShowImageModal}
-               className="absolute bottom-1 md:bottom-2 right-1 md:right-2 w-8 h-8 md:w-10 md:h-10 rounded-full shadow-lg flex items-center justify-center transition-colors"
+               className="absolute bottom-1 md:bottom-2 right-1 md:right-2 w-8 h-8 md:w-10 md:h-10 rounded-full shadow-lg flex items-center justify-center transition-all duration-300 hover:scale-110 hover:shadow-xl hover:brightness-110"
                style={{ backgroundColor: imageUploading ? 'rgba(59, 130, 246, 0.5)' : 'var(--primary)', color: 'var(--on-primary)' }}
                disabled={imageUploading}
              >
@@ -79,11 +112,11 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
         <div className="pt-16 md:pt-20">
           <div className="flex items-center gap-2 md:gap-3 mb-2 flex-wrap">
             <h1 className="text-xl md:text-2xl font-bold" style={{ color: 'var(--on-surface)' }}>{user?.name || 'User'}</h1>
-            <button
-              onClick={() => onEditField('name', user?.name || '')}
-              className="p-1.5 md:p-2 rounded-full transition-colors"
-              style={{ backgroundColor: 'var(--surface-variant)' }}
-            >
+                         <button
+               onClick={() => onEditField('name', user?.name || '')}
+               className="p-1.5 md:p-2 rounded-full transition-all duration-300 hover:scale-110 hover:shadow-lg hover:brightness-110"
+               style={{ backgroundColor: 'var(--surface-variant)' }}
+             >
               <Edit3 size={14} className="md:hidden" style={{ color: 'var(--on-surface-variant)' }} />
               <Edit3 size={16} className="hidden md:block" style={{ color: 'var(--on-surface-variant)' }} />
             </button>
@@ -91,11 +124,11 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
           
           <div className="flex items-start gap-2 md:gap-3 mb-4">
             <p className="flex-1 text-sm md:text-base" style={{ color: 'var(--on-surface-variant)' }}>{user?.bio || 'No bio added yet'}</p>
-            <button
-              onClick={() => onEditField('bio', user?.bio || '')}
-              className="p-1.5 md:p-2 rounded-full transition-colors flex-shrink-0"
-              style={{ backgroundColor: 'var(--surface-variant)' }}
-            >
+                         <button
+               onClick={() => onEditField('bio', user?.bio || '')}
+               className="p-1.5 md:p-2 rounded-full transition-all duration-300 hover:scale-110 hover:shadow-lg hover:brightness-110 flex-shrink-0"
+               style={{ backgroundColor: 'var(--surface-variant)' }}
+             >
               <Edit3 size={14} className="md:hidden" style={{ color: 'var(--on-surface-variant)' }} />
               <Edit3 size={16} className="hidden md:block" style={{ color: 'var(--on-surface-variant)' }} />
             </button>
@@ -105,10 +138,18 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
             <div className="w-2 h-2 md:w-3 md:h-3 rounded-full" style={{ backgroundColor: 'var(--success)' }}></div>
             <span className="text-xs md:text-sm" style={{ color: 'var(--on-surface-variant)' }}>Online</span>
           </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-export default ProfileHeader; 
+                 </div>
+       </div>
+       
+       {/* Cover Theme Modal */}
+       <CoverThemeModal
+         isVisible={showCoverModal}
+         onClose={() => setShowCoverModal(false)}
+         currentTheme={currentCoverTheme}
+         onThemeSelect={handleThemeSelect}
+       />
+     </div>
+   );
+ };
+ 
+ export default ProfileHeader; 
