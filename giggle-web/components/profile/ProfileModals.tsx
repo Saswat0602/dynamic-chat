@@ -5,6 +5,8 @@ import { useSelector, useDispatch } from 'react-redux';
 import { RootState } from '@/redux/store';
 import { updateUserData } from '@/redux/slices/authSlice';
 import api from '@/api/api';
+import CustomGenderPicker from './CustomGenderPicker';
+import CustomDatePicker from './CustomDatePicker';
 
 const iconHover = 'transition-all duration-300 hover:scale-110 hover:shadow-lg hover:brightness-125';
 const iconHoverRed = 'transition-all duration-300 hover:scale-110 hover:shadow-lg hover:brightness-125 hover:drop-shadow-[0_0_8px_rgba(239,68,68,0.7)]';
@@ -27,6 +29,14 @@ interface ProfileModalsProps {
   imageUploading: boolean;
   setImageUploading: (loading: boolean) => void;
 }
+
+const genderOptions = [
+  { value: '', label: 'Select gender' },
+  { value: 'Male', label: 'Male' },
+  { value: 'Female', label: 'Female' },
+  { value: 'Other', label: 'Other' },
+  { value: 'Prefer not to say', label: 'Prefer not to say' },
+];
 
 const ProfileModals: React.FC<ProfileModalsProps> = ({
   showImageModal,
@@ -285,27 +295,20 @@ const ProfileModals: React.FC<ProfileModalsProps> = ({
               autoFocus
             />
           ) : editField === 'gender' ? (
-            <select
-              className="w-full border rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              style={{ borderColor: 'var(--border)', backgroundColor: 'var(--input-background)', color: 'var(--on-surface)' }}
+            <CustomGenderPicker
               value={editValue}
-              onChange={e => setEditValue(e.target.value)}
-              autoFocus
-            >
-              <option value="">Select gender</option>
-              <option value="Male">Male</option>
-              <option value="Female">Female</option>
-              <option value="Other">Other</option>
-              <option value="Prefer not to say">Prefer not to say</option>
-            </select>
+              onChange={val => setEditValue(val)}
+              placeholder="Select gender"
+              className="w-full"
+            />
           ) : editField === 'birthday' ? (
-            <input
-              type="date"
-              className="w-full border rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              style={{ borderColor: 'var(--border)', backgroundColor: 'var(--input-background)', color: 'var(--on-surface)' }}
-              value={editValue ? editValue.slice(0, 10) : ''}
-              onChange={e => setEditValue(e.target.value)}
+            <CustomDatePicker
+              selected={editValue ? new Date(editValue) : null}
+              onChange={date => setEditValue(date ? date.toISOString() : '')}
+              placeholderText="Select birthday"
+              maxDate={new Date()}
               autoFocus
+              className="w-full"
             />
           ) : editField === 'location' || editField === 'website' || editField === 'name' ? (
             <input
