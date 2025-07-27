@@ -5,15 +5,12 @@ import { useParams, useRouter } from 'next/navigation';
 import { useSelector } from 'react-redux';
 import type { RootState } from '@/redux/store';
 import ChatWindow from '@/components/chat/ChatWindow';
-import { conversationApi } from '@/api/conversationApi';
 import type { Chat } from '@/types/chatDashboardTypes';
 import { ArrowLeft } from 'lucide-react';
-import { useUI } from '@/hooks/useUI';
 
 const ChatScreen = () => {
   const params = useParams();
   const router = useRouter();
-  const { isMobile } = useUI();
   const conversationId = typeof params.conversationId === 'string' ? parseInt(params.conversationId, 10) : null;
   const [chat, setChat] = useState<Chat | null>(null);
   const [loading, setLoading] = useState(true);

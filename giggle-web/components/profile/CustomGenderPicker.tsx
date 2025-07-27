@@ -26,7 +26,8 @@ const CustomGenderPicker: React.FC<CustomGenderPickerProps> = ({
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (pickerRef.current && !(pickerRef.current as any).contains(event.target)) {
+      const target = event.target as Node;
+      if (pickerRef.current && !pickerRef.current.contains(target)) {
         setIsOpen(false);
       }
     };

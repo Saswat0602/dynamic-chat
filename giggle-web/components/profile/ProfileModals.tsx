@@ -1,5 +1,5 @@
 import React, { useRef, ChangeEvent } from 'react';
-import { Camera, X, Upload, Eye, Trash2, Save, Loader } from 'lucide-react';
+import { X, Upload, Eye, Trash2, Save, Loader } from 'lucide-react';
 import Image from 'next/image';
 import { useSelector, useDispatch } from 'react-redux';
 import { RootState } from '@/redux/store';
@@ -29,14 +29,6 @@ interface ProfileModalsProps {
   imageUploading: boolean;
   setImageUploading: (loading: boolean) => void;
 }
-
-const genderOptions = [
-  { value: '', label: 'Select gender' },
-  { value: 'Male', label: 'Male' },
-  { value: 'Female', label: 'Female' },
-  { value: 'Other', label: 'Other' },
-  { value: 'Prefer not to say', label: 'Prefer not to say' },
-];
 
 const ProfileModals: React.FC<ProfileModalsProps> = ({
   showImageModal,
@@ -68,7 +60,6 @@ const ProfileModals: React.FC<ProfileModalsProps> = ({
          const formData = new FormData();
          formData.append('file', file);
          let url = null;
-         let uploadError = null;
          
          // Try Cloudinary first
          try {
@@ -78,7 +69,6 @@ const ProfileModals: React.FC<ProfileModalsProps> = ({
            }
          } catch (err) {
            console.log('Cloudinary upload failed:', err);
-           uploadError = err;
          }
          
          // Try ImageKit if Cloudinary failed
@@ -90,7 +80,6 @@ const ProfileModals: React.FC<ProfileModalsProps> = ({
              }
            } catch (err) {
              console.log('ImageKit upload failed:', err);
-             uploadError = err;
            }
          }
          
@@ -131,7 +120,7 @@ const ProfileModals: React.FC<ProfileModalsProps> = ({
         dispatch(updateUserData(response.data));
       }
       setCurrentImage(defaultImage);
-    } catch (e) {
+    } catch {
       alert('Failed to remove photo. Please try again.');
     } finally {
       setImageUploading(false);
@@ -144,7 +133,14 @@ const ProfileModals: React.FC<ProfileModalsProps> = ({
     if (!editField || !editValue.trim()) return;
     setEditLoading(true);
     try {
-      const payload: any = {};
+      const payload: {
+        name?: string;
+        bio?: string;
+        gender?: string;
+        birthday?: string;
+        location?: string;
+        website?: string;
+      } = {};
       if (editField === 'name') payload.name = editValue.trim();
       if (editField === 'bio') payload.bio = editValue.trim();
       if (editField === 'gender') payload.gender = editValue.trim();
@@ -158,7 +154,7 @@ const ProfileModals: React.FC<ProfileModalsProps> = ({
         dispatch(updateUserData(response.data));
       }
       setEditField(null);
-    } catch (e) {
+    } catch {
       alert('Failed to update profile. Please try again.');
     } finally {
       setEditLoading(false);
@@ -246,7 +242,7 @@ const ProfileModals: React.FC<ProfileModalsProps> = ({
         </button>
         <div 
           className="relative w-full h-full flex items-center justify-center"
-          onClick={(e) => e.stopPropagation()}
+          onClick={(e: React.MouseEvent<HTMLElement>) => e.stopPropagation()}
         >
           <Image
             src={currentImage}

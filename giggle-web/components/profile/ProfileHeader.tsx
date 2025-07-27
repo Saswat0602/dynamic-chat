@@ -1,4 +1,4 @@
-import React, { useState, useRef, ChangeEvent } from 'react';
+import React, { useState } from 'react';
 import { Camera, Edit3, Loader, Palette } from 'lucide-react';
 import Image from 'next/image';
 import { useSelector, useDispatch } from 'react-redux';
@@ -11,18 +11,21 @@ interface ProfileHeaderProps {
   onEditField: (field: 'name' | 'bio', value: string) => void;
   onShowImageModal: () => void;
   currentImage: string;
-  setCurrentImage: (url: string) => void;
   imageUploading: boolean;
-  setImageUploading: (loading: boolean) => void;
+}
+
+interface CoverTheme {
+  id: string;
+  name: string;
+  gradient: string;
+  colors: string[];
 }
 
 const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   onEditField,
   onShowImageModal,
   currentImage,
-  setCurrentImage,
   imageUploading,
-  setImageUploading
 }) => {
   const user = useSelector((state: RootState) => state.auth.user);
   const dispatch = useDispatch();
@@ -34,7 +37,7 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
     return theme?.gradient || coverThemes[0].gradient;
   };
 
-  const handleThemeSelect = async (theme: any) => {
+  const handleThemeSelect = async (theme: CoverTheme) => {
     try {
       setCurrentCoverTheme(theme.id);
       const response = await api.patch('/users/me', { coverTheme: theme.id });
@@ -44,7 +47,7 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
         dispatch(updateUserData(response.data));
       }
       setShowCoverModal(false);
-    } catch (error) {
+    } catch (error: unknown) {
       console.error('Error updating cover theme:', error);
     }
   };

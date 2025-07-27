@@ -16,7 +16,6 @@ import { useGlobalContext } from '@/context/GlobalContext';
 import { useSocket } from '@/context/SocketContext';
 import { useChatManager } from '@/hooks/useChatManager';
 import DebugPanel from './DebugPanel';
-import TypingIndicator from './TypingIndicator';
 
 interface ChatWindowProps {
   chat: Chat | null;
@@ -54,7 +53,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
 
   // Only initialize chatManager if we have valid parameters
   const shouldInitializeChatManager = socket && chat?.id && currentUser?.id && !isPendingChat;
-  
+
   const chatManager = useChatManager({
     socket,
     conversationId: shouldInitializeChatManager ? chat.id : 0,
@@ -88,10 +87,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
     }
   }, [processedMessages]);
 
-  // Process message statuses when messages are visible
   useEffect(() => {
     if (chatManager && !isPendingChat && processedMessages.length > 0) {
-      // Small delay to ensure messages are rendered
       const timer = setTimeout(() => {
         chatManager.processMessageStatuses();
       }, 500);
@@ -99,10 +96,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
     }
   }, [chatManager, processedMessages, isPendingChat]);
 
-  // Reset unread count when conversation is selected
   useEffect(() => {
     if (chat && chat.id && !isPendingChat) {
-      // Reset unread count for this conversation
       setChatStatuses(prev => ({
         ...prev,
         [chat.id]: {
@@ -111,9 +106,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
         }
       }));
     }
-  }, [chat?.id, isPendingChat, setChatStatuses]);
+  }, [chat, chat?.id, isPendingChat, setChatStatuses]);
 
-  // Cleanup typing timeout on unmount
   useEffect(() => {
     return () => {
       if (typingTimeoutRef.current) {
@@ -197,7 +191,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
         socketId: socket?.id,
         chatManagerExists: !!chatManager
       });
-      
+
       // Show more specific error message
       let errorMessage = 'Failed to send message';
       if (e instanceof Error) {
@@ -374,13 +368,13 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
         }}>
         {/* Connection Status Indicator */}
         <div className="flex items-center gap-1 text-xs" style={{ color: 'var(--on-surface-variant)' }}>
-          <div 
+          <div
             className={`w-2 h-2 rounded-full ${isConnected ? 'bg-green-500' : 'bg-red-500'}`}
             title={isConnected ? 'Connected' : 'Disconnected'}
           ></div>
           <span>{isConnected ? 'Connected' : 'Disconnected'}</span>
         </div>
-        
+
         <input
           ref={inputRef}
           type="text"
@@ -428,11 +422,11 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
           user={chat?.otherUser}
         />
       )}
-      
+
       {/* Debug Panel */}
-      <DebugPanel 
-        isVisible={showDebugPanel} 
-        onToggle={() => setShowDebugPanel(!showDebugPanel)} 
+      <DebugPanel
+        isVisible={showDebugPanel}
+        onToggle={() => setShowDebugPanel(!showDebugPanel)}
       />
     </div>
   );

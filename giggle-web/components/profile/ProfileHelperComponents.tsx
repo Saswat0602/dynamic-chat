@@ -1,5 +1,11 @@
 import { Edit3 } from "lucide-react";
-import { InfoItemProps } from "./ProfileView";
+// Define InfoItemProps here since it is not exported from ProfileView
+export interface InfoItemProps {
+    icon: React.ComponentType<{ size?: number; className?: string }>;
+    label: string;
+    value: string;
+    link?: string;
+}
 
 export const InfoItem: React.FC<InfoItemProps> = ({ icon: Icon, label, value, link }) => (
     <div className="flex items-center gap-4 py-4 px-6 border-b border-gray-100 dark:border-[var(--divider)] hover:bg-gray-50 dark:hover:bg-[var(--surface-variant)] transition-colors">

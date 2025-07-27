@@ -1,5 +1,5 @@
 
-import React, { useState, useRef, useEffect, RefObject } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { ChevronLeft, ChevronRight, Calendar } from 'lucide-react';
 
 interface CustomDatePickerProps {
@@ -20,7 +20,6 @@ const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
   className = ""
 }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const [currentDate, setCurrentDate] = useState<Date | null>(selected || new Date());
   const [viewDate, setViewDate] = useState<Date>(selected || new Date());
   const [showMonthDropdown, setShowMonthDropdown] = useState(false);
   const [showYearDropdown, setShowYearDropdown] = useState(false);
@@ -42,14 +41,14 @@ const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (calendarRef.current && !(calendarRef.current as any).contains(event.target) &&
-        inputRef.current && !(inputRef.current as any).contains(event.target)) {
+      const target = event.target as Node;
+      if (calendarRef.current && !calendarRef.current.contains(target) &&
+        inputRef.current && !inputRef.current.contains(target)) {
         setIsOpen(false);
         setShowMonthDropdown(false);
         setShowYearDropdown(false);
       }
     };
-
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
@@ -85,7 +84,6 @@ const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
   const handleDateClick = (date: Date | null) => {
     if (!date || (maxDate && date > maxDate)) return;
 
-    setCurrentDate(date);
     onChange(date);
     setIsOpen(false);
   };
@@ -242,14 +240,14 @@ const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                           backgroundColor: index === viewDate.getMonth() ? 'var(--selected)' : 'transparent'
                         }}
                         onClick={() => handleMonthSelect(index)}
-                        onMouseEnter={(e) => {
+                        onMouseEnter={(e: React.MouseEvent<HTMLElement>) => {
                           if (index !== viewDate.getMonth()) {
-                            (e.target as HTMLElement).style.backgroundColor = 'var(--pressed)';
+                            (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--pressed)';
                           }
                         }}
-                        onMouseLeave={(e) => {
+                        onMouseLeave={(e: React.MouseEvent<HTMLElement>) => {
                           if (index !== viewDate.getMonth()) {
-                            (e.target as HTMLElement).style.backgroundColor = 'transparent';
+                            (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent';
                           }
                         }}
                       >
@@ -291,14 +289,14 @@ const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                           backgroundColor: year === viewDate.getFullYear() ? 'var(--selected)' : 'transparent'
                         }}
                         onClick={() => handleYearSelect(year)}
-                        onMouseEnter={(e) => {
+                        onMouseEnter={(e: React.MouseEvent<HTMLElement>) => {
                           if (year !== viewDate.getFullYear()) {
-                            (e.target as HTMLElement).style.backgroundColor = 'var(--pressed)';
+                            (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--pressed)';
                           }
                         }}
-                        onMouseLeave={(e) => {
+                        onMouseLeave={(e: React.MouseEvent<HTMLElement>) => {
                           if (year !== viewDate.getFullYear()) {
-                            (e.target as HTMLElement).style.backgroundColor = 'transparent';
+                            (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent';
                           }
                         }}
                       >
@@ -369,14 +367,14 @@ const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                             !disabled ? 'transparent' : 'transparent'
                     }}
                     onClick={() => date && !disabled && handleDateClick(date)}
-                    onMouseEnter={(e) => {
+                    onMouseEnter={(e: React.MouseEvent<HTMLElement>) => {
                       if (date && !disabled && !selected) {
-                        (e.target as HTMLElement).style.backgroundColor = 'var(--pressed)';
+                        (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--pressed)';
                       }
                     }}
-                    onMouseLeave={(e) => {
+                    onMouseLeave={(e: React.MouseEvent<HTMLElement>) => {
                       if (date && !disabled && !selected) {
-                        (e.target as HTMLElement).style.backgroundColor = today ? 'var(--selected)' : 'transparent';
+                        (e.currentTarget as HTMLElement).style.backgroundColor = today ? 'var(--selected)' : 'transparent';
                       }
                     }}
                   >

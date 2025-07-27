@@ -34,9 +34,7 @@ const ProfileView = () => {
           onEditField={handleEditField}
           onShowImageModal={() => setShowImageModal(true)}
           currentImage={currentImage}
-          setCurrentImage={setCurrentImage}
           imageUploading={imageUploading}
-          setImageUploading={setImageUploading}
         />
 
         <ContactInformation />
