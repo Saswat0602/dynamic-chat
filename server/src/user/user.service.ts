@@ -148,7 +148,30 @@ export class UserService {
   }
 
   async findById(id: number) {
-    return this.prisma.user.findUnique({ where: { id } });
+    return this.prisma.user.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        email: true,
+        username: true,
+        name: true,
+        phoneNumber: true,
+        profilePicture: true,
+        bio: true,
+        statusMessage: true,
+        isOnline: true,
+        lastSeen: true,
+        fcmToken: true,
+        createdAt: true,
+        isActive: true,
+        isVerified: true,
+        gender: true,
+        birthday: true,
+        location: true,
+        website: true,
+        coverTheme: true,
+      }
+    });
   }
 
   async verifyOTP(email: string, otp: string) {
@@ -246,7 +269,9 @@ export class UserService {
     }
 
     // Only allow updating name, bio, and profilePicture
-    const allowedFields: (keyof UpdateUserDto)[] = ['name', 'bio', 'profilePicture'];
+    const allowedFields: (keyof UpdateUserDto)[] = [
+      'name', 'bio', 'profilePicture', 'gender', 'birthday', 'location', 'website', 'coverTheme'
+    ];
     const safeUpdate: Partial<UpdateUserDto> = {};
     for (const key of allowedFields) {
       if (updateUserDto[key] !== undefined) {

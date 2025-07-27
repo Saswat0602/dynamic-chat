@@ -37,6 +37,12 @@ model User {
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
 
+  gender               String?
+  birthday             DateTime?
+  location             String?
+  website              String?
+  coverTheme           String?
+
   messages         Message[]
   participants     ConversationParticipant[]
   reactions        MessageReaction[]

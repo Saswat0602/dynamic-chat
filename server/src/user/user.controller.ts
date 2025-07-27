@@ -39,6 +39,7 @@ export class UserController {
     return this.userService.findById(Number(id));
   }
 
+  // No code change needed. PATCH /users/me already supports the new fields via UpdateUserDto and user.service.ts.
   @UseGuards(JwtAuthGuard)
   @Patch('me')
   async updateMe(@Request() req, @Body() updateUserDto: UpdateUserDto) {
