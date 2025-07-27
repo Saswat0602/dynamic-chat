@@ -34,23 +34,21 @@ const ChatList: React.FC<ChatListProps> = ({ onSelectConversation, selectedConve
     return conversations
       .map((chat: Chat) => {
         const lastMessageObj = getNormalizedLastMessageObj(chat) as import('@/types/chatDashboardTypes').LastMessageObj | null;
-        if (!lastMessageObj) return null;
         return {
           ...chat,
           lastMessageObj,
-          lastMessage: lastMessageObj.content || '',
-          time: lastMessageObj.createdAt || chat.time || '',
+          lastMessage: lastMessageObj?.content || '',
+          time: lastMessageObj?.createdAt || chat.time || chat.updatedAt || '',
         };
       })
-      .filter((chat: Chat | null) => {
-        if (!chat) return false;
+      .filter((chat) => {
         const q = searchQuery.trim().toLowerCase();
         if (!q) return true;
         return (
           chat.name.toLowerCase().includes(q) ||
           (chat.lastMessage && chat.lastMessage.toLowerCase().includes(q))
         );
-      }) as Chat[];
+      });
   }, [conversations, searchQuery]);
 
   // Backend user search (debounced)
@@ -62,33 +60,51 @@ const ChatList: React.FC<ChatListProps> = ({ onSelectConversation, selectedConve
       return;
     }
     setUserLoading(true);
+    
     userApi.searchUsers(searchQuery.trim()).then(users => {
-      if (active) setUserResults(users);
+      if (active) {
+        const validUsers = Array.isArray(users) ? users : [];
+        setUserResults(validUsers);
+      }
+    }).catch(error => {
+      console.error('Search error:', error);
+      if (active) {
+        setUserResults([]);
+      }
     }).finally(() => {
-      if (active) setUserLoading(false);
+      if (active) {
+        setUserLoading(false);
+      }
     });
+    
     return () => { active = false; };
   }, [searchQuery]);
 
   // Users not already in chats
   const chatUserIds = useMemo(() => new Set(conversations.map((c: Chat) => c.otherUser?.id)), [conversations]);
   const newUsers = useMemo(() => {
-    return userResults.filter(u => !chatUserIds.has(u.id));
+    const validUsers = userResults.filter(u => u && u.id);
+    const usersNotInChats = validUsers.filter(u => !chatUserIds.has(u.id));
+    return usersNotInChats;
   }, [userResults, chatUserIds]);
 
-  const hasResults = filteredChats.length > 0 || newUsers.length > 0;
+  // When searching, we want to show both filtered chats AND new users
+  const hasResults = (searchQuery.trim() && (filteredChats.length > 0 || newUsers.length > 0)) || 
+                     (!searchQuery.trim() && conversations.length > 0);
 
   return (
     <div className="h-[92%] flex flex-col">
       <div className="flex-1 overflow-y-auto">
         {isLoading || userLoading ? (
           <div className="p-4 text-center text-sm">Loading...</div>
-        ) : !hasResults ? (
+        ) : searchQuery.trim() && !hasResults ? (
           <div className="p-4 text-center text-sm text-[var(--on-surface-variant)]">No results found</div>
+        ) : !searchQuery.trim() && conversations.length === 0 ? (
+          <div className="p-4 text-center text-sm text-[var(--on-surface-variant)]">No conversations yet</div>
         ) : (
           <>
             {/* Chats */}
-            {filteredChats.map((chat: Chat) => {
+            {filteredChats.map((chat) => {
               // Tick logic
               let tickIcon = null;
               if (chat.lastMessageObj && chat.lastMessageObj.sender && currentUser && chat.lastMessageObj.sender.id === currentUser.id) {
@@ -150,7 +166,7 @@ const ChatList: React.FC<ChatListProps> = ({ onSelectConversation, selectedConve
                     </div>
                     <div className="text-sm truncate flex items-center" style={{ color: 'var(--on-surface-variant)' }}>
                       {tickIcon}
-                      {highlightMatch(chat.lastMessage, searchQuery)}
+                      {chat.lastMessage ? highlightMatch(chat.lastMessage, searchQuery) : 'No messages yet'}
                     </div>
                   </div>
                 </div>

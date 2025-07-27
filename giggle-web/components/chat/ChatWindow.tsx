@@ -52,12 +52,10 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
     error: undefined
   });
 
-  // Update state handler for useChatManager
   const handleStateUpdate = useCallback((updates: Partial<ChatState>) => {
     setChatState(prev => ({ ...prev, ...updates }));
   }, []);
 
-  // Initialize chat manager
   const chatManager = useChatManager({
     socket,
     conversationId: chat?.id || 0,
@@ -65,14 +63,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
     onStateUpdate: handleStateUpdate
   });
 
-  console.log('[ChatWindow] Chat manager initialized:', { 
-    chatId: chat?.id, 
-    currentUserId: currentUser?.id, 
-    socketConnected: socket?.connected,
-    messageCount: chatState.messages.length 
-  });
 
-  // Process messages with date headers when they change
+
   const processedMessages = React.useMemo(() => {
     if (!chatManager || isPendingChat) return [];
     return chatManager.getProcessedMessages(chatState.messages);
@@ -123,14 +115,9 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
 
   const handleSend = async () => {
     if (!input.trim() || sending) return;
-    
-    console.log('[ChatWindow] Sending message:', { 
-      content: input.trim(), 
-      isPendingChat, 
-      chatId: chat?.id,
-      chatManager: !!chatManager 
-    });
-    
+
+
+
     setSending(true);
 
     // Stop typing when sending message
@@ -141,24 +128,19 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
 
     try {
       if (isPendingChat) {
-        console.log('[ChatWindow] Handling pending chat creation');
-        // Handle pending chat creation (existing logic)
         let conversationId = chat.id;
         if (chat.otherUser) {
           const conversationApi = await import('@/api/conversationApi');
           const conv = await conversationApi.conversationApi.createOrGetPersonalConversation(chat.otherUser.id);
           conversationId = conv.id;
         }
-        await import('@/api/conversationApi').then(api => 
+        await import('@/api/conversationApi').then(api =>
           api.conversationApi.sendMessage(conversationId, input.trim())
         );
       } else {
-        console.log('[ChatWindow] Using chat manager to send message');
-        // Use chat manager for real-time sending
         const success = await chatManager?.sendMessage(input.trim());
-        console.log('[ChatWindow] Message send result:', success);
       }
-      
+
       setInput('');
       // Keep focus on input after sending
       setTimeout(() => {
@@ -182,7 +164,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setInput(e.target.value);
-    
+
     // Handle typing indicators for real conversations
     if (!isPendingChat && socket && chat) {
       if (!isTyping && e.target.value.trim()) {
@@ -205,7 +187,6 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
     }
   };
 
-  // Render message with date header (like React Native)
   const renderMessage = (msg: Message, index: number) => {
     let normalizedSender = undefined;
     if (msg.sender && typeof msg.sender === 'object') {

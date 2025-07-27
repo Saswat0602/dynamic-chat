@@ -56,23 +56,9 @@ export function useChatManager({
   onStateUpdate
 }: UseChatManagerProps) {
 
-  // Validate inputs
-  console.log('[useChatManager] Initializing with:', { 
-    socketConnected: socket?.connected, 
-    conversationId, 
-    currentUserId,
-    socketExists: !!socket 
-  });
 
-  if (!conversationId || conversationId <= 0) {
-    console.warn('[useChatManager] Invalid conversationId:', conversationId);
-  }
 
-  if (!currentUserId || currentUserId <= 0) {
-    console.warn('[useChatManager] Invalid currentUserId:', currentUserId);
-  }
 
-  // Stable refs - these don't cause re-renders
   const messagesRef = useRef<Map<number, Message>>(new Map());
   const deliveryBufferRef = useRef<Map<number, any>>(new Map());
   const isDestroyedRef = useRef(false);
@@ -169,17 +155,8 @@ export function useChatManager({
   // Stable event handlers using refs to avoid stale closures
   const eventHandlers = useMemo(() => ({
     handleNewMessage: (message: Message) => {
-      console.log('[handleNewMessage] Received message:', { 
-        id: message.id, 
-        clientMessageId: message.clientMessageId, 
-        conversationId: message.conversationId,
-        targetConversationId: conversationIdRef.current,
-        senderId: message.senderId 
-      });
-      
       // Only handle messages for THIS conversation
       if (isDestroyedRef.current || message.conversationId !== conversationIdRef.current) {
-        console.log('[handleNewMessage] Ignoring message for different conversation');
         return;
       }
 
@@ -191,14 +168,11 @@ export function useChatManager({
           optimisticMsg = existingMessages.find(
             msg => msg.clientMessageId && msg.clientMessageId === message.clientMessageId
           );
-          console.log('[handleNewMessage] Found optimistic message:', !!optimisticMsg);
         }
 
         if (optimisticMsg) {
-          console.log('[handleNewMessage] Updating optimistic message with real data');
           messageUtils.updateMessage(optimisticMsg.id, message);
         } else {
-          console.log('[handleNewMessage] Adding new message to state');
           messageUtils.addMessage(message);
         }
 
@@ -206,7 +180,6 @@ export function useChatManager({
         if (typeof message.id === 'number') {
           const bufferedEvent = deliveryBufferRef.current.get(message.id);
           if (bufferedEvent) {
-            console.log('[handleNewMessage] Processing buffered delivery event');
             eventHandlers.handleMessageDelivered(bufferedEvent);
             deliveryBufferRef.current.delete(message.id);
           }
@@ -217,26 +190,18 @@ export function useChatManager({
     },
 
     handleMessageDelivered: (data: { messageId: number; clientMessageId?: string; userId: number; deliveredAt: string; conversationId: number }) => {
-      console.log('[handleMessageDelivered] Received delivery data:', data);
-      
-      if (isDestroyedRef.current || data.conversationId !== conversationIdRef.current) {
-        console.log('[handleMessageDelivered] Ignoring delivery for different conversation');
-        return;
-      }
+      if (isDestroyedRef.current || data.conversationId !== conversationIdRef.current) return;
 
       let message = undefined;
       if (typeof data.messageId === 'number') {
         message = messageUtils.findMessage(data.messageId);
       }
       if (!message && data.clientMessageId) {
-        console.log('[handleMessageDelivered] Searching by clientMessageId:', data.clientMessageId);
         // Try to find by clientMessageId (for optimistic messages)
         const allMessages = messageUtils.getMessages();
         message = allMessages.find(msg => msg.clientMessageId === data.clientMessageId);
       }
-      
       if (message) {
-        console.log('[handleMessageDelivered] Found message to update delivery status');
         const currentDeliveredTo = message.deliveryStatus?.deliveredTo || [];
         if (!currentDeliveredTo.includes(data.userId)) {
           // Update by id if possible, else by clientMessageId
@@ -264,23 +229,12 @@ export function useChatManager({
           onStateUpdateRef.current({ messages: messageUtils.getMessages() });
         }
       } else {
-        console.log('[handleMessageDelivered] Message not found, buffering delivery event');
         deliveryBufferRef.current.set(data.messageId, data);
       }
     },
 
     handleMessageRead: (data: { clientMessageId: string; userId: number; readAt: string; conversationId: number }) => {
-      console.log('[handleMessageRead] Received read data:', data);
-      
-      if (isDestroyedRef.current || data.conversationId !== conversationIdRef.current) {
-        console.log('[handleMessageRead] Ignoring read status for different conversation');
-        return;
-      }
-
-      if (!data.clientMessageId) {
-        console.warn('[handleMessageRead] No clientMessageId provided');
-        return;
-      }
+      if (isDestroyedRef.current || data.conversationId !== conversationIdRef.current) return;
 
       const existingMessages = messageUtils.getMessages();
       const message = existingMessages.find(
@@ -288,7 +242,6 @@ export function useChatManager({
       );
 
       if (message) {
-        console.log('[handleMessageRead] Found message to update read status');
         const currentReadBy = message.deliveryStatus?.readBy || [];
         if (!currentReadBy.includes(data.userId) && message.clientMessageId) {
           messageUtils.updateMessage(message.clientMessageId, {
@@ -302,8 +255,6 @@ export function useChatManager({
           });
           onStateUpdateRef.current({ messages: messageUtils.getMessages() });
         }
-      } else {
-        console.log('[handleMessageRead] Message not found for clientMessageId:', data.clientMessageId);
       }
     },
 
@@ -329,22 +280,18 @@ export function useChatManager({
       console.log('[useChatManager] No socket or destroyed, skipping setup');
       return;
     }
-    
-    console.log('[useChatManager] Setting up socket listeners for conversation:', conversationId);
-    
+
+
     const handleNewMessage = (message: Message) => {
-      console.log('[useChatManager] Received newMessage:', message);
       eventHandlers.handleNewMessage(message);
     };
     const handleMessageDelivered = (data: any) => {
-      console.log('[useChatManager] Received messageDelivered:', data);
       if (data.conversationId === conversationId) {
         eventHandlers.handleMessageDelivered(data);
       }
     };
 
     const handleMessageRead = (data: any) => {
-      console.log('[useChatManager] Received messageRead:', data);
       if (data.conversationId === conversationId) {
         eventHandlers.handleMessageRead(data);
       }
@@ -383,13 +330,8 @@ export function useChatManager({
     socket.on('disconnect', handleDisconnect);
     socket.on('reconnect', handleReconnect);
 
-    // Join conversation
-    console.log('[useChatManager] Joining conversation:', conversationId);
-    socket.emit('joinConversation', { conversationId });
 
-    // Cleanup function
     return () => {
-      console.log('[useChatManager] Cleaning up socket listeners');
       const handlers = handlersRef.current;
       if (handlers.handleNewMessage) {
         socket.off('newMessage', handlers.handleNewMessage);
@@ -409,7 +351,7 @@ export function useChatManager({
       if (handlers.handleReconnect) {
         socket.off('reconnect', handlers.handleReconnect);
       }
-      
+
       socket.emit('leaveConversation', { conversationId });
     };
   }, [socket, conversationId, eventHandlers]);
@@ -417,14 +359,11 @@ export function useChatManager({
   // Initialize chat data - separate effect
   useEffect(() => {
     const initializeChat = async () => {
-      console.log('[useChatManager] Initializing chat for conversation:', conversationId);
       try {
         const { messages, hasMore, nextCursor } = await conversationApi.getMessages(conversationId);
-        console.log('[useChatManager] Loaded messages:', { count: messages.length, hasMore, nextCursor });
 
         setTimeout(() => {
           messageUtils.addMessages(messages.reverse());
-          console.log('[useChatManager] Messages added to state:', messageUtils.getMessages().length);
           onStateUpdateRef.current({
             messages: messageUtils.getMessages(),
             hasMore,
@@ -488,29 +427,9 @@ export function useChatManager({
 
       try {
         const clientMessageId = uuidv4();
-        console.log('[useChatManager] Generated clientMessageId:', clientMessageId, 'Type:', typeof clientMessageId, 'Length:', clientMessageId.length);
-        console.log('[useChatManager] Sending message:', { 
-          content: content.trim(), 
-          clientMessageId, 
-          conversationId: conversationIdRef.current,
-          senderId: currentUserIdRef.current,
-          messageType,
-          socketConnected: socket?.connected 
-        });
+
 
         if (socket && socket.connected) {
-          console.log('[useChatManager] Socket available and connected, emitting sendMessage');
-          
-          const messagePayload = {
-            conversationId: conversationIdRef.current,
-            senderId: currentUserIdRef.current,
-            content: content.trim(),
-            messageType,
-            clientMessageId,
-          };
-          
-          console.log('[useChatManager] Socket payload being sent:', JSON.stringify(messagePayload, null, 2));
-          
           const optimisticMessage: Message = {
             id: clientMessageId,
             content: content.trim(),
@@ -535,61 +454,50 @@ export function useChatManager({
           messageUtils.addMessage(optimisticMessage);
           onStateUpdateRef.current({ messages: messageUtils.getMessages() });
 
-          socket.emit('sendMessage', messagePayload);
-          console.log('[useChatManager] Message emitted to socket successfully');
+          socket.emit('sendMessage', {
+            conversationId: conversationIdRef.current,
+            senderId: currentUserIdRef.current,
+            content: content.trim(),
+            messageType,
+            clientMessageId,
+          });
 
           return true;
         } else {
-          console.log('[useChatManager] No socket or not connected, using API');
           const sentMsg = await conversationApi.sendMessage(conversationIdRef.current, content.trim(), messageType, clientMessageId);
           messageUtils.addMessage(sentMsg);
           onStateUpdateRef.current({ messages: messageUtils.getMessages() });
           return true;
         }
       } catch (error) {
-        console.error('[useChatManager] Send message failed:', error);
         return false;
       }
     },
 
     emitDeliveryStatus: (clientMessageId: string) => {
-      if (!clientMessageId || typeof clientMessageId !== 'string' || clientMessageId.trim() === '') {
+      if (!clientMessageId || typeof clientMessageId !== 'string') {
         console.warn('[emitDeliveryStatus] Invalid clientMessageId:', clientMessageId);
         return;
       }
-      if (socket && socket.connected) {
-        console.log('[emitDeliveryStatus] Emitting delivery status for:', clientMessageId);
-        socket.emit('messageDelivered', { clientMessageId: clientMessageId.trim(), conversationId: conversationIdRef.current });
-      } else {
-        console.warn('[emitDeliveryStatus] Socket not connected');
+      if (socket) {
+        socket.emit('messageDelivered', { clientMessageId, conversationId: conversationIdRef.current });
       }
     },
 
     emitReadStatus: (clientMessageId: string) => {
-      if (!clientMessageId || typeof clientMessageId !== 'string' || clientMessageId.trim() === '') {
+      if (!clientMessageId || typeof clientMessageId !== 'string') {
         console.warn('[emitReadStatus] Invalid clientMessageId:', clientMessageId);
         return;
       }
-      if (socket && socket.connected) {
-        console.log('[emitReadStatus] Emitting read status for:', clientMessageId);
-        socket.emit('messageRead', { clientMessageId: clientMessageId.trim(), conversationId: conversationIdRef.current });
-      } else {
-        console.warn('[emitReadStatus] Socket not connected');
+      if (socket) {
+        socket.emit('messageRead', { clientMessageId, conversationId: conversationIdRef.current });
       }
     },
 
     processMessageStatuses: () => {
       if (isDestroyedRef.current) return;
       const recentMessages = messageUtils.getRecentMessages(50);
-      console.log('[processMessageStatuses] Processing statuses for', recentMessages.length, 'messages');
-      
       recentMessages.forEach(msg => {
-        // Skip messages without valid clientMessageId
-        if (!msg.clientMessageId || typeof msg.clientMessageId !== 'string' || msg.clientMessageId.trim() === '') {
-          console.log('[processMessageStatuses] Skipping message without valid clientMessageId:', msg.id);
-          return;
-        }
-        
         if (msg.senderId !== currentUserIdRef.current) {
           const deliveredTo = msg.deliveryStatus?.deliveredTo || [];
           const readBy = msg.deliveryStatus?.readBy || [];
@@ -597,8 +505,7 @@ export function useChatManager({
           const isRead = msg.deliveryStatus?.isRead ?? false;
           const myStatus = msg.deliveryStatus?.myStatus;
 
-          if (!deliveredTo.includes(currentUserIdRef.current) && !readBy.includes(currentUserIdRef.current)) {
-            console.log('[processMessageStatuses] Emitting delivery status for message:', msg.clientMessageId);
+          if (msg.clientMessageId && typeof msg.clientMessageId === 'string' && !deliveredTo.includes(currentUserIdRef.current) && !readBy.includes(currentUserIdRef.current)) {
             api.emitDeliveryStatus(msg.clientMessageId);
             messageUtils.updateMessage(msg.clientMessageId, {
               deliveryStatus: {
@@ -611,8 +518,7 @@ export function useChatManager({
             });
           }
 
-          if (!readBy.includes(currentUserIdRef.current)) {
-            console.log('[processMessageStatuses] Emitting read status for message:', msg.clientMessageId);
+          if (msg.clientMessageId && typeof msg.clientMessageId === 'string' && !readBy.includes(currentUserIdRef.current)) {
             api.emitReadStatus(msg.clientMessageId);
             messageUtils.updateMessage(msg.clientMessageId, {
               deliveryStatus: {

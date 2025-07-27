@@ -30,7 +30,7 @@ export interface Chat {
   id: number;
   name: string;
   lastMessage: string;
-  lastMessageObj?: LastMessageObj;
+  lastMessageObj?: LastMessageObj | null;
   time: string;
   unread: number;
   avatar?: string;
@@ -38,4 +38,5 @@ export interface Chat {
   type: 'personal' | 'group';
   isGroup?: boolean;
   otherUser?: UserSummary;
+  updatedAt?: string;
 }
