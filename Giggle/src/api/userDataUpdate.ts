@@ -39,19 +39,18 @@ export const uploadProfilePicture = async (file: any) => {
         cloudinaryError = err;
     }
 
-    // If Cloudinary failed, try ImageKit
-    // if (!url) {
-    //     try {
-    //         const imagekitRes = await api.post('/imagekit/upload', formData, {
-    //             headers: { 'Content-Type': 'multipart/form-data' },
-    //         });
-    //         if (imagekitRes.data && (imagekitRes.data.url || imagekitRes.data.filePath || imagekitRes.data.fileUrl)) {
-    //             url = imagekitRes.data.url || imagekitRes.data.filePath || imagekitRes.data.fileUrl;
-    //         }
-    //     } catch (err) {
-    //         imagekitError = err;
-    //     }
-    // }
+    if (!url) {
+        try {
+            const imagekitRes = await api.post('/imagekit/upload', formData, {
+                headers: { 'Content-Type': 'multipart/form-data' },
+            });
+            if (imagekitRes.data && (imagekitRes.data.url || imagekitRes.data.filePath || imagekitRes.data.fileUrl)) {
+                url = imagekitRes.data.url || imagekitRes.data.filePath || imagekitRes.data.fileUrl;
+            }
+        } catch (err) {
+            imagekitError = err;
+        }
+    }
 
     if (!url) {
         console.log(cloudinaryError, "cloudinaryError")
