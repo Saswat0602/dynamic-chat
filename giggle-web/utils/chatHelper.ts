@@ -143,8 +143,13 @@ export const getDateKey = (date: Date): string => {
 export const processMessagesWithDates = (messages: Message[]): MessageWithDate[] => {
     if (messages.length === 0) return [];
 
-    // Process in chronological order
-    const chronological = [...messages].reverse();
+    console.log('📅 [processMessagesWithDates] Processing', messages.length, 'messages');
+
+    // Sort messages chronologically (oldest to newest)
+    const chronological = [...messages].sort((a, b) => 
+        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+    );
+    
     const processedMessages: MessageWithDate[] = [];
     let lastDateKey = '';
 
@@ -156,10 +161,26 @@ export const processMessagesWithDates = (messages: Message[]): MessageWithDate[]
         let showDateHeader = false;
         let dateHeaderText = '';
 
+        console.log('📅 [processMessagesWithDates] Processing message:', {
+            index: i,
+            content: currentMessage.content?.substring(0, 20) + '...',
+            createdAt: currentMessage.createdAt,
+            currentDateKey,
+            lastDateKey,
+            willShowHeader: i === 0 || currentDateKey !== lastDateKey
+        });
+
         if (i === 0 || currentDateKey !== lastDateKey) {
             showDateHeader = true;
             dateHeaderText = formatDateForHeader(currentDate);
             lastDateKey = currentDateKey;
+            
+            console.log('📅 [processMessagesWithDates] New date header:', {
+                dateHeaderText,
+                currentDateKey,
+                messageIndex: i,
+                messageContent: currentMessage.content?.substring(0, 20) + '...'
+            });
         }
 
         processedMessages.push({
@@ -169,7 +190,11 @@ export const processMessagesWithDates = (messages: Message[]): MessageWithDate[]
         });
     }
 
-    return processedMessages.reverse();
+    console.log('📅 [processMessagesWithDates] Processed', processedMessages.length, 'messages with', 
+        processedMessages.filter(m => m.showDateHeader).length, 'date headers');
+
+    // Return in chronological order (oldest to newest) - no need to reverse
+    return processedMessages;
 };
 
 export const formatDateForHeader = (date: Date): string => {

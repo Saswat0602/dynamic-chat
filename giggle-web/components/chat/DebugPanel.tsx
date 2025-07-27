@@ -53,7 +53,7 @@ const DebugPanel: React.FC<DebugPanelProps> = ({ isVisible, onToggle }) => {
         </div>
         
         <div>
-          <strong>Ready State:</strong> {(socket?.io as any)?._readyState || 'N/A'}
+          <strong>Ready State:</strong> {(socket?.io as unknown as { _readyState?: string })?._readyState || 'N/A'}
         </div>
       </div>
     </div>
