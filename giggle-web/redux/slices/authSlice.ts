@@ -1,7 +1,8 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
+import { User } from '@/types/authTypes';
 
 interface AuthState {
-  user: any | null;
+  user: User | null;
   accessToken: string;
   refreshToken?: string;
   isAuthenticated: boolean;
@@ -25,7 +26,7 @@ const authSlice = createSlice({
     setAuthData: (
       state,
       action: PayloadAction<{
-        user: any;
+        user: User;
         accessToken: string;
         refreshToken?: string;
       }>
@@ -35,7 +36,6 @@ const authSlice = createSlice({
       state.refreshToken = action.payload.refreshToken || '';
       state.isAuthenticated = !!action.payload.accessToken;
       state.error = null;
-      // Sync refreshToken to localStorage
       if (action.payload.refreshToken) {
         localStorage.setItem('refreshToken', action.payload.refreshToken);
       }
@@ -46,11 +46,10 @@ const authSlice = createSlice({
       state.refreshToken = '';
       state.isAuthenticated = false;
       state.error = null;
-      // Remove refreshToken from localStorage
       localStorage.removeItem('refreshToken');
     },
-    updateUserData: (state, action: PayloadAction<any>) => {
-      state.user = action.payload;
+    updateUserData: (state, action: PayloadAction<User>) => {
+      state.user = { ...state.user, ...action.payload };
     },
     setLoading: (state, action: PayloadAction<boolean>) => {
       state.isLoading = action.payload;

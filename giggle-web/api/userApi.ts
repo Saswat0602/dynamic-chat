@@ -7,7 +7,16 @@ export const userApi = {
   },
 };
 
-export const updateUserProfile = async (data: { name?: string; bio?: string; profilePicture?: string }) => {
+export const updateUserProfile = async (data: {
+  name?: string;
+  bio?: string;
+  profilePicture?: string;
+  gender?: string;
+  birthday?: string;
+  location?: string;
+  website?: string;
+  coverTheme?: string;
+}) => {
   const response = await api.patch('/users/me', data);
   return response.data;
 };

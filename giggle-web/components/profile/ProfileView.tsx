@@ -8,17 +8,18 @@ import PersonalInformation from './PersonalInformation';
 import LogoutButton from './LogoutButton';
 import ProfileModals from './ProfileModals';
 
+type EditableField = 'name' | 'bio' | 'gender' | 'birthday' | 'location' | 'website';
 const ProfileView = () => {
   const user = useSelector((state: RootState) => state.auth.user);
   const [showImageModal, setShowImageModal] = useState(false);
   const [showProfileViewer, setShowProfileViewer] = useState(false);
   const [currentImage, setCurrentImage] = useState<string>(user?.profilePicture || `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.name || 'User')}&background=25D366&color=fff&size=200`);
-  const [editField, setEditField] = useState<'name' | 'bio' | null>(null);
+  const [editField, setEditField] = useState<EditableField | null>(null);
   const [editValue, setEditValue] = useState('');
   const [editLoading, setEditLoading] = useState(false);
   const [imageUploading, setImageUploading] = useState(false);
 
-  const handleEditField = (field: 'name' | 'bio', value: string) => {
+  const handleEditField = (field: EditableField, value: string) => {
     setEditField(field);
     setEditValue(value);
   };
@@ -40,7 +41,7 @@ const ProfileView = () => {
 
         <ContactInformation />
 
-        <PersonalInformation />
+        <PersonalInformation onEditField={handleEditField} />
 
         <LogoutButton />
 

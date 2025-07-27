@@ -1,16 +1,19 @@
 export interface User {
   id: number;
   email: string;
+  username?: string;
   name: string;
   phoneNumber?: string;
   profilePicture?: string;
   bio?: string;
   statusMessage?: string;
-  isOnline: boolean;
-  lastSeen?: Date;
-  fcmToken?: string;
-  isActive: boolean;
-  createdAt: Date;
+  isOnline?: boolean;
+  lastSeen?: string;
+  gender?: string;
+  birthday?: string;
+  location?: string;
+  website?: string;
+  coverTheme?: string;
 }
 
 export interface AuthResponse {

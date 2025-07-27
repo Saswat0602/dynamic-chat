@@ -9,13 +9,15 @@ import api from '@/api/api';
 const iconHover = 'transition-all duration-300 hover:scale-110 hover:shadow-lg hover:brightness-125';
 const iconHoverRed = 'transition-all duration-300 hover:scale-110 hover:shadow-lg hover:brightness-125 hover:drop-shadow-[0_0_8px_rgba(239,68,68,0.7)]';
 
+type EditableField = 'name' | 'bio' | 'gender' | 'birthday' | 'location' | 'website';
+
 interface ProfileModalsProps {
   showImageModal: boolean;
   setShowImageModal: (show: boolean) => void;
   showProfileViewer: boolean;
   setShowProfileViewer: (show: boolean) => void;
-  editField: 'name' | 'bio' | null;
-  setEditField: (field: 'name' | 'bio' | null) => void;
+  editField: EditableField | null;
+  setEditField: (field: EditableField | null) => void;
   editValue: string;
   setEditValue: (value: string) => void;
   editLoading: boolean;
@@ -135,6 +137,10 @@ const ProfileModals: React.FC<ProfileModalsProps> = ({
       const payload: any = {};
       if (editField === 'name') payload.name = editValue.trim();
       if (editField === 'bio') payload.bio = editValue.trim();
+      if (editField === 'gender') payload.gender = editValue.trim();
+      if (editField === 'birthday') payload.birthday = editValue.trim();
+      if (editField === 'location') payload.location = editValue.trim();
+      if (editField === 'website') payload.website = editValue.trim();
       const response = await api.patch('/users/me', payload);
       if (response.data && response.data.user) {
         dispatch(updateUserData(response.data.user));
@@ -260,7 +266,7 @@ const ProfileModals: React.FC<ProfileModalsProps> = ({
           <X size={20} style={{ color: 'var(--on-surface-variant)' }} />
         </button>
         <h3 className="text-xl font-semibold mb-6" style={{ color: 'var(--on-surface)' }}>
-          Edit {editField === 'name' ? 'Name' : 'Bio'}
+          Edit {editField === 'name' ? 'Name' : editField === 'bio' ? 'Bio' : editField === 'gender' ? 'Gender' : editField === 'birthday' ? 'Birthday' : editField === 'location' ? 'Location' : editField === 'website' ? 'Website' : ''}
         </h3>
         <div className="mb-6">
           {editField === 'bio' ? (
@@ -278,20 +284,39 @@ const ProfileModals: React.FC<ProfileModalsProps> = ({
               rows={4}
               autoFocus
             />
-          ) : (
-            <input
+          ) : editField === 'gender' ? (
+            <select
               className="w-full border rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              style={{ 
-                borderColor: 'var(--border)', 
-                backgroundColor: 'var(--input-background)', 
-                color: 'var(--on-surface)'
-              }}
+              style={{ borderColor: 'var(--border)', backgroundColor: 'var(--input-background)', color: 'var(--on-surface)' }}
               value={editValue}
               onChange={e => setEditValue(e.target.value)}
-              placeholder="Enter your name"
+              autoFocus
+            >
+              <option value="">Select gender</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Other">Other</option>
+              <option value="Prefer not to say">Prefer not to say</option>
+            </select>
+          ) : editField === 'birthday' ? (
+            <input
+              type="date"
+              className="w-full border rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              style={{ borderColor: 'var(--border)', backgroundColor: 'var(--input-background)', color: 'var(--on-surface)' }}
+              value={editValue ? editValue.slice(0, 10) : ''}
+              onChange={e => setEditValue(e.target.value)}
               autoFocus
             />
-          )}
+          ) : editField === 'location' || editField === 'website' || editField === 'name' ? (
+            <input
+              className="w-full border rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              style={{ borderColor: 'var(--border)', backgroundColor: 'var(--input-background)', color: 'var(--on-surface)' }}
+              value={editValue}
+              onChange={e => setEditValue(e.target.value)}
+              placeholder={`Enter ${editField}`}
+              autoFocus
+            />
+          ) : null}
           {editField === 'bio' && (
             <div className="flex justify-between items-center mt-2">
               <span className="text-sm" style={{ color: 'var(--on-surface-variant)' }}>Maximum 139 characters</span>
