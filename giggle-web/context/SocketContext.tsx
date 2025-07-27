@@ -141,11 +141,18 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
     // GLOBAL message handlers - only for updating chat list/status
     const handleGlobalNewMessage = (data: any) => {
       console.log('Global new message received:', data);
-      updateChatStatus(data.conversationId, (prevStatus: any) => ({
-        lastMessage: data,
-        unread: typeof data.unread === 'number' ? data.unread : 0,
-        deliveryStatus: data.deliveryStatus || {},
-      }));
+      updateChatStatus(data.conversationId, (prevStatus: any) => {
+        // If message is from another user, increment unread count
+        const isFromOtherUser = auth?.user?.id && data.senderId !== auth.user.id;
+        const currentUnread = prevStatus?.unread || 0;
+        const newUnread = isFromOtherUser ? currentUnread + 1 : (typeof data.unread === 'number' ? data.unread : currentUnread);
+        
+        return {
+          lastMessage: data,
+          unread: newUnread,
+          deliveryStatus: data.deliveryStatus || {},
+        };
+      });
 
       // Emit messageDelivered if not from current user
       if (auth?.user?.id && data.senderId !== auth.user.id) {

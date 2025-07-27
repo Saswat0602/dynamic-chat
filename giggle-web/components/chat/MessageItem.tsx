@@ -39,12 +39,6 @@ const MessageItem: React.FC<MessageItemProps> = ({ message, isGroup }) => {
     return String(content || '');
   };
 
-  // Check if message has line breaks
-  const hasLineBreaks = () => {
-    const content = getMessageContent();
-    return content.includes('\n');
-  };
-
   // Get formatted time
   const getFormattedTime = () => {
     try {
@@ -85,14 +79,23 @@ const MessageItem: React.FC<MessageItemProps> = ({ message, isGroup }) => {
   };
 
   return (
-    <div className={`flex ${isMobile ? 'mb-1' : 'mb-2'} ${isSent ? 'justify-end' : 'justify-start'}`}>
-      <div className={`relative ${isSent ? 'ml-4 sm:ml-8 md:ml-12' : 'mr-4 sm:mr-8 md:mr-12'}`}>
+    <div className={`flex w-full ${isMobile ? 'mb-1' : 'mb-2'} ${isSent ? 'justify-end' : 'justify-start'}`}>
+      <div 
+        className={`flex ${isSent ? 'justify-end' : 'justify-start'} w-full`}
+        style={{ maxWidth: '100%' }}
+      >
         <div
-          className={`${isMobile ? 'px-2 py-1.5' : 'px-3 py-2'} shadow-sm relative rounded-2xl max-w-[85%] min-w-[80px] ${
+          className={`${isMobile ? 'px-3 py-2' : 'px-4 py-2.5'} shadow-sm rounded-2xl relative ${
             isSent 
-              ? 'bg-[var(--primary)] text-white rounded-br-md' 
-              : 'bg-[var(--surface)] text-[var(--on-surface)] border border-[var(--border)] rounded-bl-md'
+              ? 'bg-[var(--primary)] text-white rounded-br-sm' 
+              : 'bg-[var(--surface)] text-[var(--on-surface)] border border-[var(--border)] rounded-bl-sm'
           }`}
+          style={{
+            maxWidth: isMobile ? '75%' : '65%',
+            minWidth: '60px',
+            wordWrap: 'break-word',
+            overflowWrap: 'break-word'
+          }}
         >
           {/* Group sender name */}
           {isGroup && !isSent && message.sender && (
@@ -101,14 +104,14 @@ const MessageItem: React.FC<MessageItemProps> = ({ message, isGroup }) => {
             </div>
           )}
           
-          {/* Message content with proper spacing */}
-          <div className={`${isMobile ? 'pr-12 pb-2' : 'pr-16 pb-4'} ${isMobile ? 'text-sm' : 'text-base'} leading-5 ${hasLineBreaks() ? 'whitespace-pre-wrap' : 'whitespace-nowrap'}`}>
+          {/* Message content */}
+          <div className={`${isMobile ? 'text-sm' : 'text-base'} leading-relaxed break-words`}>
             {getMessageContent()}
           </div>
           
-          {/* Time and tick icon positioned at bottom */}
-          <div className={`absolute ${isMobile ? 'bottom-1 right-1.5' : 'bottom-2 right-2'} flex items-center ${isMobile ? 'text-[10px]' : 'text-xs'} opacity-80`}>
-            <span className={`mr-1 ${isSent ? 'text-white' : 'text-gray-500'}`}>
+          {/* Time and tick icon positioned at bottom right */}
+          <div className={`absolute bottom-1 right-2 flex items-center ${isMobile ? 'text-[10px]' : 'text-xs'} opacity-70`}>
+            <span className={`mr-1 ${isSent ? 'text-white/90' : 'text-gray-500'}`}>
               {getFormattedTime()}
             </span>
             {getTickIcon()}

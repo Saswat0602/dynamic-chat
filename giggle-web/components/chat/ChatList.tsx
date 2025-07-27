@@ -7,6 +7,8 @@ import { userApi } from '@/api/userApi';
 import { useSelector } from 'react-redux';
 import type { RootState } from '@/redux/store';
 import { useGlobalContext } from '@/context/GlobalContext';
+import { useSocket } from '@/context/SocketContext';
+import TypingIndicator from './TypingIndicator';
 
 interface ChatListProps {
   onSelectConversation: (chat: Chat) => void;
@@ -28,17 +30,33 @@ const ChatList: React.FC<ChatListProps> = ({ onSelectConversation, selectedConve
   const [userLoading, setUserLoading] = useState(false);
   const currentUser = useSelector((state: RootState) => state.auth.user);
   const { chatStatuses } = useGlobalContext();
+  const { typingUsers } = useSocket();
 
   // Filter and normalize chats
   const filteredChats = useMemo(() => {
     return conversations
       .map((chat: Chat) => {
+        // Get real-time chat status from GlobalContext
+        const realTimeStatus = chatStatuses[chat.id];
         const lastMessageObj = getNormalizedLastMessageObj(chat) as import('@/types/chatDashboardTypes').LastMessageObj | null;
+        
+        // Use real-time last message if available, otherwise fall back to chat data
+        const realTimeLastMessage = realTimeStatus?.lastMessage;
+        const lastMessage = realTimeLastMessage?.content || lastMessageObj?.content || '';
+        const time = realTimeLastMessage?.createdAt || lastMessageObj?.createdAt || chat.time || chat.updatedAt || '';
+        
+        // Get real-time unread count
+        const unread = (realTimeStatus && typeof realTimeStatus.unread === 'number')
+          ? realTimeStatus.unread
+          : chat.unread || 0;
+        
         return {
           ...chat,
-          lastMessageObj,
-          lastMessage: lastMessageObj?.content || '',
-          time: lastMessageObj?.createdAt || chat.time || chat.updatedAt || '',
+          lastMessageObj: realTimeLastMessage || lastMessageObj,
+          lastMessage,
+          time,
+          unread,
+          realTimeStatus, // Include for typing indicators
         };
       })
       .filter((chat) => {
@@ -49,7 +67,7 @@ const ChatList: React.FC<ChatListProps> = ({ onSelectConversation, selectedConve
           (chat.lastMessage && chat.lastMessage.toLowerCase().includes(q))
         );
       });
-  }, [conversations, searchQuery]);
+  }, [conversations, searchQuery, chatStatuses]);
 
   // Backend user search (debounced)
   useEffect(() => {
@@ -126,7 +144,7 @@ const ChatList: React.FC<ChatListProps> = ({ onSelectConversation, selectedConve
               return (
                 <div
                   key={chat.id}
-                  className={`flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors border-b`}
+                  className={`flex items-center gap-3 px-4 py-3 cursor-pointer transition-all duration-200 border-b hover:bg-[var(--surface-variant)]`}
                   style={{
                     backgroundColor: selectedConversationId === chat.id ? 'var(--selected)' : 'transparent',
                     borderColor: 'var(--divider)'
@@ -160,13 +178,37 @@ const ChatList: React.FC<ChatListProps> = ({ onSelectConversation, selectedConve
                       <span className="font-semibold truncate" style={{ color: 'var(--on-surface)' }}>
                         {highlightMatch(chat.name, searchQuery)}
                       </span>
-                      <span className="text-xs" style={{ color: 'var(--on-surface-variant)' }}>
-                        {chat.time ? formatTime(chat.time) : ''}
-                      </span>
+                      <div className="flex flex-col items-end gap-1">
+                        <span className="text-xs" style={{ color: 'var(--on-surface-variant)' }}>
+                          {chat.time ? formatTime(chat.time) : ''}
+                        </span>
+                        {chat.unread > 0 && (
+                          <div 
+                            className="min-w-[20px] h-5 px-1.5 rounded-full flex items-center justify-center text-xs font-semibold"
+                            style={{
+                              backgroundColor: 'var(--primary)',
+                              color: 'var(--on-primary)'
+                            }}
+                          >
+                            {chat.unread > 99 ? '99+' : chat.unread.toString()}
+                          </div>
+                        )}
+                      </div>
                     </div>
                     <div className="text-sm truncate flex items-center" style={{ color: 'var(--on-surface-variant)' }}>
                       {tickIcon}
-                      {chat.lastMessage ? highlightMatch(chat.lastMessage, searchQuery) : 'No messages yet'}
+                      {(() => {
+                        // Check if someone is typing in this conversation
+                        const conversationTypingUsers = typingUsers[chat.id] || [];
+                        const currentUserId = typeof currentUser?.id === 'string' ? parseInt(currentUser.id, 10) : currentUser?.id;
+                        const otherUserTyping = conversationTypingUsers.filter(userId => userId !== currentUserId);
+                        
+                        if (otherUserTyping.length > 0) {
+                          return <TypingIndicator isVisible={true} />;
+                        }
+                        
+                        return chat.lastMessage ? highlightMatch(chat.lastMessage, searchQuery) : 'No messages yet';
+                      })()}
                     </div>
                   </div>
                 </div>

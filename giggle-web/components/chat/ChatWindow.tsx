@@ -16,6 +16,7 @@ import { useGlobalContext } from '@/context/GlobalContext';
 import { useSocket } from '@/context/SocketContext';
 import { useChatManager } from '@/hooks/useChatManager';
 import DebugPanel from './DebugPanel';
+import TypingIndicator from './TypingIndicator';
 
 interface ChatWindowProps {
   chat: Chat | null;
@@ -34,7 +35,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
   const [showDebugPanel, setShowDebugPanel] = useState(false);
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const { isMobile } = useUI();
-  const { chatStatuses } = useGlobalContext();
+  const { chatStatuses, setChatStatuses } = useGlobalContext();
   const { socket, isConnected, typingUsers } = useSocket();
 
   // Chat state management
@@ -97,6 +98,20 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
       return () => clearTimeout(timer);
     }
   }, [chatManager, processedMessages, isPendingChat]);
+
+  // Reset unread count when conversation is selected
+  useEffect(() => {
+    if (chat && chat.id && !isPendingChat) {
+      // Reset unread count for this conversation
+      setChatStatuses(prev => ({
+        ...prev,
+        [chat.id]: {
+          ...prev[chat.id],
+          unread: 0
+        }
+      }));
+    }
+  }, [chat?.id, isPendingChat, setChatStatuses]);
 
   // Cleanup typing timeout on unmount
   useEffect(() => {
@@ -317,29 +332,33 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
 
       {/* Messages Container - Fixed height and proper scrolling */}
       <div
-        className="flex-1 overflow-y-auto px-4 py-2 flex flex-col"
+        className="flex-1 overflow-y-auto flex flex-col custom-scrollbar"
         style={{
           backgroundColor: 'var(--surface-variant)',
           minHeight: 0,
-          maxHeight: '100%'
+          maxHeight: '100%',
+          scrollbarWidth: 'none', /* Firefox */
+          msOverflowStyle: 'none' /* IE and Edge */
         }}
       >
         {/* Spacer to push messages to bottom */}
         <div className="flex-1 min-h-0"></div>
 
         {/* Messages List - Chronological order (oldest to newest) */}
-        <div className="space-y-1">
+        <div className="px-3 py-1 space-y-1">
           {!isPendingChat && processedMessages.map((msg, index) => renderMessage(msg, index))}
 
           {/* Typing indicator */}
           {!isPendingChat && chat && typingUsers[chat.id] && typingUsers[chat.id].length > 0 && (
             <div className="flex items-center gap-2 px-4 py-2">
-              <div className="flex space-x-1">
-                <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
-                <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
-                <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+              <div className="flex items-center gap-1 px-3 py-2 rounded-2xl bg-[var(--surface)] border border-[var(--border)]">
+                <div className="flex space-x-1">
+                  <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
+                  <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
+                  <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+                </div>
+                <span className="text-sm text-gray-500 ml-2">typing...</span>
               </div>
-              <span className="text-sm text-gray-500">typing...</span>
             </div>
           )}
 
@@ -348,7 +367,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
         </div>
       </div>
 
-      <div className="p-4 border-t flex items-center gap-2 chat-input-sticky"
+      <div className="p-3 border-t flex items-center gap-3 chat-input-sticky"
         style={{
           borderColor: 'var(--divider)',
           backgroundColor: 'var(--surface)'
@@ -366,7 +385,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
           ref={inputRef}
           type="text"
           placeholder={isConnected ? "Type a message..." : "Connecting..."}
-          className="flex-1 px-4 py-2 rounded-full border focus:outline-none"
+          className="flex-1 px-4 py-2.5 rounded-full border focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:ring-opacity-20"
           style={{
             backgroundColor: 'var(--input-background)',
             borderColor: 'var(--border)',
@@ -384,7 +403,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
           autoFocus
         />
         <button
-          className="px-4 py-2 rounded-full font-semibold shadow transition-colors disabled:opacity-50"
+          className="px-5 py-2.5 rounded-full font-semibold shadow-sm transition-all duration-200 disabled:opacity-50 hover:shadow-md active:scale-95"
           style={{
             backgroundColor: 'var(--primary)',
             color: 'var(--on-primary)'
