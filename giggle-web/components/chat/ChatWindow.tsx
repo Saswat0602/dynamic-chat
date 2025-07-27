@@ -4,25 +4,18 @@ import React, { useRef, useEffect, useState, useCallback } from 'react';
 import Image from 'next/image';
 import { useSelector } from 'react-redux';
 import type { RootState } from '@/redux/store';
-import type { Chat, DeliveryStatus } from '@/types/chatDashboardTypes';
+import type { Chat } from '@/types/chatDashboardTypes';
+import type { Message, ChatState } from '@/types/chatScreenTypes';
 import MessageItem from './MessageItem';
 import DateHeader from './DateHeader';
-import { formatLastSeen, getUserInitials } from '@/utils/chatHelper';
+import { formatLastSeen, getUserInitials, processMessagesWithDates } from '@/utils/chatHelper';
 import UserProfileModal from './UserProfileModal';
 import MobileProfileModal from './MobileProfileModal';
 import { useUI } from '@/hooks/useUI';
 import { useGlobalContext } from '@/context/GlobalContext';
 import { useSocket } from '@/context/SocketContext';
-import { useChatManager, type Message } from '@/hooks/useChatManager';
-
-interface ChatState {
-  messages: Message[];
-  hasMore?: boolean;
-  nextCursor?: number;
-  initialLoading?: boolean;
-  loadingMore?: boolean;
-  error?: string;
-}
+import { useChatManager } from '@/hooks/useChatManager';
+import DebugPanel from './DebugPanel';
 
 interface ChatWindowProps {
   chat: Chat | null;
@@ -38,10 +31,11 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
   const [sending, setSending] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
+  const [showDebugPanel, setShowDebugPanel] = useState(false);
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const { isMobile } = useUI();
   const { chatStatuses } = useGlobalContext();
-  const { socket, typingUsers } = useSocket();
+  const { socket, isConnected, typingUsers } = useSocket();
 
   // Chat state management
   const [chatState, setChatState] = useState<ChatState>({
@@ -49,25 +43,41 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
     initialLoading: true,
     hasMore: false,
     nextCursor: undefined,
-    error: undefined
+    error: null
   });
 
   const handleStateUpdate = useCallback((updates: Partial<ChatState>) => {
+    console.log('🔄 [ChatWindow] State update:', updates);
     setChatState(prev => ({ ...prev, ...updates }));
   }, []);
 
+  // Only initialize chatManager if we have valid parameters
+  const shouldInitializeChatManager = socket && chat?.id && currentUser?.id && !isPendingChat;
+  
   const chatManager = useChatManager({
     socket,
-    conversationId: chat?.id || 0,
-    currentUserId: currentUser?.id || 0,
+    conversationId: shouldInitializeChatManager ? chat.id : 0,
+    currentUserId: shouldInitializeChatManager ? currentUser.id : 0,
     onStateUpdate: handleStateUpdate
+  });
+
+  // Debug logging for chat manager setup
+  console.log('🔧 [ChatWindow] Chat manager setup:', {
+    socketExists: !!socket,
+    socketConnected: socket?.connected,
+    socketId: socket?.id,
+    conversationId: chat?.id,
+    currentUserId: currentUser?.id,
+    chatManagerExists: !!chatManager,
+    isPendingChat,
+    shouldInitializeChatManager
   });
 
 
 
   const processedMessages = React.useMemo(() => {
     if (!chatManager || isPendingChat) return [];
-    return chatManager.getProcessedMessages(chatState.messages);
+    return processMessagesWithDates(chatState.messages);
   }, [chatState.messages, chatManager, isPendingChat]);
 
   // Auto-scroll to bottom when new messages arrive
@@ -116,7 +126,13 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
   const handleSend = async () => {
     if (!input.trim() || sending) return;
 
-
+    console.log('📤 [ChatWindow] Starting to send message:', {
+      content: input.trim(),
+      conversationId: chat?.id,
+      isPendingChat,
+      socketConnected: socket?.connected,
+      socketId: socket?.id
+    });
 
     setSending(true);
 
@@ -128,6 +144,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
 
     try {
       if (isPendingChat) {
+        console.log('📤 [ChatWindow] Sending pending chat message');
         let conversationId = chat.id;
         if (chat.otherUser) {
           const conversationApi = await import('@/api/conversationApi');
@@ -138,9 +155,17 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
           api.conversationApi.sendMessage(conversationId, input.trim())
         );
       } else {
-        const success = await chatManager?.sendMessage(input.trim());
+        console.log('📤 [ChatWindow] Sending message via chatManager');
+        if (!chatManager) {
+          throw new Error('ChatManager is not initialized');
+        }
+        const success = await chatManager.sendMessage(input.trim());
+        if (!success) {
+          throw new Error('ChatManager returned false - message send failed');
+        }
       }
 
+      console.log('📤 [ChatWindow] Message sent successfully');
       setInput('');
       // Keep focus on input after sending
       setTimeout(() => {
@@ -148,7 +173,28 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
       }, 50);
     } catch (e) {
       console.error('[ChatWindow] Failed to send message:', e);
-      alert('Failed to send message');
+      console.error('[ChatWindow] Error details:', {
+        message: e instanceof Error ? e.message : 'Unknown error',
+        stack: e instanceof Error ? e.stack : undefined,
+        conversationId: chat?.id,
+        isPendingChat,
+        socketConnected: socket?.connected,
+        socketId: socket?.id,
+        chatManagerExists: !!chatManager
+      });
+      
+      // Show more specific error message
+      let errorMessage = 'Failed to send message';
+      if (e instanceof Error) {
+        if (e.message.includes('network') || e.message.includes('fetch')) {
+          errorMessage = 'Network error - please check your connection';
+        } else if (e.message.includes('socket') || e.message.includes('connection')) {
+          errorMessage = 'Connection lost - trying to reconnect...';
+        } else {
+          errorMessage = `Error: ${e.message}`;
+        }
+      }
+      alert(errorMessage);
     } finally {
       setSending(false);
     }
@@ -307,10 +353,19 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
           borderColor: 'var(--divider)',
           backgroundColor: 'var(--surface)'
         }}>
+        {/* Connection Status Indicator */}
+        <div className="flex items-center gap-1 text-xs" style={{ color: 'var(--on-surface-variant)' }}>
+          <div 
+            className={`w-2 h-2 rounded-full ${isConnected ? 'bg-green-500' : 'bg-red-500'}`}
+            title={isConnected ? 'Connected' : 'Disconnected'}
+          ></div>
+          <span>{isConnected ? 'Connected' : 'Disconnected'}</span>
+        </div>
+        
         <input
           ref={inputRef}
           type="text"
-          placeholder="Type a message..."
+          placeholder={isConnected ? "Type a message..." : "Connecting..."}
           className="flex-1 px-4 py-2 rounded-full border focus:outline-none"
           style={{
             backgroundColor: 'var(--input-background)',
@@ -319,7 +374,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
           }}
           value={input}
           onChange={handleInputChange}
-          disabled={sending}
+          disabled={sending || !isConnected}
           onKeyDown={e => {
             if (e.key === 'Enter') {
               e.preventDefault();
@@ -335,7 +390,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
             color: 'var(--on-primary)'
           }}
           onClick={handleSend}
-          disabled={sending || !input.trim()}
+          disabled={sending || !input.trim() || !isConnected}
         >
           Send
         </button>
@@ -354,6 +409,12 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
           user={chat?.otherUser}
         />
       )}
+      
+      {/* Debug Panel */}
+      <DebugPanel 
+        isVisible={showDebugPanel} 
+        onToggle={() => setShowDebugPanel(!showDebugPanel)} 
+      />
     </div>
   );
 };

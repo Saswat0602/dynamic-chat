@@ -61,21 +61,41 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
     setSocket(newSocket);
 
     newSocket.on('connect', () => {
-      console.log('Socket connected successfully');
+      console.log('🔌 [SocketContext] Socket connected successfully - Socket ID:', newSocket.id);
       setIsConnected(true);
     });
 
-    newSocket.on('disconnect', () => {
-      console.log('Socket disconnected');
+    newSocket.on('disconnect', (reason) => {
+      console.log('🔌 [SocketContext] Socket disconnected - Reason:', reason, 'Socket ID:', newSocket.id);
       setIsConnected(false);
     });
 
     newSocket.on('connect_error', (error) => {
-      console.error('Socket connection error:', error);
+      console.error('🔌 [SocketContext] Socket connection error:', error);
+      console.error('🔌 [SocketContext] Error details:', {
+        message: error.message,
+        stack: error.stack
+      });
     });
 
     newSocket.on('error', (error) => {
-      console.error('Socket error:', error);
+      console.error('🔌 [SocketContext] Socket error:', error);
+    });
+
+    newSocket.on('reconnect', (attemptNumber) => {
+      console.log('🔌 [SocketContext] Socket reconnected after', attemptNumber, 'attempts');
+    });
+
+    newSocket.on('reconnect_attempt', (attemptNumber) => {
+      console.log('🔌 [SocketContext] Socket reconnection attempt:', attemptNumber);
+    });
+
+    newSocket.on('reconnect_error', (error) => {
+      console.error('🔌 [SocketContext] Socket reconnection error:', error);
+    });
+
+    newSocket.on('reconnect_failed', () => {
+      console.error('🔌 [SocketContext] Socket reconnection failed');
     });
 
     // Helper to update chatStatuses
