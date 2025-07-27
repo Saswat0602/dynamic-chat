@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
     domains: [
       'ik.imagekit.io',
       'ui-avatars.com',
+      'res.cloudinary.com',
+      'cloudinary.com',
     ],
   },
 };
