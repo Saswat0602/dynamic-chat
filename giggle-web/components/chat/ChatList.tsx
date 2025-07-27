@@ -128,7 +128,7 @@ const ChatList: React.FC<ChatListProps> = ({ onSelectConversation, selectedConve
               if (chat.lastMessageObj && chat.lastMessageObj.sender && currentUser && chat.lastMessageObj.sender.id === currentUser.id) {
                 const deliveryStatus = chat.lastMessageObj.deliveryStatus;
                 if (deliveryStatus?.isRead && deliveryStatus.readBy?.length) {
-                  tickIcon = <span style={{ color: '#0e31e3', fontSize: 14, marginRight: 4, opacity: 0.9 }}>✓✓</span>; // blue double
+                  tickIcon = <span style={{ color: 'var(--tick-read)', fontSize: 14, marginRight: 4, opacity: 0.9 }}>✓✓</span>; // blue double
                 } else if (deliveryStatus?.isDelivered && deliveryStatus.deliveredTo?.length) {
                   tickIcon = <span style={{ color: '#a8a8a8', fontSize: 14, marginRight: 4, opacity: 0.8 }}>✓✓</span>; // gray double
                 } else {

@@ -65,8 +65,8 @@ const MessageItem: React.FC<MessageItemProps> = ({ message, isGroup }) => {
     }
 
     if (deliveryStatus?.isRead && deliveryStatus.readBy && deliveryStatus.readBy.length > 0) {
-      // Read - Bright blue double tick
-      return <span className={`ml-1 ${tickSize} font-bold text-blue-500 opacity-100`}>✓✓</span>;
+      // Read - Use theme variable for tick color
+      return <span className={`ml-1 ${tickSize} font-bold`} style={{ color: 'var(--tick-read, #00bcd4)' }}>✓✓</span>;
     } else if (deliveryStatus?.isDelivered && deliveryStatus.deliveredTo && deliveryStatus.deliveredTo.length > 0) {
       // Delivered - Light gray double tick
       return <span className={`ml-1 ${tickSize} font-bold text-gray-300 opacity-90`}>✓✓</span>;
@@ -94,7 +94,9 @@ const MessageItem: React.FC<MessageItemProps> = ({ message, isGroup }) => {
             maxWidth: isMobile ? '75%' : '65%',
             minWidth: '60px',
             wordWrap: 'break-word',
-            overflowWrap: 'break-word'
+            overflowWrap: 'break-word',
+            display: 'flex',
+            flexDirection: 'column',
           }}
         >
           {/* Group sender name */}
@@ -103,18 +105,17 @@ const MessageItem: React.FC<MessageItemProps> = ({ message, isGroup }) => {
               {message.sender.name || message.sender.username || 'User'}
             </div>
           )}
-          
-          {/* Message content */}
-          <div className={`${isMobile ? 'text-sm' : 'text-base'} leading-relaxed break-words`}>
-            {getMessageContent()}
-          </div>
-          
-          {/* Time and tick icon positioned at bottom right */}
-          <div className={`absolute bottom-1 right-2 flex items-center ${isMobile ? 'text-[10px]' : 'text-xs'} opacity-70`}>
-            <span className={`mr-1 ${isSent ? 'text-white/90' : 'text-gray-500'}`}>
-              {getFormattedTime()}
-            </span>
-            {getTickIcon()}
+          {/* Message content and time/tick row */}
+          <div style={{width: '100%'}}>
+            <div className={`${isMobile ? 'text-sm' : 'text-base'} leading-relaxed break-words w-full`} style={{wordBreak: 'break-word', marginBottom: isMobile ? 2 : 4}}>
+              {getMessageContent()}
+            </div>
+            <div className="flex items-center justify-end w-full gap-1" style={{marginTop: 2}}>
+              <span className={`${isMobile ? 'text-[10px]' : 'text-xs'} opacity-70 ${isSent ? 'text-white/90' : 'text-gray-500'}`} style={{maxWidth: '80%', textAlign: 'right', whiteSpace: 'nowrap'}}>
+                {getFormattedTime()}
+              </span>
+              {getTickIcon()}
+            </div>
           </div>
         </div>
       </div>

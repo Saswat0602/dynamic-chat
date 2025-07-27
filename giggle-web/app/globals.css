@@ -44,6 +44,7 @@
   --skeleton-shimmer: #f8fafc;
   --glass: rgba(255, 255, 255, 0.25);
   --glass-border: rgba(65, 105, 225, 0.15);
+  --tick-read: #2196f3;
 }
 
 /* Dark theme (Night Mode) - Rich & Luxurious */
@@ -90,6 +91,7 @@
   --skeleton-shimmer: #4b5563;
   --glass: rgba(30, 42, 58, 0.4);
   --glass-border: rgba(99, 102, 241, 0.2);
+  --tick-read: #2196f3;
 }
 
 /* Light theme when explicitly set */
