@@ -16,30 +16,30 @@ export const VISIBLE_CONTENT_CONFIG = {
 } as const;
 
 export const createThrottle = <T extends (...args: any[]) => any>(
-    func: T,
-    limit: number
+  func: T,
+  limit: number
 ): T & { cancel: () => void } => {
-    let inThrottle = false;
-    let lastResult: ReturnType<T>;
-    let timeoutId: NodeJS.Timeout;
+  let inThrottle = false;
+  let lastResult: ReturnType<T>;
+  let timeoutId: NodeJS.Timeout;
 
-    const throttled = ((...args: Parameters<T>): ReturnType<T> => {
-        if (!inThrottle) {
-            lastResult = func(...args);
-            inThrottle = true;
-            timeoutId = setTimeout(() => {
-                inThrottle = false;
-            }, limit);
-        }
-        return lastResult;
-    }) as T & { cancel: () => void };
-
-    throttled.cancel = () => {
-        if (timeoutId) clearTimeout(timeoutId);
+  const throttled = ((...args: Parameters<T>): ReturnType<T> => {
+    if (!inThrottle) {
+      lastResult = func(...args);
+      inThrottle = true;
+      timeoutId = setTimeout(() => {
         inThrottle = false;
-    };
+      }, limit);
+    }
+    return lastResult;
+  }) as T & { cancel: () => void };
 
-    return throttled;
+  throttled.cancel = () => {
+    if (timeoutId) clearTimeout(timeoutId);
+    inThrottle = false;
+  };
+
+  return throttled;
 };
 
 export const createOptimizedScrollHandler = (
@@ -83,7 +83,7 @@ export const createOptimizedScrollHandler = (
 
         // Clear previous timeout
         if (hideTimeout) clearTimeout(hideTimeout);
-        
+
         // Set new timeout
         hideTimeout = setTimeout(() => onShowFloatingDate(false), PERFORMANCE_CONFIG.FLOATING_DATE_HIDE_DELAY);
       }
@@ -92,136 +92,110 @@ export const createOptimizedScrollHandler = (
 };
 
 export const formatLastSeen = (lastSeen: string) => {
-    if (!lastSeen) return '';
+  if (!lastSeen) return '';
 
-    const date = new Date(lastSeen);
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const yesterday = new Date(today);
-    yesterday.setDate(yesterday.getDate() - 1);
-    const stripTime = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const date = new Date(lastSeen);
+  const now = new Date();
+  
+  // Get today's date at midnight for comparison
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+  
+  // Get the last seen date at midnight for comparison
+  const lastSeenDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  
+  // AM/PM time
+  const time = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
 
-    const messageDate = stripTime(date);
-
-    // AM/PM time
-    const time = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-
-    const daysOfWeek = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    const months = ['January', 'February', 'March', 'April', 'May', 'June',
-        'July', 'August', 'September', 'October', 'November', 'December'];
-
-    const prefix = 'last seen';
-
-    if (messageDate.getTime() === today.getTime()) {
-        return `${prefix} today at ${time}`;
-    }
-
-    if (messageDate.getTime() === yesterday.getTime()) {
-        return `${prefix} yesterday at ${time}`;
-    }
-
-    const diffMs = today.getTime() - messageDate.getTime();
-    const diffDays = diffMs / (1000 * 60 * 60 * 24);
-
-    if (diffDays < 7) {
-        return `${prefix} ${daysOfWeek[date.getDay()]} at ${time}`;
-    }
-
-    return `${prefix} ${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()} at ${time}`;
+  // Check if it's today
+  if (lastSeenDate.getTime() === today.getTime()) {
+    return `last seen today at ${time}`;
+  }
+  
+  // Check if it's yesterday
+  if (lastSeenDate.getTime() === yesterday.getTime()) {
+    return `last seen yesterday at ${time}`;
+  }
+  
+  // For older dates, show DD/MM/YYYY format with time
+  const dateStr = date.toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric'
+  });
+  
+  return `last seen ${dateStr} at ${time}`;
 };
 
 export const getUserInitials = (name: string) => {
-    if (!name) return 'U';
-    return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+  if (!name) return 'U';
+  return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
 };
 
 export const getDateKey = (date: Date): string => {
-    const d = new Date(date);
-    return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  const d = new Date(date);
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 };
 
 export const processMessagesWithDates = (messages: Message[]): MessageWithDate[] => {
-    if (messages.length === 0) return [];
+  if (messages.length === 0) return [];
 
-    console.log('📅 [processMessagesWithDates] Processing', messages.length, 'messages');
+  const chronological = [...messages].sort((a, b) =>
+    new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+  );
 
-    // Sort messages chronologically (oldest to newest)
-    const chronological = [...messages].sort((a, b) => 
-        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-    );
-    
-    const processedMessages: MessageWithDate[] = [];
-    let lastDateKey = '';
+  const processedMessages: MessageWithDate[] = [];
+  let lastDateKey = '';
 
-    for (let i = 0; i < chronological.length; i++) {
-        const currentMessage = chronological[i];
-        const currentDate = new Date(currentMessage.createdAt);
-        const currentDateKey = getDateKey(currentDate);
+  for (let i = 0; i < chronological.length; i++) {
+    const currentMessage = chronological[i];
+    const currentDate = new Date(currentMessage.createdAt);
+    const currentDateKey = getDateKey(currentDate);
 
-        let showDateHeader = false;
-        let dateHeaderText = '';
+    let showDateHeader = false;
+    let dateHeaderText = '';
 
-        console.log('📅 [processMessagesWithDates] Processing message:', {
-            index: i,
-            content: currentMessage.content?.substring(0, 20) + '...',
-            createdAt: currentMessage.createdAt,
-            currentDateKey,
-            lastDateKey,
-            willShowHeader: i === 0 || currentDateKey !== lastDateKey
-        });
-
-        if (i === 0 || currentDateKey !== lastDateKey) {
-            showDateHeader = true;
-            dateHeaderText = formatDateForHeader(currentDate);
-            lastDateKey = currentDateKey;
-            
-            console.log('📅 [processMessagesWithDates] New date header:', {
-                dateHeaderText,
-                currentDateKey,
-                messageIndex: i,
-                messageContent: currentMessage.content?.substring(0, 20) + '...'
-            });
-        }
-
-        processedMessages.push({
-            ...currentMessage,
-            showDateHeader,
-            dateHeaderText
-        });
+    if (i === 0 || currentDateKey !== lastDateKey) {
+      showDateHeader = true;
+      dateHeaderText = formatDateForHeader(currentDate);
+      lastDateKey = currentDateKey;
     }
 
-    console.log('📅 [processMessagesWithDates] Processed', processedMessages.length, 'messages with', 
-        processedMessages.filter(m => m.showDateHeader).length, 'date headers');
-
-    // Return in chronological order (oldest to newest) - no need to reverse
-    return processedMessages;
+    processedMessages.push({
+      ...currentMessage,
+      showDateHeader,
+      dateHeaderText
+    });
+  }
+  return processedMessages;
 };
 
 export const formatDateForHeader = (date: Date): string => {
-    const now = new Date();
-    const messageDate = new Date(date);
+  const now = new Date();
+  const messageDate = new Date(date);
 
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const yesterday = new Date(today);
-    yesterday.setDate(yesterday.getDate() - 1);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
 
-    const messageDateStart = new Date(messageDate.getFullYear(), messageDate.getMonth(), messageDate.getDate());
+  const messageDateStart = new Date(messageDate.getFullYear(), messageDate.getMonth(), messageDate.getDate());
 
-    const todayTime = today.getTime();
-    const yesterdayTime = yesterday.getTime();
-    const messageDateTime = messageDateStart.getTime();
+  const todayTime = today.getTime();
+  const yesterdayTime = yesterday.getTime();
+  const messageDateTime = messageDateStart.getTime();
 
-    if (messageDateTime === todayTime) {
-        return 'Today';
-    } else if (messageDateTime === yesterdayTime) {
-        return 'Yesterday';
-    } else {
-        const months = [
-            'January', 'February', 'March', 'April', 'May', 'June',
-            'July', 'August', 'September', 'October', 'November', 'December'
-        ];
-        return `${messageDate.getDate()} ${months[messageDate.getMonth()]} ${messageDate.getFullYear()}`;
-    }
+  if (messageDateTime === todayTime) {
+    return 'Today';
+  } else if (messageDateTime === yesterdayTime) {
+    return 'Yesterday';
+  } else {
+    const months = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'
+    ];
+    return `${messageDate.getDate()} ${months[messageDate.getMonth()]} ${messageDate.getFullYear()}`;
+  }
 };
 
 /**
@@ -328,14 +302,36 @@ export function getNormalizedLastMessageObj(chat: any, statusObj?: any) {
 
 export const formatTime = (isoString: string) => {
   const date = new Date(isoString);
+  const now = new Date();
   
-  // Only show time in AM/PM format
-  const formattedTime = date.toLocaleTimeString('en-US', { 
-    hour: 'numeric', 
-    minute: '2-digit', 
-    hour12: true 
+  // Get today's date at midnight for comparison
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+  
+  // Get the message date at midnight for comparison
+  const messageDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  
+  // Check if it's today
+  if (messageDate.getTime() === today.getTime()) {
+    // Show time in AM/PM format
+    return date.toLocaleTimeString('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true
+    });
+  }
+  
+  // Check if it's yesterday
+  if (messageDate.getTime() === yesterday.getTime()) {
+    return 'Yesterday';
+  }
+  
+  // For older dates, show DD/MM/YYYY format
+  return date.toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric'
   });
-  
-  return formattedTime;
 };
 

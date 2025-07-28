@@ -39,10 +39,17 @@ const MessageItem: React.FC<MessageItemProps> = ({ message, isGroup }) => {
     return String(content || '');
   };
 
-  // Get formatted time
+  // Get formatted time - only show time, no date
   const getFormattedTime = () => {
     try {
-      return message.createdAt ? formatTime(message.createdAt) : '';
+      if (!message.createdAt) return '';
+      
+      const date = new Date(message.createdAt);
+      return date.toLocaleTimeString('en-US', {
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true
+      });
     } catch (error) {
       console.error('Error formatting time:', error);
       return '';

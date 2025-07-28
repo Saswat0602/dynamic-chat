@@ -6,12 +6,12 @@ import Sidebar from '@/components/common/Sidebar';
 import ChatList from '@/components/chat/ChatList';
 import ChatWindow from '@/components/chat/ChatWindow';
 import MobileProfileModal from '@/components/chat/MobileProfileModal';
+import MobileChatHeader from '@/components/chat/MobileChatHeader';
 import { Menu, X, Bot } from 'lucide-react';
 import type { Chat, UserSummary } from '@/types/chatDashboardTypes';
 import { useDebounce } from '@/hooks/useDebounce';
 import NavBar from '@/components/common/NavBar';
 import { useUI } from '@/hooks/useUI';
-import { formatLastSeen } from '@/utils/chatHelper';
 import { useSelector } from 'react-redux';
 import type { RootState } from '@/redux/store';
 import { useGlobalContext } from '@/context/GlobalContext';
@@ -114,64 +114,11 @@ const ChatDashboardScreen = () => {
           {selectedChat && (
             <div className="fixed inset-0 z-50 flex flex-col transition-transform duration-300 ease-in-out animate-slide-in"
                  style={{ background: 'var(--background)' }}>
-              {/* Single Mobile Chat Header with Back, Avatar, Name */}
-              <div className="flex items-center px-3 py-4 border-b shadow-sm"
-                   style={{ 
-                     borderColor: 'var(--divider)', 
-                     backgroundColor: 'var(--surface)' 
-                   }}>
-                <button
-                  className="p-2 rounded-full mr-1"
-                  style={{ 
-                    backgroundColor: 'transparent',
-                    color: 'var(--on-surface)'
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.backgroundColor = 'var(--selected)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor = 'transparent';
-                  }}
-                  onClick={() => setSelectedChat(null)}
-                  aria-label="Back to chat list"
-                >
-                  <svg width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-arrow-left"><path d="M19 12H5" /><path d="m12 19-7-7 7-7" /></svg>
-                </button>
-                
-                {/* Clickable avatar */}
-                <Image
-                  src={selectedChat.avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(selectedChat.name || 'User')}
-                  alt={selectedChat.name}
-                  width={40}
-                  height={40}
-                  className="w-10 h-10 rounded-full object-cover mr-3 cursor-pointer hover:opacity-80 transition-opacity"
-                  onClick={() => {
-                    console.log('📷 Mobile avatar clicked!');
-                    handleMobileProfileClick();
-                  }}
-                />
-                
-                {/* Clickable name */}
-                <div 
-                  className="flex-1 min-w-0 cursor-pointer hover:opacity-80 transition-opacity" 
-                  onClick={(e) => {
-                    console.log('📝 Mobile name area clicked!', e);
-                    handleMobileProfileClick();
-                  }}
-                >
-                  <div className="font-semibold text-lg truncate" style={{ color: 'var(--on-surface)' }}>
-                    {selectedChat.name}
-                  </div>
-                  <div className="text-xs truncate" style={{ color: 'var(--on-surface-variant)' }}>
-                    {selectedChat.otherUser?.isOnline 
-                      ? 'Online' 
-                      : selectedChat.otherUser?.lastSeen 
-                        ? formatLastSeen(selectedChat.otherUser.lastSeen)
-                        : 'Last seen recently'
-                    }
-                  </div>
-                </div>
-              </div>
+              <MobileChatHeader 
+                chat={selectedChat}
+                onBackClick={() => setSelectedChat(null)}
+                onProfileClick={handleMobileProfileClick}
+              />
               <div className="flex-1 min-h-0">
                 <ChatWindow chat={selectedChat} isPendingChat={selectedChat?.id === -1} hideHeader />
               </div>

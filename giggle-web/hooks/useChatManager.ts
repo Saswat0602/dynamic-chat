@@ -39,14 +39,13 @@ export function useChatManager({
   // Update refs when props change (avoids stale closures)
   const prevConversationId = conversationIdRef.current;
   const prevCurrentUserId = currentUserIdRef.current;
-  
+
   currentUserIdRef.current = currentUserId;
   conversationIdRef.current = conversationId;
   onStateUpdateRef.current = onStateUpdate;
 
   // Reset destroyed flag if conversation or user changed
   if (prevConversationId !== conversationId || prevCurrentUserId !== currentUserId) {
-    console.log('🔄 [useChatManager] Conversation or user changed, resetting destroyed flag');
     isDestroyedRef.current = false;
   }
 
@@ -229,15 +228,12 @@ export function useChatManager({
     },
 
     handleConnect: () => {
-      console.log('Chat socket connected');
     },
 
     handleDisconnect: () => {
-      console.log('Chat socket disconnected');
     },
 
     handleReconnect: () => {
-      console.log('Chat socket reconnected');
       if (socket && conversationIdRef.current) {
         socket.emit('joinConversation', { conversationId: conversationIdRef.current });
       }
@@ -247,53 +243,39 @@ export function useChatManager({
   // Socket setup effect - MINIMAL dependencies
   useEffect(() => {
     if (!socket || isDestroyedRef.current) {
-      console.log('[useChatManager] No socket or destroyed, skipping setup');
       return;
     }
 
     if (!conversationId || conversationId <= 0) {
-      console.log('[useChatManager] Invalid conversationId:', conversationId, 'skipping setup');
       return;
     }
 
-    console.log('🔌 [useChatManager] Setting up socket listeners for conversation:', conversationId);
 
     const handleNewMessage = (message: Message) => {
-      console.log('📨 [useChatManager] Received new message:', {
-        messageId: message.id,
-        conversationId: message.conversationId,
-        senderId: message.senderId,
-        content: message.content?.substring(0, 50) + '...'
-      });
       eventHandlers.handleNewMessage(message);
     };
-    
+
     const handleMessageDelivered = (data: any) => {
-      console.log('✅ [useChatManager] Message delivered event:', data);
       if (data.conversationId === conversationId) {
         eventHandlers.handleMessageDelivered(data);
       }
     };
 
     const handleMessageRead = (data: any) => {
-      console.log('👁️ [useChatManager] Message read event:', data);
       if (data.conversationId === conversationId) {
         eventHandlers.handleMessageRead(data);
       }
     };
 
     const handleConnect = () => {
-      console.log('🔌 [useChatManager] Socket connected for conversation:', conversationId);
       eventHandlers.handleConnect();
     };
 
     const handleDisconnect = () => {
-      console.log('🔌 [useChatManager] Socket disconnected for conversation:', conversationId);
       eventHandlers.handleDisconnect();
     };
 
     const handleReconnect = () => {
-      console.log('🔌 [useChatManager] Socket reconnected for conversation:', conversationId);
       eventHandlers.handleReconnect();
     };
 
@@ -316,11 +298,9 @@ export function useChatManager({
     socket.on('reconnect', handleReconnect);
 
     // Join conversation
-    console.log('🔌 [useChatManager] Joining conversation:', conversationId);
     socket.emit('joinConversation', { conversationId });
 
     return () => {
-      console.log('🔌 [useChatManager] Cleaning up socket listeners for conversation:', conversationId);
       const handlers = handlersRef.current;
       if (handlers.handleNewMessage) {
         socket.off('newMessage', handlers.handleNewMessage);
@@ -341,7 +321,6 @@ export function useChatManager({
         socket.off('reconnect', handlers.handleReconnect);
       }
 
-      console.log('🔌 [useChatManager] Leaving conversation:', conversationId);
       socket.emit('leaveConversation', { conversationId });
     };
   }, [socket, conversationId, eventHandlers]);
@@ -403,18 +382,11 @@ export function useChatManager({
     },
 
     sendMessage: async (content: string, messageType: string = 'TEXT'): Promise<boolean> => {
-      console.log('📤 [useChatManager] sendMessage called with:', { content, messageType });
-      console.log('📤 [useChatManager] Hook state:', {
-        isDestroyed: isDestroyedRef.current,
-        conversationId: conversationIdRef.current,
-        currentUserId: currentUserIdRef.current
-      });
-      
       if (isDestroyedRef.current) {
         console.error('[useChatManager] Hook is destroyed, cannot send message');
         return false;
       }
-      
+
       if (!content.trim()) {
         console.error('[useChatManager] Empty content, cannot send message');
         return false;
@@ -432,18 +404,9 @@ export function useChatManager({
 
       try {
         const clientMessageId = uuidv4();
-        console.log('📤 [useChatManager] Attempting to send message:', {
-          conversationId: conversationIdRef.current,
-          senderId: currentUserIdRef.current,
-          content: content.trim(),
-          messageType,
-          clientMessageId,
-          socketConnected: socket?.connected,
-          socketId: socket?.id
-        });
+
 
         if (socket && socket.connected) {
-          console.log('📤 [useChatManager] Using socket to send message');
           const optimisticMessage: Message = {
             id: clientMessageId,
             content: content.trim(),
@@ -468,7 +431,6 @@ export function useChatManager({
           messageUtils.addMessage(optimisticMessage);
           onStateUpdateRef.current({ messages: messageUtils.getMessages() });
 
-          console.log('📤 [useChatManager] Emitting sendMessage via socket');
           socket.emit('sendMessage', {
             conversationId: conversationIdRef.current,
             senderId: currentUserIdRef.current,
@@ -477,14 +439,11 @@ export function useChatManager({
             clientMessageId,
           });
 
-          console.log('📤 [useChatManager] Message sent successfully via socket');
           return true;
         } else {
-          console.log('📤 [useChatManager] Socket not connected, falling back to API call');
           const sentMsg = await conversationApi.sendMessage(conversationIdRef.current, content.trim(), messageType, clientMessageId);
           messageUtils.addMessage(sentMsg);
           onStateUpdateRef.current({ messages: messageUtils.getMessages() });
-          console.log('📤 [useChatManager] Message sent successfully via API');
           return true;
         }
       } catch (error) {
@@ -575,7 +534,6 @@ export function useChatManager({
   // Cleanup effect - only run when the hook is actually unmounting
   useEffect(() => {
     return () => {
-      console.log('🧹 [useChatManager] Hook cleanup for conversation:', conversationId);
       isDestroyedRef.current = true;
       messageUtils.clear();
       deliveryBufferRef.current.clear();

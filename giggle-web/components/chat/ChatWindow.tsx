@@ -8,9 +8,10 @@ import type { Chat } from '@/types/chatDashboardTypes';
 import type { Message, ChatState } from '@/types/chatScreenTypes';
 import MessageItem from './MessageItem';
 import DateHeader from './DateHeader';
-import { formatLastSeen, getUserInitials, processMessagesWithDates } from '@/utils/chatHelper';
+import { processMessagesWithDates } from '@/utils/chatHelper';
 import UserProfileModal from './UserProfileModal';
 import MobileProfileModal from './MobileProfileModal';
+import ChatHeader from './ChatHeader';
 import { useUI } from '@/hooks/useUI';
 import { useGlobalContext } from '@/context/GlobalContext';
 import { useSocket } from '@/context/SocketContext';
@@ -34,7 +35,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
   const [showDebugPanel, setShowDebugPanel] = useState(false);
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const { isMobile } = useUI();
-  const { chatStatuses, setChatStatuses } = useGlobalContext();
+  const { setChatStatuses } = useGlobalContext();
   const { socket, isConnected, typingUsers } = useSocket();
 
   // Chat state management
@@ -47,7 +48,6 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
   });
 
   const handleStateUpdate = useCallback((updates: Partial<ChatState>) => {
-    console.log('🔄 [ChatWindow] State update:', updates);
     setChatState(prev => ({ ...prev, ...updates }));
   }, []);
 
@@ -59,18 +59,6 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
     conversationId: shouldInitializeChatManager ? chat.id : 0,
     currentUserId: shouldInitializeChatManager ? currentUser.id : 0,
     onStateUpdate: handleStateUpdate
-  });
-
-  // Debug logging for chat manager setup
-  console.log('🔧 [ChatWindow] Chat manager setup:', {
-    socketExists: !!socket,
-    socketConnected: socket?.connected,
-    socketId: socket?.id,
-    conversationId: chat?.id,
-    currentUserId: currentUser?.id,
-    chatManagerExists: !!chatManager,
-    isPendingChat,
-    shouldInitializeChatManager
   });
 
 
@@ -269,60 +257,15 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
     );
   };
 
+  console.log(chat, "Curretn chat ")
+
   return (
     <div className="flex flex-col h-full min-h-0">
-      {!hideHeader && (
-        <div className="flex items-center gap-3 px-6 py-4 border-b shadow-sm relative z-10"
-          style={{
-            borderColor: 'var(--divider)',
-            backgroundColor: 'var(--surface)'
-          }}>
-          <div className="relative">
-            <div
-              className="w-10 h-10 rounded-full object-cover cursor-pointer hover:opacity-80 transition-opacity flex items-center justify-center text-sm font-semibold relative z-20"
-              onClick={handleProfileClick}
-              style={{
-                backgroundColor: chat.avatar ? 'transparent' : 'var(--primary)',
-                color: chat.avatar ? 'transparent' : 'var(--on-primary)',
-                pointerEvents: 'auto'
-              }}
-            >
-              {chat.avatar ? (
-                <Image
-                  src={chat.avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(chat.name || 'User')}
-                  alt={chat.name}
-                  width={40}
-                  height={40}
-                  className="w-10 h-10 rounded-full object-cover pointer-events-none"
-                />
-              ) : (
-                getUserInitials(chat.name || 'User')
-              )}
-            </div>
-            {/* Online indicator for personal chats */}
-            {!chat.isGroup && chat.otherUser && chatStatuses?.[String(chat.otherUser.id)]?.isOnline && (
-              <div className="absolute -bottom-1 -right-1 w-3 h-3 bg-green-500 border-2 border-white rounded-full"></div>
-            )}
-          </div>
-          <div
-            className="flex-1 min-w-0 cursor-pointer relative z-20"
-            onClick={handleProfileClick}
-            style={{ pointerEvents: 'auto' }}
-          >
-            <div className="font-semibold truncate text-lg pointer-events-none" style={{ color: 'var(--on-surface)' }}>
-              {chat.name}
-            </div>
-            <div className="text-xs capitalize pointer-events-none" style={{ color: 'var(--on-surface-variant)' }}>
-              {!chat.isGroup && chat.otherUser ? (
-                chatStatuses?.[String(chat.otherUser.id)]?.isOnline ? 'online' :
-                  (chatStatuses?.[String(chat.otherUser.id)]?.lastSeen ? formatLastSeen(chatStatuses[String(chat.otherUser.id)].lastSeen!) : 'offline')
-              ) : (
-                chat.status || 'offline'
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      <ChatHeader 
+        chat={chat} 
+        onProfileClick={handleProfileClick} 
+        hideHeader={hideHeader} 
+      />
 
       {/* Messages Container - Fixed height and proper scrolling */}
       <div

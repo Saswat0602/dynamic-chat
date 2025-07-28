@@ -48,7 +48,6 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
     }
 
     if (socket) {
-      console.log("closing the socket connection");
       socket.disconnect();
     }
 
@@ -61,12 +60,10 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
     setSocket(newSocket);
 
     newSocket.on('connect', () => {
-      console.log('🔌 [SocketContext] Socket connected successfully - Socket ID:', newSocket.id);
       setIsConnected(true);
     });
 
     newSocket.on('disconnect', (reason) => {
-      console.log('🔌 [SocketContext] Socket disconnected - Reason:', reason, 'Socket ID:', newSocket.id);
       setIsConnected(false);
     });
 
@@ -83,11 +80,9 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
     });
 
     newSocket.on('reconnect', (attemptNumber) => {
-      console.log('🔌 [SocketContext] Socket reconnected after', attemptNumber, 'attempts');
     });
 
     newSocket.on('reconnect_attempt', (attemptNumber) => {
-      console.log('🔌 [SocketContext] Socket reconnection attempt:', attemptNumber);
     });
 
     newSocket.on('reconnect_error', (error) => {
@@ -117,7 +112,6 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
 
     // Global online status event listeners
     const handleOnlineUsers = (data: { users: { userId: number, lastSeen: string | null }[] }) => {
-      console.log('Received online users:', data);
       setChatStatuses(prev => {
         const updated = { ...prev };
         data.users.forEach(u => {
@@ -128,7 +122,6 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
     };
 
     const handleUserStatusChanged = (data: { userId: string | number; status: 'online' | 'offline'; timestamp: string | null }) => {
-      console.log('User status changed:', data);
       setChatStatuses(prev => ({
         ...prev,
         [String(data.userId)]: {
@@ -140,13 +133,12 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
 
     // GLOBAL message handlers - only for updating chat list/status
     const handleGlobalNewMessage = (data: any) => {
-      console.log('Global new message received:', data);
       updateChatStatus(data.conversationId, (prevStatus: any) => {
         // If message is from another user, increment unread count
         const isFromOtherUser = auth?.user?.id && data.senderId !== auth.user.id;
         const currentUnread = prevStatus?.unread || 0;
         const newUnread = isFromOtherUser ? currentUnread + 1 : (typeof data.unread === 'number' ? data.unread : currentUnread);
-        
+
         return {
           lastMessage: data,
           unread: newUnread,
@@ -156,7 +148,6 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
 
       // Emit messageDelivered if not from current user
       if (auth?.user?.id && data.senderId !== auth.user.id) {
-        console.log('Emitting messageDelivered for received message');
         newSocket.emit('messageDelivered', {
           clientMessageId: data.clientMessageId,
           conversationId: data.conversationId
@@ -165,7 +156,6 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
     };
 
     const handleGlobalMessageRead = (data: any) => {
-      console.log('Global message read:', data);
       updateChatStatus(data.conversationId, (prevStatus: any) => {
         const updated = {
           unread: typeof data.unread === 'number' ? data.unread : 0,
@@ -177,7 +167,6 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
     };
 
     const handleGlobalMessageDelivered = (data: any) => {
-      console.log('Global message delivered:', data);
       updateChatStatus(data.conversationId, (prevStatus: any) => {
         const updated = {
           lastMessage: data.lastMessage || prevStatus.lastMessage,
@@ -190,7 +179,6 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
 
     // Typing event handlers
     const handleUserStartTyping = (data: { userId: number, conversationId: number }) => {
-      console.log('User started typing:', data);
       setTypingUsers(prev => ({
         ...prev,
         [data.conversationId]: prev[data.conversationId]?.includes(data.userId)
@@ -200,7 +188,6 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
     };
 
     const handleUserStopTyping = (data: { userId: number, conversationId: number }) => {
-      console.log('User stopped typing:', data);
       setTypingUsers(prev => {
         const prevArr = prev[data.conversationId] || [];
         return {
