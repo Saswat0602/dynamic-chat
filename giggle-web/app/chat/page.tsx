@@ -51,7 +51,6 @@ const ChatDashboardScreen = () => {
   };
 
   const handleMobileProfileClick = () => {
-    console.log('🔥 Mobile profile clicked!', selectedChat?.otherUser);
     setShowMobileProfile(true);
   };
 
@@ -113,8 +112,8 @@ const ChatDashboardScreen = () => {
           {/* Chat Window as full-screen overlay */}
           {selectedChat && (
             <div className="fixed inset-0 z-50 flex flex-col transition-transform duration-300 ease-in-out animate-slide-in"
-                 style={{ background: 'var(--background)' }}>
-              <MobileChatHeader 
+              style={{ background: 'var(--background)' }}>
+              <MobileChatHeader
                 chat={selectedChat}
                 onBackClick={() => setSelectedChat(null)}
                 onProfileClick={handleMobileProfileClick}
@@ -125,7 +124,7 @@ const ChatDashboardScreen = () => {
             </div>
           )}
         </div>
-        
+
         {/* Mobile Profile Modal */}
         <MobileProfileModal
           isVisible={showMobileProfile}
@@ -151,10 +150,10 @@ const ChatDashboardScreen = () => {
       <Sidebar mobileOpen={sidebarOpen} setMobileOpen={setSidebarOpen} />
       <main className="flex flex-1 w-full md:ml-0 min-h-0">
         <section className="w-[350px] border-r hidden md:block h-full"
-                 style={{ 
-                   borderColor: 'var(--divider)', 
-                   backgroundColor: 'var(--surface)' 
-                 }}>
+          style={{
+            borderColor: 'var(--divider)',
+            backgroundColor: 'var(--surface)'
+          }}>
           <div className="p-4 border-b relative" style={{ borderColor: 'var(--divider)' }}>
             <input
               ref={searchInputRef}

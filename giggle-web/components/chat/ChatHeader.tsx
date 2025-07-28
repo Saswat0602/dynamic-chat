@@ -47,15 +47,6 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({ chat, onProfileClick, hideHeade
     return 'offline';
   };
 
-  console.log('🔍 ChatHeader Debug:', {
-    chatName: chat.name,
-    otherUserId,
-    isOnline,
-    lastSeen,
-    realTimeStatus,
-    statusText: getStatusText()
-  });
-
   return (
     <div className="flex items-center gap-3 px-6 py-4 border-b shadow-sm relative z-10"
       style={{

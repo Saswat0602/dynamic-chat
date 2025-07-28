@@ -27,6 +27,7 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({ isVisible, onClose,
   }, [isVisible, user]);
 
   const handleClose = () => {
+    console.log('UserProfileModal handleClose');
     setIsAnimating(false);
     onClose();
   };
@@ -151,9 +152,7 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({ isVisible, onClose,
           <div className="flex justify-between items-center p-6 absolute top-0 left-0 w-full z-10">
             <button
               onClick={handleClose}
-              className="w-12 h-12 rounded-full glass flex items-center justify-center hover:bg-white/20 transition-colors"
             >
-              <X size={22} color="white" />
             </button>
             <div className="flex gap-3">
               <button
