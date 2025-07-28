@@ -6,29 +6,63 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  // ✅ Custom middleware to handle CORS cache-busting for Chrome (must be first)
-  app.use((req, res, next) => {
-    // Add cache-busting headers for CORS preflight requests
-    if (req.method === 'OPTIONS') {
-      res.header('Cache-Control', 'no-cache, no-store, must-revalidate');
-      res.header('Pragma', 'no-cache');
-      res.header('Expires', '0');
-    }
-    next();
-  });
-
-  // ✅ Enhanced CORS setup for Chrome compatibility
+  // ✅ COMPREHENSIVE CORS SETUP - MUST BE FIRST
   app.enableCors({
     origin: [
       'http://localhost:3000',
       'https://giggle-indol.vercel.app',
       'https://next-web.d3g9b6nl5i2mpi.amplifyapp.com',
     ],
-    credentials: true, // For cookies, tokens via headers
+    credentials: true,
     methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'Origin', 'X-Requested-With'],
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'Accept',
+      'Origin',
+      'X-Requested-With',
+      'Cache-Control',
+      'Pragma',
+      'Access-Control-Allow-Origin',
+      'Access-Control-Allow-Headers',
+      'Access-Control-Allow-Methods'
+    ],
+    exposedHeaders: ['Authorization'],
     preflightContinue: false,
-    optionsSuccessStatus: 204,
+    optionsSuccessStatus: 200, // Important: Changed from 204 to 200
+  });
+
+  // ✅ EXPLICIT OPTIONS HANDLER - Handles preflight requests
+  app.use((req, res, next) => {
+    if (req.method === 'OPTIONS') {
+      const origin = req.headers.origin;
+      const allowedOrigins = [
+        'http://localhost:3000',
+        'https://giggle-indol.vercel.app',
+        'https://next-web.d3g9b6nl5i2mpi.amplifyapp.com',
+      ];
+
+      if (allowedOrigins.includes(origin)) {
+        res.header('Access-Control-Allow-Origin', origin);
+        res.header('Access-Control-Allow-Methods', 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS');
+        res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization, Accept, Origin, X-Requested-With, Cache-Control, Pragma');
+        res.header('Access-Control-Allow-Credentials', 'true');
+        res.header('Access-Control-Max-Age', '86400'); // Cache preflight for 24 hours
+      }
+
+      return res.status(200).end();
+    }
+    next();
+  });
+
+  // ✅ Cache-busting for Chrome CORS issues
+  app.use((req, res, next) => {
+    if (req.method === 'OPTIONS') {
+      res.header('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.header('Pragma', 'no-cache');
+      res.header('Expires', '0');
+    }
+    next();
   });
 
   // ✅ Global validation
@@ -53,7 +87,12 @@ async function bootstrap() {
 
   const port = process.env.PORT ?? 3000;
   console.log(`🚀 Server starting on port ${port}`);
+  console.log(`📚 Swagger docs available at http://localhost:${port}/api-docs`);
 
-  await app.listen(port);
+  await app.listen(port, '0.0.0.0'); // Important: Listen on all interfaces for production
 }
-bootstrap();
+
+bootstrap().catch((error) => {
+  console.error('❌ Failed to start server:', error);
+  process.exit(1);
+});
