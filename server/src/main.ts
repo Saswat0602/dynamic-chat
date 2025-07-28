@@ -6,44 +6,32 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  const allowedOrigins = [
-    'http://localhost:3000',
-    'https://giggle-indol.vercel.app',
-    'https://next-web.d3g9b6nl5i2mpi.amplifyapp.com',
-  ];
+  // ✅ Custom middleware to handle CORS cache-busting for Chrome (must be first)
+  app.use((req, res, next) => {
+    // Add cache-busting headers for CORS preflight requests
+    if (req.method === 'OPTIONS') {
+      res.header('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.header('Pragma', 'no-cache');
+      res.header('Expires', '0');
+    }
+    next();
+  });
 
-  // Remove the custom CORS middleware - let NestJS handle it
-  // The custom middleware was conflicting with enableCors()
-
-  // Enable CORS properly - this is sufficient
+  // ✅ Enhanced CORS setup for Chrome compatibility
   app.enableCors({
-    origin: (origin, callback) => {
-      // Allow requests with no origin (like mobile apps, Postman, etc.)
-      if (!origin) return callback(null, true);
-
-      const normalizedOrigin = origin.endsWith('/')
-        ? origin.slice(0, -1)
-        : origin;
-
-      if (allowedOrigins.includes(normalizedOrigin)) {
-        return callback(null, true);
-      }
-
-      return callback(new Error(`CORS: Origin ${origin} not allowed`), false);
-    },
-    credentials: true,
-    methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
-    allowedHeaders: [
-      'Content-Type',
-      'Authorization',
-      'Accept',
-      'Origin',
-      'X-Requested-With',
+    origin: [
+      'http://localhost:3000',
+      'https://giggle-indol.vercel.app',
+      'https://next-web.d3g9b6nl5i2mpi.amplifyapp.com',
     ],
+    credentials: true, // For cookies, tokens via headers
+    methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'Origin', 'X-Requested-With'],
     preflightContinue: false,
     optionsSuccessStatus: 204,
   });
 
+  // ✅ Global validation
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -52,7 +40,7 @@ async function bootstrap() {
     }),
   );
 
-  // Swagger setup
+  // ✅ Swagger setup
   const config = new DocumentBuilder()
     .setTitle('Dynamic Chat API')
     .setDescription('API documentation for the Dynamic Chat backend')
