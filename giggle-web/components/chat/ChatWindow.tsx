@@ -16,7 +16,6 @@ import { useUI } from '@/hooks/useUI';
 import { useGlobalContext } from '@/context/GlobalContext';
 import { useSocket } from '@/context/SocketContext';
 import { useChatManager } from '@/hooks/useChatManager';
-import DebugPanel from './DebugPanel';
 
 interface ChatWindowProps {
   chat: Chat | null;
@@ -32,7 +31,6 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
   const [sending, setSending] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
-  const [showDebugPanel, setShowDebugPanel] = useState(false);
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const { isMobile } = useUI();
   const { setChatStatuses } = useGlobalContext();
@@ -257,35 +255,30 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
     );
   };
 
-  console.log(chat, "Curretn chat ")
 
   return (
     <div className="flex flex-col h-full min-h-0">
-      <ChatHeader 
-        chat={chat} 
-        onProfileClick={handleProfileClick} 
-        hideHeader={hideHeader} 
+      <ChatHeader
+        chat={chat}
+        onProfileClick={handleProfileClick}
+        hideHeader={hideHeader}
       />
 
-      {/* Messages Container - Fixed height and proper scrolling */}
       <div
         className="flex-1 overflow-y-auto flex flex-col custom-scrollbar"
         style={{
           backgroundColor: 'var(--surface-variant)',
           minHeight: 0,
           maxHeight: '100%',
-          scrollbarWidth: 'none', /* Firefox */
-          msOverflowStyle: 'none' /* IE and Edge */
+          scrollbarWidth: 'none',
+          msOverflowStyle: 'none'
         }}
       >
-        {/* Spacer to push messages to bottom */}
         <div className="flex-1 min-h-0"></div>
 
-        {/* Messages List - Chronological order (oldest to newest) */}
         <div className="px-3 py-1 space-y-1">
           {!isPendingChat && processedMessages.map((msg, index) => renderMessage(msg, index))}
 
-          {/* Typing indicator */}
           {!isPendingChat && chat && typingUsers[chat.id] && typingUsers[chat.id].length > 0 && (
             <div className="flex items-center gap-2 px-4 py-2">
               <div className="flex items-center gap-1 px-3 py-2 rounded-2xl bg-[var(--surface)] border border-[var(--border)]">
@@ -299,7 +292,6 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
             </div>
           )}
 
-          {/* Scroll anchor */}
           <div ref={messagesEndRef} />
         </div>
       </div>
@@ -309,14 +301,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
           borderColor: 'var(--divider)',
           backgroundColor: 'var(--surface)'
         }}>
-        {/* Connection Status Indicator */}
-        <div className="flex items-center gap-1 text-xs" style={{ color: 'var(--on-surface-variant)' }}>
-          <div
-            className={`w-2 h-2 rounded-full ${isConnected ? 'bg-green-500' : 'bg-red-500'}`}
-            title={isConnected ? 'Connected' : 'Disconnected'}
-          ></div>
-          <span>{isConnected ? 'Connected' : 'Disconnected'}</span>
-        </div>
+
 
         <input
           ref={inputRef}
@@ -366,11 +351,6 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
         />
       )}
 
-      {/* Debug Panel */}
-      <DebugPanel
-        isVisible={showDebugPanel}
-        onToggle={() => setShowDebugPanel(!showDebugPanel)}
-      />
     </div>
   );
 };

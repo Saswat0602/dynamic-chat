@@ -25,7 +25,7 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({ chat, onProfileClick, hideHeade
   // Get real-time status for the other user
   const otherUserId = chat.otherUser?.id;
   const realTimeStatus = otherUserId ? chatStatuses?.[String(otherUserId)] : null;
-  
+
   // Determine online status and last seen
   const isOnline = realTimeStatus?.isOnline || chat.otherUser?.isOnline || false;
   const lastSeen = realTimeStatus?.lastSeen || chat.otherUser?.lastSeen;
@@ -76,9 +76,10 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({ chat, onProfileClick, hideHeade
             <Image
               src={chat.avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(chat.name || 'User')}
               alt={chat.name}
-              width={40}
-              height={40}
-              className="w-10 h-10 rounded-full object-cover pointer-events-none"
+              width={96}
+              height={96}
+              quality={100}
+              className="w-12 h-12 rounded-full object-cover pointer-events-none"
             />
           ) : (
             getUserInitials(chat.name || 'User')

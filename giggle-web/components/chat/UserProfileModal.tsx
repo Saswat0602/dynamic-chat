@@ -111,46 +111,40 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({ isVisible, onClose,
     ? { height: '100vh', display: 'flex', flexDirection: 'column' as const }
     : { maxHeight: '90vh', display: 'flex', flexDirection: 'column' as const, height: undefined };
 
-  // Responsive tab content max height - commented out as not used
-  // const tabContentMaxHeight =
-  //   typeof window !== 'undefined' && window.innerWidth <= 768
-  //     ? 'calc(100vh - 420px)'
-  //     : '350px';
+
 
   return (
-    <div 
-      className={`fixed inset-0 z-50 flex items-center justify-center transition-all duration-300 ${
-        isAnimating ? 'opacity-100' : 'opacity-0'
-      }`}
+    <div
+      className={`fixed inset-0 z-50 flex items-center justify-center transition-all duration-300 ${isAnimating ? 'opacity-100' : 'opacity-0'
+        }`}
       style={{ backgroundColor: 'rgba(0, 0, 0, 0.5)' }}
       onClick={handleClose}
     >
-      <div 
-        className={`glass-card overflow-hidden transition-all duration-300 transform ${modalClass} ${
-          isAnimating ? 'translate-y-0 scale-100' : 'translate-y-full scale-95'
-        } flex flex-col`}
+      <div
+        className={`glass-card overflow-hidden transition-all duration-300 transform ${modalClass} ${isAnimating ? 'translate-y-0 scale-100' : 'translate-y-full scale-95'
+          } flex flex-col`}
         onClick={(e) => e.stopPropagation()}
         style={{ backgroundColor: 'var(--surface)', ...modalStyle }}
       >
         {/* Header with profile image or gradient */}
-        <div 
+        <div
           className="relative h-[22rem] flex flex-col items-center justify-center"
           style={user?.profilePicture
             ? {
-                backgroundImage: `url(${user.profilePicture})`,
-                backgroundSize: 'cover',
-                backgroundPosition: 'center',
-                backgroundRepeat: 'no-repeat',
-                width: '100%',
-                height: '50rem',
-                position: 'relative',
-              }
+              backgroundImage: `url(${user.profilePicture})`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+              backgroundRepeat: 'no-repeat',
+              width: '100%',
+              height: '50rem',
+              position: 'relative',
+            }
             : {
-                background: 'linear-gradient(135deg, var(--primary), var(--primary-variant))',
-                width: '100%',
-                height: '50rem',
-                position: 'relative',
-              }
+              background: 'linear-gradient(135deg, var(--primary), var(--primary-variant))',
+              width: '100%',
+              height: '50rem',
+              position: 'relative',
+            }
           }
         >
           {/* Top actions */}
@@ -240,9 +234,8 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({ isVisible, onClose,
               <button
                 key={tab}
                 onClick={() => setSelectedTab(tab)}
-                className={`flex-1 py-4 text-base font-medium transition-colors ${
-                  selectedTab === tab ? 'border-b-2' : ''
-                }`}
+                className={`flex-1 py-4 text-base font-medium transition-colors ${selectedTab === tab ? 'border-b-2' : ''
+                  }`}
                 style={{
                   color: selectedTab === tab ? 'var(--primary)' : 'var(--on-surface-variant)',
                   borderBottomColor: selectedTab === tab ? 'var(--primary)' : 'transparent'

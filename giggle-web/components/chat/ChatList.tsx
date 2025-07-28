@@ -39,17 +39,17 @@ const ChatList: React.FC<ChatListProps> = ({ onSelectConversation, selectedConve
         // Get real-time chat status from GlobalContext
         const realTimeStatus = chatStatuses[chat.id];
         const lastMessageObj = getNormalizedLastMessageObj(chat) as import('@/types/chatDashboardTypes').LastMessageObj | null;
-        
+
         // Use real-time last message if available, otherwise fall back to chat data
         const realTimeLastMessage = realTimeStatus?.lastMessage;
         const lastMessage = realTimeLastMessage?.content || lastMessageObj?.content || '';
         const time = realTimeLastMessage?.createdAt || lastMessageObj?.createdAt || chat.time || chat.updatedAt || '';
-        
+
         // Get real-time unread count
         const unread = (realTimeStatus && typeof realTimeStatus.unread === 'number')
           ? realTimeStatus.unread
           : chat.unread || 0;
-        
+
         return {
           ...chat,
           lastMessageObj: realTimeLastMessage || lastMessageObj,
@@ -78,7 +78,7 @@ const ChatList: React.FC<ChatListProps> = ({ onSelectConversation, selectedConve
       return;
     }
     setUserLoading(true);
-    
+
     userApi.searchUsers(searchQuery.trim()).then(users => {
       if (active) {
         const validUsers = Array.isArray(users) ? users : [];
@@ -94,7 +94,7 @@ const ChatList: React.FC<ChatListProps> = ({ onSelectConversation, selectedConve
         setUserLoading(false);
       }
     });
-    
+
     return () => { active = false; };
   }, [searchQuery]);
 
@@ -107,8 +107,8 @@ const ChatList: React.FC<ChatListProps> = ({ onSelectConversation, selectedConve
   }, [userResults, chatUserIds]);
 
   // When searching, we want to show both filtered chats AND new users
-  const hasResults = (searchQuery.trim() && (filteredChats.length > 0 || newUsers.length > 0)) || 
-                     (!searchQuery.trim() && conversations.length > 0);
+  const hasResults = (searchQuery.trim() && (filteredChats.length > 0 || newUsers.length > 0)) ||
+    (!searchQuery.trim() && conversations.length > 0);
 
   return (
     <div className="h-[92%] flex flex-col">
@@ -165,8 +165,9 @@ const ChatList: React.FC<ChatListProps> = ({ onSelectConversation, selectedConve
                     <Image
                       src={chat.avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(chat.name || 'User')}
                       alt={chat.name}
-                      width={48}
-                      height={48}
+                      width={96}
+                      height={96}
+                      quality={100}
                       className="w-12 h-12 rounded-full object-cover"
                     />
                     {isOnline && (
@@ -183,7 +184,7 @@ const ChatList: React.FC<ChatListProps> = ({ onSelectConversation, selectedConve
                           {chat.time ? formatTime(chat.time) : ''}
                         </span>
                         {chat.unread > 0 && (
-                          <div 
+                          <div
                             className="min-w-[20px] h-5 px-1.5 rounded-full flex items-center justify-center text-xs font-semibold"
                             style={{
                               backgroundColor: 'var(--primary)',
@@ -202,11 +203,11 @@ const ChatList: React.FC<ChatListProps> = ({ onSelectConversation, selectedConve
                         const conversationTypingUsers = typingUsers[chat.id] || [];
                         const currentUserId = typeof currentUser?.id === 'string' ? parseInt(currentUser.id, 10) : currentUser?.id;
                         const otherUserTyping = conversationTypingUsers.filter(userId => userId !== currentUserId);
-                        
+
                         if (otherUserTyping.length > 0) {
                           return <TypingIndicator isVisible={true} />;
                         }
-                        
+
                         return chat.lastMessage ? highlightMatch(chat.lastMessage, searchQuery) : 'No messages yet';
                       })()}
                     </div>
@@ -221,12 +222,12 @@ const ChatList: React.FC<ChatListProps> = ({ onSelectConversation, selectedConve
             {newUsers.map((user: UserSummary) => {
               // Determine online status for new users
               const isOnline = !!chatStatuses?.[String(user.id)]?.isOnline;
-              
+
               return (
                 <div
                   key={user.id}
                   className="flex items-center gap-3 px-4 py-3 border-b cursor-pointer transition-colors"
-                  style={{ 
+                  style={{
                     borderColor: 'var(--divider)',
                     backgroundColor: 'var(--surface)'
                   }}
@@ -250,30 +251,30 @@ const ChatList: React.FC<ChatListProps> = ({ onSelectConversation, selectedConve
                       <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 border-2 border-white rounded-full"></div>
                     )}
                   </div>
-                <div className="flex-1 min-w-0">
-                  <span className="font-semibold truncate" style={{ color: 'var(--on-surface)' }}>
-                    {highlightMatch(user.name, searchQuery)}
-                  </span>
-                  <div className="text-xs truncate" style={{ color: 'var(--on-surface-variant)' }}>
-                    {user.username}
+                  <div className="flex-1 min-w-0">
+                    <span className="font-semibold truncate" style={{ color: 'var(--on-surface)' }}>
+                      {highlightMatch(user.name, searchQuery)}
+                    </span>
+                    <div className="text-xs truncate" style={{ color: 'var(--on-surface-variant)' }}>
+                      {user.username}
+                    </div>
                   </div>
-                </div>
-                <button
-                  className="ml-2 px-3 py-1 rounded text-xs font-semibold transition-colors"
-                  style={{
-                    backgroundColor: 'var(--primary)',
-                    color: 'var(--on-primary)'
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.backgroundColor = 'var(--primary-variant)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor = 'var(--primary)';
-                  }}
-                  onClick={e => { e.stopPropagation(); onStartChat(user); }}
-                >
-                  Start chat
-                </button>
+                  <button
+                    className="ml-2 px-3 py-1 rounded text-xs font-semibold transition-colors"
+                    style={{
+                      backgroundColor: 'var(--primary)',
+                      color: 'var(--on-primary)'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor = 'var(--primary-variant)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = 'var(--primary)';
+                    }}
+                    onClick={e => { e.stopPropagation(); onStartChat(user); }}
+                  >
+                    Start chat
+                  </button>
                 </div>
               );
             })}
