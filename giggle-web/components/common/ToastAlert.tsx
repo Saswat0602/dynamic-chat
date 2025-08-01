@@ -85,12 +85,11 @@ const ToastAlert: React.FC<ToastAlertProps> = ({
 
   return (
     <div className="fixed top-4 right-4 z-[9999] max-w-sm w-full">
-      <div 
-        className={`border rounded-xl p-4 shadow-lg transform transition-all duration-300 ease-out ${
-          isOpen 
-            ? 'translate-x-0 opacity-100 scale-100' 
+      <div
+        className={`border rounded-xl p-4 shadow-lg transform transition-all duration-300 ease-out ${isOpen
+            ? 'translate-x-0 opacity-100 scale-100'
             : 'translate-x-full opacity-0 scale-95'
-        } ${styles.container}`}
+          } ${styles.container}`}
       >
         {/* Close Button */}
         <button
@@ -122,14 +121,13 @@ const ToastAlert: React.FC<ToastAlertProps> = ({
 
         {/* Progress Bar */}
         <div className="absolute bottom-0 left-0 right-0 h-1 bg-gray-200 rounded-b-xl overflow-hidden">
-          <div 
-            className={`h-full transition-all duration-300 ease-linear ${
-              type === 'error' ? 'bg-red-500' :
-              type === 'warning' ? 'bg-yellow-500' :
-              type === 'success' ? 'bg-green-500' :
-              'bg-blue-500'
-            }`}
-            style={{ 
+          <div
+            className={`h-full transition-all duration-300 ease-linear ${type === 'error' ? 'bg-red-500' :
+                type === 'warning' ? 'bg-yellow-500' :
+                  type === 'success' ? 'bg-green-500' :
+                    'bg-blue-500'
+              }`}
+            style={{
               width: '100%',
               animation: `shrink ${duration}ms linear forwards`
             }}
@@ -147,4 +145,4 @@ const ToastAlert: React.FC<ToastAlertProps> = ({
   );
 };
 
-export default ToastAlert; 
+export default ToastAlert;

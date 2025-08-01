@@ -122,9 +122,9 @@ const ProfileModals: React.FC<ProfileModalsProps> = ({
            fileInputRef.current.value = '';
          }
          
-       } catch (e: any) {
+       } catch (e: unknown) {
          console.error('Upload error:', e);
-         const errorMessage = e?.response?.data?.message || e?.message || 'Failed to upload image. Please try again.';
+         const errorMessage = e instanceof Error ? e.message : 'Failed to upload image. Please try again.';
          showToast('error', 'Upload Failed', errorMessage);
        } finally {
          setImageUploading(false);
@@ -143,8 +143,8 @@ const ProfileModals: React.FC<ProfileModalsProps> = ({
         dispatch(updateUserData(response.data));
       }
       setCurrentImage(defaultImage);
-    } catch (e: any) {
-      const errorMessage = e?.response?.data?.message || e?.message || 'Failed to remove photo. Please try again.';
+    } catch (e: unknown) {
+      const errorMessage = e instanceof Error ? e.message : 'Failed to remove photo. Please try again.';
       showToast('error', 'Remove Failed', errorMessage);
     } finally {
       setImageUploading(false);
@@ -180,9 +180,9 @@ const ProfileModals: React.FC<ProfileModalsProps> = ({
       }
       setEditField(null);
       showToast('success', 'Profile Updated', 'Your profile has been updated successfully!');
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('Profile update error:', e);
-      const errorMessage = e?.response?.data?.message || e?.message || 'Failed to update profile. Please try again.';
+      const errorMessage = e instanceof Error ? e.message : 'Failed to update profile. Please try again.';
       showToast('error', 'Update Failed', errorMessage);
     } finally {
       setEditLoading(false);

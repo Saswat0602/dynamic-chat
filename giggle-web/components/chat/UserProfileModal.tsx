@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 // import Image from 'next/image';
-import { X, Phone, Video, BellOff, UserX } from 'lucide-react';
+import { Phone, Video, BellOff, UserX } from 'lucide-react';
 import { formatLastSeen, getUserInitials } from '@/utils/chatHelper';
 import type { UserSummary } from '@/types/chatDashboardTypes';
 import { useGlobalContext } from '@/context/GlobalContext';

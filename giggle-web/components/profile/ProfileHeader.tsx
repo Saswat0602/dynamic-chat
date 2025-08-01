@@ -70,9 +70,9 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
       }
       setShowCoverModal(false);
       showToast('success', 'Theme Updated', 'Your cover theme has been updated successfully!');
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error updating cover theme:', error);
-      const errorMessage = error?.response?.data?.message || error?.message || 'Failed to update cover theme. Please try again.';
+      const errorMessage = error instanceof Error ? error.message : 'Failed to update cover theme. Please try again.';
       showToast('error', 'Update Failed', errorMessage);
     }
   };

@@ -24,7 +24,6 @@ const ChatDashboardScreen = () => {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const { isMobile } = useUI();
   const isDesktop = !isMobile;
-  const currentUser = useSelector((state: RootState) => state.auth.user);
   const { chatStatuses } = useGlobalContext();
 
   // Start chat with a user (pending chat, no conversation created yet)

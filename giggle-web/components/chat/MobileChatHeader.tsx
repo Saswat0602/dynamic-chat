@@ -2,8 +2,6 @@
 
 import React from 'react';
 import Image from 'next/image';
-import { useSelector } from 'react-redux';
-import type { RootState } from '@/redux/store';
 import type { Chat } from '@/types/chatDashboardTypes';
 import { getUserInitials, formatLastSeen } from '@/utils/chatHelper';
 import { useGlobalContext } from '@/context/GlobalContext';
