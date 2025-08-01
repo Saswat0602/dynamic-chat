@@ -15,7 +15,6 @@ interface MobileChatHeaderProps {
 }
 
 const MobileChatHeader: React.FC<MobileChatHeaderProps> = ({ chat, onBackClick, onProfileClick }) => {
-  const currentUser = useSelector((state: RootState) => state.auth.user);
   const { chatStatuses } = useGlobalContext();
 
   if (!chat) {

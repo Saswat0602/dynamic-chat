@@ -33,7 +33,13 @@ const Sidebar: React.FC<{ mobileOpen: boolean; setMobileOpen: (open: boolean) =>
     >
       <div className="flex flex-col items-center py-4 gap-4 flex-1">
         <div className="mb-6 flex items-center justify-center w-12 h-12 rounded-full bg-[var(--primary)] shadow-lg">
-          <span className="text-white text-2xl font-bold">G</span>
+          <Image
+            src="/logo.png"
+            alt="Giggle Logo"
+            width={48}
+            height={48}
+            className="w-12 h-12 rounded-full object-cover"
+          />
         </div>
         <nav className="flex flex-col gap-6 flex-1 items-center w-full">
           {navItems.map(({ href, icon: Icon, label }) => {

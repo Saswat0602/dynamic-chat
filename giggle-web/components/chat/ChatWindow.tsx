@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useRef, useEffect, useState, useCallback } from 'react';
-import Image from 'next/image';
 import { useSelector } from 'react-redux';
 import type { RootState } from '@/redux/store';
 import type { Chat } from '@/types/chatDashboardTypes';

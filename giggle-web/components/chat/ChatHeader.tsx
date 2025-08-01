@@ -15,7 +15,6 @@ interface ChatHeaderProps {
 }
 
 const ChatHeader: React.FC<ChatHeaderProps> = ({ chat, onProfileClick, hideHeader }) => {
-  const currentUser = useSelector((state: RootState) => state.auth.user);
   const { chatStatuses } = useGlobalContext();
 
   if (!chat || hideHeader) {

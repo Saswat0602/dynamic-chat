@@ -3,7 +3,6 @@ import { useSelector } from 'react-redux';
 import type { RootState } from '@/redux/store';
 import type { UserSummary } from '@/types/chatDashboardTypes';
 import type { Message } from '@/types/chatScreenTypes';
-import { formatTime } from '@/utils/chatHelper';
 import { useUI } from '@/hooks/useUI';
 
 interface MessageItemProps {

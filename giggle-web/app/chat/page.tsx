@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import Image from 'next/image';
 import Sidebar from '@/components/common/Sidebar';
 import ChatList from '@/components/chat/ChatList';
 import ChatWindow from '@/components/chat/ChatWindow';
@@ -59,7 +58,7 @@ const ChatDashboardScreen = () => {
   if (!isDesktop) {
     return (
       <div className="flex flex-col min-h-screen h-screen" style={{ background: 'var(--background)' }}>
-        <NavBar profileImageUrl={currentUser?.profilePicture} userName={currentUser?.name} />
+        <NavBar />
         {/* Chat List as main view, ChatWindow as overlay */}
         <div className="flex-1 relative">
           {/* Chat List (hidden when chat is open) */}

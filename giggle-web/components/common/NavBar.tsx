@@ -2,13 +2,9 @@
 import React from "react";
 import { MessageCircle, Sun, Moon } from "lucide-react";
 import { useTheme } from "@/context/ThemeContext";
-import { useRouter } from 'next/navigation';
-import Image from 'next/image';
-import { getUserInitials } from '@/utils/chatHelper';
 
-export default function NavBar({ profileImageUrl, userName }: { profileImageUrl?: string; userName?: string }) {
+export default function NavBar() {
   const { theme, toggleTheme } = useTheme();
-  const router = useRouter();
 
   return (
     <nav
@@ -41,19 +37,6 @@ export default function NavBar({ profileImageUrl, userName }: { profileImageUrl?
           aria-label="Toggle theme"
         >
           {theme === "dark" ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-        </button>
-        <button
-          className="ml-2 p-1 rounded-full hover:bg-[var(--selected)] transition-colors"
-          aria-label="Profile"
-          onClick={() => router.push('/profile')}
-        >
-          {profileImageUrl ? (
-            <Image src={profileImageUrl} alt="Profile" width={32} height={32} className="w-8 h-8 rounded-full object-cover" />
-          ) : (
-            <span className="w-8 h-8 flex items-center justify-center rounded-full bg-[var(--primary)] text-white font-bold text-sm">
-              {userName ? getUserInitials(userName) : 'U'}
-            </span>
-          )}
         </button>
       </div>
     </nav>
