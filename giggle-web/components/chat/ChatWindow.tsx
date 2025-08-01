@@ -199,6 +199,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
   };
 
   const handleCloseProfile = () => {
+    console.log('handleCloseProfile called');
     setShowProfileModal(false);
   };
 

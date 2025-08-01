@@ -90,6 +90,9 @@ export class MessageService {
 
   // --- NEW: Find message by clientMessageId (UUID) ---
   async findByClientMessageId(clientMessageId: string) {
+    if (!clientMessageId) {
+      throw new Error('clientMessageId must be provided and not null/undefined');
+    }
     return await this.prisma.message.findUnique({
       where: { clientMessageId },
       include: { sender: true },
@@ -145,9 +148,11 @@ export class MessageService {
 
   async getUndeliveredMessages(conversationId: number, userId: number) {
     // Messages in this conversation where there is no MessageReadStatus for this user
+    // AND have a clientMessageId (to avoid errors when processing delivery)
     return this.prisma.message.findMany({
       where: {
         conversationId,
+        clientMessageId: { not: null },
         readStatus: {
           none: {
             userId,

@@ -1,10 +1,11 @@
-import React, { useRef, ChangeEvent } from 'react';
+import React, { useRef, ChangeEvent, useState } from 'react';
 import { X, Upload, Eye, Trash2, Save, Loader } from 'lucide-react';
 import Image from 'next/image';
 import { useSelector, useDispatch } from 'react-redux';
 import { RootState } from '@/redux/store';
 import { updateUserData } from '@/redux/slices/authSlice';
 import api from '@/api/api';
+import ToastAlert, { ToastType } from '@/components/common/ToastAlert';
 import CustomGenderPicker from './CustomGenderPicker';
 import CustomDatePicker from './CustomDatePicker';
 
@@ -49,6 +50,27 @@ const ProfileModals: React.FC<ProfileModalsProps> = ({
   const user = useSelector((state: RootState) => state.auth.user);
   const dispatch = useDispatch();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  // Toast alert state
+  const [toast, setToast] = useState<{
+    isOpen: boolean;
+    type: ToastType;
+    title: string;
+    message?: string;
+  }>({
+    isOpen: false,
+    type: 'error',
+    title: '',
+    message: ''
+  });
+
+  const showToast = (type: ToastType, title: string, message?: string) => {
+    setToast({ isOpen: true, type, title, message });
+  };
+
+  const hideToast = () => {
+    setToast(prev => ({ ...prev, isOpen: false }));
+  };
 
      // Upload profile picture
    const handleImageUpload = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -100,9 +122,10 @@ const ProfileModals: React.FC<ProfileModalsProps> = ({
            fileInputRef.current.value = '';
          }
          
-       } catch (e) {
+       } catch (e: any) {
          console.error('Upload error:', e);
-         alert('Failed to upload image. Please try again.');
+         const errorMessage = e?.response?.data?.message || e?.message || 'Failed to upload image. Please try again.';
+         showToast('error', 'Upload Failed', errorMessage);
        } finally {
          setImageUploading(false);
        }
@@ -120,8 +143,9 @@ const ProfileModals: React.FC<ProfileModalsProps> = ({
         dispatch(updateUserData(response.data));
       }
       setCurrentImage(defaultImage);
-    } catch {
-      alert('Failed to remove photo. Please try again.');
+    } catch (e: any) {
+      const errorMessage = e?.response?.data?.message || e?.message || 'Failed to remove photo. Please try again.';
+      showToast('error', 'Remove Failed', errorMessage);
     } finally {
       setImageUploading(false);
       setShowImageModal(false);
@@ -147,6 +171,7 @@ const ProfileModals: React.FC<ProfileModalsProps> = ({
       if (editField === 'birthday') payload.birthday = editValue.trim();
       if (editField === 'location') payload.location = editValue.trim();
       if (editField === 'website') payload.website = editValue.trim();
+      
       const response = await api.patch('/users/me', payload);
       if (response.data && response.data.user) {
         dispatch(updateUserData(response.data.user));
@@ -154,8 +179,11 @@ const ProfileModals: React.FC<ProfileModalsProps> = ({
         dispatch(updateUserData(response.data));
       }
       setEditField(null);
-    } catch {
-      alert('Failed to update profile. Please try again.');
+      showToast('success', 'Profile Updated', 'Your profile has been updated successfully!');
+    } catch (e: any) {
+      console.error('Profile update error:', e);
+      const errorMessage = e?.response?.data?.message || e?.message || 'Failed to update profile. Please try again.';
+      showToast('error', 'Update Failed', errorMessage);
     } finally {
       setEditLoading(false);
     }
@@ -370,6 +398,15 @@ const ProfileModals: React.FC<ProfileModalsProps> = ({
       {showImageModal && <ImageModal />}
       {showProfileViewer && <ProfileViewer />}
       {editField && <EditModal />}
+
+      {/* Custom Alert */}
+      <ToastAlert
+        isOpen={toast.isOpen}
+        type={toast.type}
+        title={toast.title}
+        message={toast.message}
+        onClose={hideToast}
+      />
     </>
   );
 };
