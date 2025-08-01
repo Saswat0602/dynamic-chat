@@ -5,7 +5,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import { RootState } from '@/redux/store';
 import { updateUserData } from '@/redux/slices/authSlice';
 import api from '@/api/api';
-import ToastAlert, { ToastType } from '@/components/common/ToastAlert';
+import ToastAlert, { AlertVariant } from '@/components/common/ToastAlert';
 import CoverThemeModal, { coverThemes } from './CoverThemeModal';
 
 interface ProfileHeaderProps {
@@ -35,19 +35,19 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   
   // Toast alert state
   const [toast, setToast] = useState<{
-    isOpen: boolean;
-    type: ToastType;
+    isVisible: boolean;
+    variant: AlertVariant;
     title: string;
     message?: string;
   }>({
-    isOpen: false,
-    type: 'error',
+    isVisible: false,
+    variant: 'storm',
     title: '',
     message: ''
   });
 
-  const showToast = (type: ToastType, title: string, message?: string) => {
-    setToast({ isOpen: true, type, title, message });
+  const showToast = (variant: AlertVariant, title: string, message?: string) => {
+    setToast({ isVisible: true, variant, title, message });
   };
 
   const hideToast = () => {
@@ -69,11 +69,11 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
         dispatch(updateUserData(response.data));
       }
       setShowCoverModal(false);
-      showToast('success', 'Theme Updated', 'Your cover theme has been updated successfully!');
+      showToast('shield', 'Theme Updated', 'Your cover theme has been updated successfully!');
     } catch (error: unknown) {
       console.error('Error updating cover theme:', error);
       const errorMessage = error instanceof Error ? error.message : 'Failed to update cover theme. Please try again.';
-      showToast('error', 'Update Failed', errorMessage);
+      showToast('storm', 'Update Failed', errorMessage);
     }
   };
 
@@ -177,11 +177,11 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
          onThemeSelect={handleThemeSelect}
        />
        <ToastAlert
-         isOpen={toast.isOpen}
-         type={toast.type}
+         isVisible={toast.isVisible}
+         variant={toast.variant}
          title={toast.title}
          message={toast.message}
-         onClose={hideToast}
+         onDismiss={hideToast}
        />
      </div>
    );

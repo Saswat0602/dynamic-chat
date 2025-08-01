@@ -11,8 +11,7 @@ import type { Chat, UserSummary } from '@/types/chatDashboardTypes';
 import { useDebounce } from '@/hooks/useDebounce';
 import NavBar from '@/components/common/NavBar';
 import { useUI } from '@/hooks/useUI';
-import { useSelector } from 'react-redux';
-import type { RootState } from '@/redux/store';
+
 import { useGlobalContext } from '@/context/GlobalContext';
 
 const ChatDashboardScreen = () => {
