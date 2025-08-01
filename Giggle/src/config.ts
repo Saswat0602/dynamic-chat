@@ -1,10 +1,16 @@
 // src/config.ts
+// src/config.ts
 import Config from 'react-native-config';
 
-export const API_BASE_URL = Config.API_BASE_URL;
+// Debug logging
+console.log('All Config values:', Config);
+
+export const API_BASE_URL = Config.API_BASE_URL || 'http://localhost:5050';
 export const PERPLEXITY_API_KEY = Config.PERPLEXITY_API_KEY;
 
-
+// Debug logging
+console.log('API_BASE_URL:', API_BASE_URL);
+console.log('PERPLEXITY_API_KEY:', PERPLEXITY_API_KEY ? 'Set' : 'Not set');
 
 
 // const API_URL = 'http://192.168.36.79:5050'; //!-----GT MASTER
