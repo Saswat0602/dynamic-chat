@@ -18,11 +18,9 @@ import { authApi } from '../../api/authApi';
 import { clearAuthData } from '../../redux/slices/authSlice';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { useTheme } from '../../utils/themeHelper';
-import { updateUserProfile, uploadProfilePicture } from '../../api/userDataUpdate';
 import ProfileDataUpdate from './components/ProfileDataUpdate';
 import ProfilePictureEditor from './components/ProfilePictureEditor';
 import ProfileSkeleton from '../../components/loaders/ProfileSkeleton';
-import TypingAnimation from '../chatScreen/components/TypingAnimation';
 
 type ProfileScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Dashboard'>;
 
@@ -43,7 +41,6 @@ const ProfileScreen = () => {
   // Get user data from Redux store
   const user = useSelector((state: any) => state.auth.user);
 
-  console.log(user,"user data in profile screen");
 
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [editField, setEditField] = useState<'name' | 'about'>('name');
@@ -240,30 +237,15 @@ const ProfileScreen = () => {
               <Text style={styles.logoutText}>Sign Out</Text>
             </TouchableOpacity>
           </View>
-
-
-
-{/* <TypingAnimation 
-  isVisible={true}
-  isIncoming={true}
-  bubbleColor="#E3F2FD"
-  dotColor="#1976D2"
-  dotSize={7}
-/> */}
-
-
         </View>
-
         <View style={styles.bottomPadding} />
       </ScrollView>
-
       <ProfileDataUpdate
         isVisible={editModalVisible}
         field={editField}
         value={editField === 'name' ? user?.name || DEFAULT_PROFILE.name : user?.bio || DEFAULT_PROFILE.about}
         onClose={() => setEditModalVisible(false)}
       />
-
       <ProfilePictureEditor
         isVisible={isProfilePictureEditorVisible}
         onClose={() => setIsProfilePictureEditorVisible(false)}
