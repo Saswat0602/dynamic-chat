@@ -1,6 +1,6 @@
 import { createApi, BaseQueryFn } from '@reduxjs/toolkit/query/react';
-import { RootState } from '../store';
 import axios, { AxiosRequestConfig, AxiosError } from 'axios';
+import { API_BASE_URL } from '../../config';
 
 export interface MatchedContact {
   id: number;
@@ -9,8 +9,7 @@ export interface MatchedContact {
   profilePicture?: string;
   username?: string;
 }
-// const API_URL = 'http://192.168.36.79:5050'; //!-----GT MASTER
-const API_URL = 'http://192.168.43.134:5050'; // !------SM-J6
+
 
 // Custom base query that directly accesses Redux store
 const customBaseQuery = (): BaseQueryFn<
@@ -26,7 +25,7 @@ const customBaseQuery = (): BaseQueryFn<
   try {
     // Get token directly from global store
     const globalStore = (global as any).__REDUX_STORE__;
-    
+
     if (!globalStore) {
       return {
         error: {
@@ -35,11 +34,11 @@ const customBaseQuery = (): BaseQueryFn<
         },
       };
     }
-    
+
     const token = globalStore?.getState()?.auth?.accessToken;
-    
+
     const response = await axios({
-      url: `${API_URL}${url}`,
+      url: `${API_BASE_URL}${url}`,
       method,
       data,
       params,
@@ -48,13 +47,13 @@ const customBaseQuery = (): BaseQueryFn<
         ...(token && { Authorization: `Bearer ${token}` }),
       },
     });
-    
+
     return { data: response.data };
   } catch (axiosError) {
     const err = axiosError as AxiosError;
     console.error('Custom base query error:', err.response?.data); // DEBUG
     console.error('Error status:', err.response?.status); // DEBUG
-    
+
     return {
       error: {
         status: err.response?.status,
@@ -78,4 +77,4 @@ export const contactsApi = createApi({
   }),
 });
 
-export const { useFetchMatchedContactsMutation } = contactsApi; 
+export const { useFetchMatchedContactsMutation } = contactsApi;
