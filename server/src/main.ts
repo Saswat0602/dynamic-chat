@@ -2,9 +2,29 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { IoAdapter } from '@nestjs/platform-socket.io';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  
+  // Configure WebSocket adapter with CORS
+  const ioAdapter = new IoAdapter(app);
+  ioAdapter.createIOServer = (port, options) => {
+    const server = require('socket.io')(port, {
+      ...options,
+      cors: {
+        origin: [
+          'http://localhost:3000',
+          'https://giggle-indol.vercel.app',
+          'https://next-web.d3g9b6nl5i2mpi.amplifyapp.com',
+        ],
+        credentials: true,
+        methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
+      },
+    });
+    return server;
+  };
+  app.useWebSocketAdapter(ioAdapter);
 
   // ✅ COMPREHENSIVE CORS SETUP - MUST BE FIRST
   app.enableCors({
@@ -88,6 +108,7 @@ async function bootstrap() {
   const port = process.env.PORT ?? 3000;
   console.log(`🚀 Server starting on port ${port}`);
   console.log(`📚 Swagger docs available at http://localhost:${port}/api-docs`);
+  console.log(`🔌 WebSocket server available at ws://localhost:${port}/chat`);
 
   await app.listen(port, '0.0.0.0'); // Important: Listen on all interfaces for production
 }

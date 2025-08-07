@@ -18,7 +18,7 @@ interface SocketProviderProps {
   children: ReactNode;
 }
 
-const SOCKET_URL = process.env.NEXT_PUBLIC_API_URL ? `${process.env.NEXT_PUBLIC_API_URL}/chat` : 'http://localhost:5050/chat';
+const SOCKET_URL = `http://api.saswatranjan.site:5050`
 console.log('🔌 [SocketContext] Using socket URL:', SOCKET_URL);
 
 export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
@@ -54,7 +54,7 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
 
     const newSocket = io(SOCKET_URL, {
       auth: { token: accessToken },
-      transports: ['websocket'],
+      transports: ['websocket', 'polling'],
       forceNew: true,
     });
 

@@ -28,8 +28,16 @@ interface MessageData {
 }
 
 @WebSocketGateway({ 
-  cors: true,
-  namespace: '/chat'
+  cors: {
+    origin: [
+      'http://localhost:3000',
+      'https://giggle-indol.vercel.app',
+      'https://next-web.d3g9b6nl5i2mpi.amplifyapp.com',
+    ],
+    credentials: true,
+    methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
+  },
+  transports: ['websocket', 'polling']
 })
 export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()
