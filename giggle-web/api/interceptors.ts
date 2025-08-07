@@ -64,14 +64,52 @@ export const responseInterceptor = async (error: AxiosError): Promise<never> => 
     }
   }
 
-  // If access token expired (401), clear auth data
+  // If access token expired (401), try to refresh token
   if (error.response.status === 401 && !originalRequest._retry) {
     originalRequest._retry = true;
-    // Access store from window if available (client-side only)
-    const store = typeof window !== 'undefined' ? (window as any).__REDUX_STORE__ : null;
-    if (store) {
-      store.dispatch(clearAuthData());
+    
+    // Don't retry refresh token requests to avoid infinite loops
+    if (originalRequest.url?.includes('/auth/refresh')) {
+      const store = typeof window !== 'undefined' ? (window as any).__REDUX_STORE__ : null;
+      if (store) {
+        store.dispatch(clearAuthData());
+      }
+      return Promise.reject({
+        message: 'Session expired. Please login again.',
+      } as ErrorResponse);
     }
+
+    // Try to refresh the token
+    try {
+      const refreshToken = localStorage.getItem('refreshToken');
+      if (!refreshToken) {
+        throw new Error('No refresh token available');
+      }
+
+      // Import authApi dynamically to avoid circular dependency
+      const { authApi } = await import('./authApi');
+      const refreshResponse = await authApi.refresh();
+      
+      // Retry the original request with new token
+      const store = typeof window !== 'undefined' ? (window as any).__REDUX_STORE__ : null;
+      const state = store?.getState();
+      const newToken = state?.auth?.accessToken;
+      
+      if (newToken) {
+        originalRequest.headers.Authorization = `Bearer ${newToken}`;
+        // Retry the original request
+        const axios = await import('axios');
+        return axios.default(originalRequest);
+      }
+    } catch (refreshError) {
+      console.error('Token refresh failed:', refreshError);
+      // Clear auth data if refresh fails
+      const store = typeof window !== 'undefined' ? (window as any).__REDUX_STORE__ : null;
+      if (store) {
+        store.dispatch(clearAuthData());
+      }
+    }
+    
     return Promise.reject({
       message: 'Session expired. Please login again.',
     } as ErrorResponse);

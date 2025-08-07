@@ -113,11 +113,7 @@ export const authApi = {
   refresh: async () => {
     const refreshToken = localStorage.getItem('refreshToken');
     if (!refreshToken) throw new Error('No refresh token');
-    const response = await api.post('/auth/refresh', {}, {
-      headers: {
-        Authorization: `Bearer ${refreshToken}`,
-      },
-    });
+    const response = await api.post('/auth/refresh', { refreshToken });
     const { accessToken, refreshToken: newRefreshToken, user } = response.data.data;
     const store = getStore();
     store?.dispatch(setAuthData({
@@ -201,5 +197,61 @@ export const authApi = {
       const store = getStore();
       store?.dispatch(clearAuthData());
     }
+  },
+
+  // Auto-refresh token on app initialization
+  tryRefreshOnInit: async (): Promise<boolean> => {
+    try {
+      const refreshToken = localStorage.getItem('refreshToken');
+      if (!refreshToken) {
+        console.log('No refresh token found, user needs to login');
+        return false;
+      }
+
+      console.log('Attempting to refresh token on app initialization...');
+      const response = await api.post('/auth/refresh', { refreshToken });
+      const { accessToken, refreshToken: newRefreshToken, user } = response.data.data;
+      
+      const store = getStore();
+      store?.dispatch(setAuthData({
+        user,
+        accessToken,
+        refreshToken: newRefreshToken,
+      }));
+      
+      if (newRefreshToken) {
+        localStorage.setItem('refreshToken', newRefreshToken);
+      }
+      
+      console.log('Token refresh successful on app initialization');
+      return true;
+    } catch (error: any) {
+      console.error('Token refresh failed on app initialization:', error);
+      // Clear invalid tokens
+      const store = getStore();
+      store?.dispatch(clearAuthData());
+      localStorage.removeItem('refreshToken');
+      return false;
+    }
+  },
+
+  // Check if user is currently authenticated
+  isAuthenticated: (): boolean => {
+    const store = getStore();
+    const state = store?.getState();
+    return !!(state?.auth?.accessToken && state?.auth?.user);
+  },
+
+  // Get current auth state
+  getAuthState: () => {
+    const store = getStore();
+    const state = store?.getState();
+    return {
+      user: state?.auth?.user,
+      accessToken: state?.auth?.accessToken,
+      isAuthenticated: !!(state?.auth?.accessToken && state?.auth?.user),
+      isLoading: state?.auth?.isLoading,
+      error: state?.auth?.error,
+    };
   },
 };
