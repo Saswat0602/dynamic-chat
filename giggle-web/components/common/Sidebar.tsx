@@ -91,8 +91,8 @@ const Sidebar: React.FC<{ mobileOpen: boolean; setMobileOpen: (open: boolean) =>
               <Image
                 src={currentUser.profilePicture}
                 alt="Profile"
-                width={48}
-                height={48}
+                width={108}
+                height={108}
                 className="w-12 h-12 rounded-full object-cover"
               />
             ) : (

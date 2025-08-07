@@ -26,8 +26,8 @@ const MobileProfileModal: React.FC<MobileProfileModalProps> = ({ isVisible, onCl
   };
 
   const renderTabContent = () => {
-    const commonEmptyStyle = "flex-1 flex items-center justify-center px-6 py-12";
-    const cardStyle = "bg-[var(--surface)] rounded-2xl p-8 flex flex-col items-center shadow-sm border border-[var(--divider)] max-w-xs mx-auto";
+    const commonEmptyStyle = "flex-1 flex items-center justify-center px-6 py-12 bg-white";
+    const cardStyle = "bg-gray-50 rounded-2xl p-8 flex flex-col items-center shadow-sm border border-gray-200 max-w-xs mx-auto";
 
     switch (selectedTab) {
       case 'Media':
@@ -37,10 +37,10 @@ const MobileProfileModal: React.FC<MobileProfileModalProps> = ({ isVisible, onCl
               <div className="w-16 h-16 rounded-full bg-[var(--primary)] bg-opacity-10 flex items-center justify-center mb-4">
                 <Camera size={28} style={{ color: 'var(--primary)' }} />
               </div>
-              <span className="text-lg font-medium text-center" style={{ color: 'var(--on-surface)' }}>
+              <span className="text-lg font-medium text-center text-gray-800">
                 No media shared
               </span>
-              <span className="text-sm text-center mt-2" style={{ color: 'var(--on-surface-variant)' }}>
+              <span className="text-sm text-center mt-2 text-gray-600">
                 Photos and videos will appear here
               </span>
             </div>
@@ -53,10 +53,10 @@ const MobileProfileModal: React.FC<MobileProfileModalProps> = ({ isVisible, onCl
               <div className="w-16 h-16 rounded-full bg-[var(--primary)] bg-opacity-10 flex items-center justify-center mb-4">
                 <span className="text-2xl">🔗</span>
               </div>
-              <span className="text-lg font-medium text-center" style={{ color: 'var(--on-surface)' }}>
+              <span className="text-lg font-medium text-center text-gray-800">
                 No links shared
               </span>
-              <span className="text-sm text-center mt-2" style={{ color: 'var(--on-surface-variant)' }}>
+              <span className="text-sm text-center mt-2 text-gray-600">
                 Links will appear here
               </span>
             </div>
@@ -69,10 +69,10 @@ const MobileProfileModal: React.FC<MobileProfileModalProps> = ({ isVisible, onCl
               <div className="w-16 h-16 rounded-full bg-[var(--primary)] bg-opacity-10 flex items-center justify-center mb-4">
                 <span className="text-2xl">📄</span>
               </div>
-              <span className="text-lg font-medium text-center" style={{ color: 'var(--on-surface)' }}>
+              <span className="text-lg font-medium text-center text-gray-800">
                 No documents shared
               </span>
-              <span className="text-sm text-center mt-2" style={{ color: 'var(--on-surface-variant)' }}>
+              <span className="text-sm text-center mt-2 text-gray-600">
                 Documents will appear here
               </span>
             </div>
@@ -85,7 +85,7 @@ const MobileProfileModal: React.FC<MobileProfileModalProps> = ({ isVisible, onCl
 
   return (
     <div
-      className="fixed inset-0 z-[9999] flex flex-col bg-[var(--background)] animate-slide-in"
+      className="fixed inset-0 z-[9999] flex flex-col bg-white animate-slide-in"
       style={{
         height: '100vh',
         maxHeight: '100vh',
@@ -96,12 +96,14 @@ const MobileProfileModal: React.FC<MobileProfileModalProps> = ({ isVisible, onCl
       <div
         className="relative flex flex-col items-center justify-end pb-6 bg-gradient-to-b from-[var(--primary)] to-[var(--primary-variant)]"
         style={{
-          height: '280px',
+          height: '40vh',
+          minHeight: '300px',
           background: user?.profilePicture
-            ? `linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.6)), url(${user.profilePicture})`
+            ? `linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.5)), url(${user.profilePicture})`
             : `linear-gradient(135deg, var(--primary), var(--primary-variant))`,
           backgroundSize: 'cover',
-          backgroundPosition: 'center'
+          backgroundPosition: 'center center',
+          backgroundRepeat: 'no-repeat'
         }}
       >
         {/* Close Button */}
@@ -215,7 +217,7 @@ const MobileProfileModal: React.FC<MobileProfileModalProps> = ({ isVisible, onCl
       </div>
 
       {/* Tab Content */}
-      <div className="flex-1 bg-[var(--background)] overflow-hidden">
+      <div className="flex-1 bg-white overflow-hidden">
         {renderTabContent()}
       </div>
 
