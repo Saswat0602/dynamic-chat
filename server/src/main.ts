@@ -6,7 +6,7 @@ import { IoAdapter } from '@nestjs/platform-socket.io';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  
+
   // Configure WebSocket adapter with CORS
   const ioAdapter = new IoAdapter(app);
   ioAdapter.createIOServer = (port, options) => {
@@ -105,7 +105,7 @@ async function bootstrap() {
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api-docs', app, document);
 
-  const port = process.env.PORT ?? 3000;
+  const port = 5050; // Default to 5050 if PORT is not set
   console.log(`🚀 Server starting on port ${port}`);
   console.log(`📚 Swagger docs available at http://localhost:${port}/api-docs`);
   console.log(`🔌 WebSocket server available at ws://localhost:${port}/chat`);
