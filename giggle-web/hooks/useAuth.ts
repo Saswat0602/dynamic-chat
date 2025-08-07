@@ -141,7 +141,7 @@ export const useAuth = () => {
       dispatch(setLoading(true));
       dispatch(clearError());
       
-      const response = await authApi.requestPasswordReset(data);
+      const response = await authApi.forgotPassword(data);
       
       dispatch(setLoading(false));
       return response;
