@@ -111,20 +111,42 @@ export const authApi = {
   },
 
   refresh: async () => {
-    const refreshToken = localStorage.getItem('refreshToken');
-    if (!refreshToken) throw new Error('No refresh token');
-    const response = await api.post('/auth/refresh', { refreshToken });
-    const { accessToken, refreshToken: newRefreshToken, user } = response.data.data;
-    const store = getStore();
-    store?.dispatch(setAuthData({
-      user,
-      accessToken,
-      refreshToken: newRefreshToken,
-    }));
-    if (newRefreshToken) {
-      localStorage.setItem('refreshToken', newRefreshToken);
+    try {
+      const refreshToken = localStorage.getItem('refreshToken');
+      if (!refreshToken) {
+        throw new Error('No refresh token available');
+      }
+
+      console.log('Attempting to refresh access token...');
+      const response = await api.post('/auth/refresh', { refreshToken });
+      
+      const { accessToken, refreshToken: newRefreshToken, user } = response.data.data;
+      
+      if (!accessToken || !user) {
+        throw new Error('Invalid response from refresh endpoint');
+      }
+
+      const store = getStore();
+      store?.dispatch(setAuthData({
+        user,
+        accessToken,
+        refreshToken: newRefreshToken,
+      }));
+      
+      if (newRefreshToken) {
+        localStorage.setItem('refreshToken', newRefreshToken);
+      }
+      
+      console.log('Token refresh successful');
+      return response.data;
+    } catch (error: any) {
+      console.error('Token refresh failed:', error);
+      // Clear invalid tokens
+      const store = getStore();
+      store?.dispatch(clearAuthData());
+      localStorage.removeItem('refreshToken');
+      throw error;
     }
-    return response.data;
   },
 
   getCurrentUser: async () => {

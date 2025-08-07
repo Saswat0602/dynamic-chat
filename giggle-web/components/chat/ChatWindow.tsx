@@ -51,10 +51,25 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
   // Only initialize chatManager if we have valid parameters
   const shouldInitializeChatManager = socket && chat?.id && currentUser?.id && !isPendingChat;
 
+  // Add mobile-specific stability to prevent hook destruction during navigation
+  const [isMobileStable, setIsMobileStable] = useState(false);
+  
+  useEffect(() => {
+    // On mobile, add a small delay to prevent hook destruction during navigation
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      const timer = setTimeout(() => {
+        setIsMobileStable(true);
+      }, 100);
+      return () => clearTimeout(timer);
+    } else {
+      setIsMobileStable(true);
+    }
+  }, []);
+
   const chatManager = useChatManager({
     socket,
-    conversationId: shouldInitializeChatManager ? chat.id : 0,
-    currentUserId: shouldInitializeChatManager ? currentUser.id : 0,
+    conversationId: shouldInitializeChatManager && isMobileStable ? chat.id : 0,
+    currentUserId: shouldInitializeChatManager && isMobileStable ? currentUser.id : 0,
     onStateUpdate: handleStateUpdate
   });
 
@@ -153,9 +168,18 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
         if (!chatManager) {
           throw new Error('ChatManager is not initialized');
         }
+        
+        // Add mobile-specific fallback
         const success = await chatManager.sendMessage(input.trim());
         if (!success) {
-          throw new Error('ChatManager returned false - message send failed');
+          // On mobile, try direct API call as fallback
+          if (typeof window !== 'undefined' && window.innerWidth < 768) {
+            console.log('📤 [ChatWindow] Mobile fallback - trying direct API call');
+            const conversationApi = await import('@/api/conversationApi');
+            await conversationApi.conversationApi.sendMessage(chat.id, input.trim());
+          } else {
+            throw new Error('ChatManager returned false - message send failed');
+          }
         }
       }
 

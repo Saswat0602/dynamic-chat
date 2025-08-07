@@ -106,20 +106,20 @@ const ChatDashboardScreen = () => {
               </div>
             </div>
           )}
-          {/* Chat Window as full-screen overlay */}
-          {selectedChat && (
-            <div className="fixed inset-0 z-50 flex flex-col transition-transform duration-300 ease-in-out animate-slide-in"
-              style={{ background: 'var(--background)' }}>
-              <MobileChatHeader
-                chat={selectedChat}
-                onBackClick={() => setSelectedChat(null)}
-                onProfileClick={handleMobileProfileClick}
-              />
-              <div className="flex-1 min-h-0">
-                <ChatWindow chat={selectedChat} isPendingChat={selectedChat?.id === -1} hideHeader />
-              </div>
+          {/* Chat Window as full-screen overlay - always rendered to prevent hook destruction */}
+          <div className={`fixed inset-0 z-50 flex flex-col transition-transform duration-300 ease-in-out ${
+            selectedChat ? 'translate-x-0' : 'translate-x-full'
+          }`}
+            style={{ background: 'var(--background)' }}>
+            <MobileChatHeader
+              chat={selectedChat}
+              onBackClick={() => setSelectedChat(null)}
+              onProfileClick={handleMobileProfileClick}
+            />
+            <div className="flex-1 min-h-0">
+              <ChatWindow chat={selectedChat} isPendingChat={selectedChat?.id === -1} hideHeader />
             </div>
-          )}
+          </div>
         </div>
 
         {/* Mobile Profile Modal */}

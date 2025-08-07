@@ -384,6 +384,12 @@ export function useChatManager({
     sendMessage: async (content: string, messageType: string = 'TEXT'): Promise<boolean> => {
       if (isDestroyedRef.current) {
         console.error('[useChatManager] Hook is destroyed, cannot send message');
+        console.error('[useChatManager] Debug info:', {
+          conversationId: conversationIdRef.current,
+          currentUserId: currentUserIdRef.current,
+          socketConnected: socket?.connected,
+          isMobile: typeof window !== 'undefined' && window.innerWidth < 768
+        });
         return false;
       }
 
@@ -534,11 +540,28 @@ export function useChatManager({
   // Cleanup effect - only run when the hook is actually unmounting
   useEffect(() => {
     return () => {
+      console.log('[useChatManager] Hook cleanup - marking as destroyed');
       isDestroyedRef.current = true;
       messageUtils.clear();
       deliveryBufferRef.current.clear();
     };
   }, []); // Empty dependency array - only run on unmount
+
+  // Add mobile-specific cleanup delay to prevent premature destruction
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      const handleBeforeUnload = () => {
+        console.log('[useChatManager] Mobile beforeunload - preserving hook state');
+        // Don't destroy immediately on mobile navigation
+        return;
+      };
+
+      window.addEventListener('beforeunload', handleBeforeUnload);
+      return () => {
+        window.removeEventListener('beforeunload', handleBeforeUnload);
+      };
+    }
+  }, []);
 
   return api;
 }

@@ -73,10 +73,7 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({ chat, onProfileClick, hideHeade
             getUserInitials(chat.name || 'User')
           )}
         </div>
-        {/* Online indicator for personal chats */}
-        {!chat.isGroup && chat.otherUser && isOnline && (
-          <div className="absolute -bottom-1 -right-1 w-3 h-3 bg-green-500 border-2 border-white rounded-full"></div>
-        )}
+        {/* Online indicator removed from header - will be shown near avatar in chat list instead */}
       </div>
       <div
         className="flex-1 min-w-0 cursor-pointer relative z-20"

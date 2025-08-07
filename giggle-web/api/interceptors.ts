@@ -18,13 +18,8 @@ export const requestInterceptor = (config: InternalAxiosRequestConfig) => {
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
-    // For refresh endpoint, attach refreshToken from localStorage if not present
-    if (config.url?.includes('/auth/refresh') && (!config.data || !config.data.refreshToken)) {
-      const refreshToken = localStorage.getItem('refreshToken');
-      if (refreshToken) {
-        config.data = { ...(typeof config.data === 'object' ? config.data : {}), refreshToken };
-      }
-    }
+    // For refresh endpoint, we don't need to add refreshToken here since authApi.refresh() already sends it
+    // This prevents duplication of refreshToken in the request body
     return config;
   } catch (error) {
     return Promise.reject(error);
@@ -47,6 +42,7 @@ export const responseInterceptor = async (error: AxiosError): Promise<never> => 
     '/auth/forgot-password',
     '/auth/reset-password',
     '/auth/resend-otp',
+    '/auth/refresh',
   ];
 
   if (publicEndpoints.some(endpoint => originalRequest.url?.includes(endpoint))) {
