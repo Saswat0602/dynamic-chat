@@ -19,6 +19,7 @@ interface SocketProviderProps {
 }
 
 const SOCKET_URL = process.env.NEXT_PUBLIC_API_URL ? `${process.env.NEXT_PUBLIC_API_URL}/chat` : 'http://localhost:5050/chat';
+console.log('🔌 [SocketContext] Using socket URL:', SOCKET_URL);
 
 export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
   const { accessToken } = useSelector((state: RootState) => state.auth);
