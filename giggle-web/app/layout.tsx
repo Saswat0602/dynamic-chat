@@ -38,14 +38,16 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body>
-        <Providers>
-          <ScreenSizeProvider>
-            <AuthWrapper>
-              {children}
-            </AuthWrapper>
-          </ScreenSizeProvider>
-        </Providers>
+      <body suppressHydrationWarning>
+        <div suppressHydrationWarning>
+          <Providers>
+            <ScreenSizeProvider>
+              <AuthWrapper>
+                {children}
+              </AuthWrapper>
+            </ScreenSizeProvider>
+          </Providers>
+        </div>
       </body>
     </html>
   );

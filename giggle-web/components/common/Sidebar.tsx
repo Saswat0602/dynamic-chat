@@ -2,11 +2,12 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { MessageCircle, Settings, Phone, Bot } from 'lucide-react';
+import { MessageCircle, Settings, Phone, Bot, Wifi, WifiOff } from 'lucide-react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useSelector } from 'react-redux';
 import type { RootState } from '@/redux/store';
 import { getUserInitials } from '@/utils/chatHelper';
+import { useSocket } from '@/context/SocketContext';
 import Image from 'next/image';
 
 const navItems = [
@@ -19,6 +20,7 @@ const Sidebar: React.FC<{ mobileOpen: boolean; setMobileOpen: (open: boolean) =>
   const pathname = usePathname();
   const router = useRouter();
   const currentUser = useSelector((state: RootState) => state.auth.user);
+  const { isConnected } = useSocket();
 
   return (
     <aside
@@ -73,6 +75,15 @@ const Sidebar: React.FC<{ mobileOpen: boolean; setMobileOpen: (open: boolean) =>
           })}
         </nav>
         <div className="flex flex-col gap-3 mt-auto mb-4 items-center">
+          {/* Socket Connection Status */}
+          <div className="flex items-center justify-center p-2" title={isConnected ? 'Socket Connected' : 'Socket Disconnected'}>
+            {isConnected ? (
+              <Wifi className="w-5 h-5 text-green-500" />
+            ) : (
+              <WifiOff className="w-5 h-5 text-red-500" />
+            )}
+          </div>
+
           <button
             className="p-3 rounded-full bg-gradient-to-r from-[var(--primary)] to-green-500 text-white shadow-lg hover:from-[var(--primary-variant)] hover:to-green-600 hover:shadow-xl transition-all duration-200 transform hover:scale-105"
             title="Chat with AI"
