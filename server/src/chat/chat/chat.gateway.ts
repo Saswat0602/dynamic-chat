@@ -27,17 +27,15 @@ interface MessageData {
   clientMessageId?: string;
 }
 
-@WebSocketGateway({ 
+@WebSocketGateway({
+  namespace: '/chat',
   cors: {
-    origin: [
-      'http://localhost:3000',
-      'https://giggle-indol.vercel.app',
-      'https://next-web.d3g9b6nl5i2mpi.amplifyapp.com',
-    ],
+    // Allow all origins for WebSocket at the transport level to avoid Chrome CORS flakiness
+    // HTTP REST CORS is still handled in main.ts
+    origin: true,
     credentials: true,
     methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
   },
-  transports: ['websocket', 'polling']
 })
 export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()

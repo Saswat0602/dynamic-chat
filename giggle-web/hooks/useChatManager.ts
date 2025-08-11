@@ -289,7 +289,7 @@ export function useChatManager({
       handleReconnect
     };
 
-    // Register listeners
+    // Register listeners (ensure namespace /chat is used by server)
     socket.on('newMessage', handleNewMessage);
     socket.on('messageDelivered', handleMessageDelivered);
     socket.on('messageRead', handleMessageRead);
@@ -297,8 +297,14 @@ export function useChatManager({
     socket.on('disconnect', handleDisconnect);
     socket.on('reconnect', handleReconnect);
 
-    // Join conversation
-    socket.emit('joinConversation', { conversationId });
+    // Join conversation after connect
+    if (socket.connected) {
+      socket.emit('joinConversation', { conversationId });
+    } else {
+      socket.once('connect', () => {
+        socket.emit('joinConversation', { conversationId });
+      });
+    }
 
     return () => {
       const handlers = handlersRef.current;

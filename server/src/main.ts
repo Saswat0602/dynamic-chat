@@ -7,32 +7,26 @@ import { IoAdapter } from '@nestjs/platform-socket.io';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  // Configure WebSocket adapter with CORS
-  const ioAdapter = new IoAdapter(app);
-  ioAdapter.createIOServer = (port, options) => {
-    const server = require('socket.io')(port, {
-      ...options,
-      cors: {
-        origin: [
-          'http://localhost:3000',
-          'https://giggle-indol.vercel.app',
-          'https://next-web.d3g9b6nl5i2mpi.amplifyapp.com',
-        ],
-        credentials: true,
-        methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
-      },
-    });
-    return server;
-  };
-  app.useWebSocketAdapter(ioAdapter);
+  // Configure WebSocket adapter (default). CORS for WS is defined in the gateway.
+  app.useWebSocketAdapter(new IoAdapter(app));
 
-  // ✅ COMPREHENSIVE CORS SETUP - MUST BE FIRST
+  // ✅ Comprehensive HTTP CORS (configurable via env). In dev, allow all.
+  const defaultAllowedOrigins = [
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
+    'https://giggle-indol.vercel.app',
+    'https://next-web.d3g9b6nl5i2mpi.amplifyapp.com',
+  ];
+  const envAllowed = process.env.ALLOWED_ORIGINS?.split(',').map(s => s.trim()).filter(Boolean) || [];
+  const allowedOrigins = Array.from(new Set([...defaultAllowedOrigins, ...envAllowed]));
+
   app.enableCors({
-    origin: [
-      'http://localhost:3000',
-      'https://giggle-indol.vercel.app',
-      'https://next-web.d3g9b6nl5i2mpi.amplifyapp.com',
-    ],
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true); // mobile apps, curl, etc.
+      if (process.env.NODE_ENV !== 'production') return callback(null, true);
+      if (allowedOrigins.includes(origin)) return callback(null, true);
+      return callback(new Error(`CORS: Origin ${origin} not allowed`), false);
+    },
     credentials: true,
     methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
     allowedHeaders: [
@@ -49,20 +43,24 @@ async function bootstrap() {
     ],
     exposedHeaders: ['Authorization'],
     preflightContinue: false,
-    optionsSuccessStatus: 200, // Important: Changed from 204 to 200
+    optionsSuccessStatus: 200,
   });
 
   // ✅ EXPLICIT OPTIONS HANDLER - Handles preflight requests
   app.use((req, res, next) => {
     if (req.method === 'OPTIONS') {
       const origin = req.headers.origin;
-      const allowedOrigins = [
-        'http://localhost:3000',
-        'https://giggle-indol.vercel.app',
-        'https://next-web.d3g9b6nl5i2mpi.amplifyapp.com',
-      ];
+      const allowedOrigins = (process.env.NODE_ENV !== 'production')
+        ? ['*']
+        : [
+            'http://localhost:3000',
+            'http://127.0.0.1:3000',
+            'https://giggle-indol.vercel.app',
+            'https://next-web.d3g9b6nl5i2mpi.amplifyapp.com',
+            ...(process.env.ALLOWED_ORIGINS?.split(',').map(s => s.trim()).filter(Boolean) || []),
+          ];
 
-      if (allowedOrigins.includes(origin)) {
+      if (allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
         res.header('Access-Control-Allow-Origin', origin);
         res.header('Access-Control-Allow-Methods', 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS');
         res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization, Accept, Origin, X-Requested-With, Cache-Control, Pragma');

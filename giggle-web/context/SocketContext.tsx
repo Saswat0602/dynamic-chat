@@ -18,8 +18,14 @@ interface SocketProviderProps {
   children: ReactNode;
 }
 
-const SOCKET_URL = 'http://10.223.8.79:5050/chat';
-console.log('🔌 [SocketContext] Using socket URL:', SOCKET_URL);
+// Resolve socket URL from env with sensible fallbacks per environment.
+// NEXT_PUBLIC_SOCKET_URL should include the namespace, e.g. http://localhost:5050/chat
+const SOCKET_URL =
+  process.env.NEXT_PUBLIC_SOCKET_URL ||
+  (typeof window !== 'undefined' && window.location.hostname === 'localhost'
+    ? 'http://localhost:5050/chat'
+    : 'https://api.giggleapp.io/chat');
+console.log('🔌 [SocketContext] Using socket URL====:', SOCKET_URL);
 
 export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
   const { accessToken } = useSelector((state: RootState) => state.auth);
@@ -53,9 +59,12 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
     }
 
     const newSocket = io(SOCKET_URL, {
+      path: '/socket.io',
       auth: { token: accessToken },
-      transports: ['websocket', 'polling'],
+      // Start with polling then upgrade to websocket. This avoids strict WS-only failures on some setups.
+      transports: ['polling', 'websocket'],
       forceNew: true,
+      withCredentials: true,
     });
 
     setSocket(newSocket);
