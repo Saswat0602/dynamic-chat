@@ -1,19 +1,13 @@
-# docker-compose.prod.yml
-# Note: version field is deprecated in modern Docker Compose
+version: '3.8'
 
 services:
   backend:
     build:
       context: .
       dockerfile: Dockerfile
-      target: runner  # Specify the final stage
-      args:
-        - NODE_ENV=production
-    image: giggle-backend:latest  # Tag the image for reuse
     container_name: giggle-backend
-    restart: unless-stopped  # Better than 'always' - won't restart if manually stopped
+    restart: always
     environment:
-      - NODE_ENV=production
       - PORT=3000
       - CORS_ORIGINS=http://localhost:3000,https://giggle-indol.vercel.app,https://next-web.d3g9b6nl5i2mpi.amplifyapp.com,https://api.saswatranjan.site,https://saswatranjan.site
     env_file:
@@ -21,54 +15,14 @@ services:
     ports:
       - "5050:3000"
     volumes:
-      # Mount Firebase credentials as read-only
       - /home/ubuntu/firebase-secret/giggle-1b0b0-firebase-adminsdk-fbsvc-3cf854c29c.json:/app/src/firebase/giggle-1b0b0-firebase-adminsdk-fbsvc-3cf854c29c.json:ro
-    # Command is already defined in Dockerfile, but can override if needed
-    # command: pm2-runtime start dist/main.js --name giggle-backend
-    healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 40s
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
-    networks:
-      - giggle-network
-    deploy:
-      resources:
-        limits:
-          cpus: '2'
-          memory: 2G
-        reservations:
-          cpus: '0.5'
-          memory: 512M
+    command: pm2-runtime dist/main.js
 
   dozzle:
     image: amir20/dozzle:latest
     container_name: dozzle
     ports:
-      - "8080:8080"
+      - "8080:8080"  # Access Dozzle on http://localhost:8080
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro  # Added :ro for read-only
-    restart: unless-stopped
-    networks:
-      - giggle-network
-    environment:
-      - DOZZLE_NO_ANALYTICS=true  # Disable analytics
-      - DOZZLE_LEVEL=info
-    deploy:
-      resources:
-        limits:
-          cpus: '0.5'
-          memory: 256M
-
-networks:
-  giggle-network:
-    driver: bridge
-    ipam:
-      config:
-        - subnet: 172.28.0.0/16
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: always
