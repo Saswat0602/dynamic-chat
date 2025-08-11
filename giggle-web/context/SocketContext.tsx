@@ -18,7 +18,7 @@ interface SocketProviderProps {
   children: ReactNode;
 }
 
-const SOCKET_URL = `https://api.saswatranjan.site`
+const SOCKET_URL = 'http://10.223.8.79:5050/chat';
 console.log('🔌 [SocketContext] Using socket URL:', SOCKET_URL);
 
 export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {

@@ -7,6 +7,9 @@ services:
       dockerfile: Dockerfile
     container_name: giggle-backend
     restart: always
+    environment:
+      - PORT=3000
+      - CORS_ORIGINS=http://localhost:3000,https://giggle-indol.vercel.app,https://next-web.d3g9b6nl5i2mpi.amplifyapp.com,https://api.saswatranjan.site,https://saswatranjan.site
     env_file:
       - .env
     ports:

@@ -5,12 +5,15 @@ services:
     build: .
     container_name: giggle-backend
     ports:
-      - "5050:3000"
+      - "5050:5050"
     depends_on:
       - db
       - redis
     env_file:
       - .env
+    environment:
+      - PORT=5050
+      - CORS_ORIGINS=http://localhost:3000,https://giggle-indol.vercel.app,https://next-web.d3g9b6nl5i2mpi.amplifyapp.com,https://api.saswatranjan.site,https://saswatranjan.site
     volumes:
       - .:/app
       - /app/node_modules

@@ -17,7 +17,9 @@ interface SocketProviderProps {
   children: ReactNode;
 }
 
-const SOCKET_URL = 'http://192.168.43.134:5050/chat';
+const SOCKET_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/chat`
+console.log('🔌 [SocketContext] Using socket URL:', SOCKET_URL);
+
 
 export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
   const { accessToken } = useSelector((state: RootState) => state.auth);
@@ -26,7 +28,7 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
   const [socket, setSocket] = useState<Socket | null>(null);
   const { chatStatuses, setChatStatuses } = useGlobalContext();
   const [typingUsers, setTypingUsers] = useState<Record<number, number[]>>({});
-  
+
   // Store handler references to ensure proper cleanup
   const handlersRef = useRef<{
     handleOnlineUsers?: (data: any) => void;
@@ -107,12 +109,12 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
         unread: typeof data.unread === 'number' ? data.unread : 0,
         deliveryStatus: data.deliveryStatus || {},
       }));
-      
+
       // Emit messageDelivered if not from current user
       if (auth?.user?.id && data.senderId !== auth.user.id) {
-        newSocket.emit('messageDelivered', { 
-          clientMessageId: data.clientMessageId, 
-          conversationId: data.conversationId 
+        newSocket.emit('messageDelivered', {
+          clientMessageId: data.clientMessageId,
+          conversationId: data.conversationId
         });
       }
     };
@@ -140,14 +142,14 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
     };
 
     // Typing event handlers
-const handleUserStartTyping = (data: { userId: number, conversationId: number }) => {
-  setTypingUsers(prev => ({
-    ...prev,
-    [data.conversationId]: prev[data.conversationId]?.includes(data.userId)
-      ? prev[data.conversationId]
-      : [...(prev[data.conversationId] || []), data.userId],
-  }));
-};
+    const handleUserStartTyping = (data: { userId: number, conversationId: number }) => {
+      setTypingUsers(prev => ({
+        ...prev,
+        [data.conversationId]: prev[data.conversationId]?.includes(data.userId)
+          ? prev[data.conversationId]
+          : [...(prev[data.conversationId] || []), data.userId],
+      }));
+    };
 
     const handleUserStopTyping = (data: { userId: number, conversationId: number }) => {
       setTypingUsers(prev => {
@@ -180,7 +182,7 @@ const handleUserStartTyping = (data: { userId: number, conversationId: number })
     // Clean up on unmount
     return () => {
       const handlers = handlersRef.current;
-      
+
       // Remove specific handler references
       if (handlers.handleOnlineUsers) {
         newSocket.off('onlineUsers', handlers.handleOnlineUsers);
@@ -199,7 +201,7 @@ const handleUserStartTyping = (data: { userId: number, conversationId: number })
       }
       newSocket.off('userStartTyping', handleUserStartTyping);
       newSocket.off('userStopTyping', handleUserStopTyping);
-      
+
       setIsConnected(false);
     };
   }, [accessToken, setChatStatuses, auth?.user?.id]);
