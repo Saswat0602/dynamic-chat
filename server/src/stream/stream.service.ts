@@ -33,7 +33,15 @@ export class StreamService {
   }
 
   async getOrCreateCall(callType: string, callId: string, createdById: number) {
-    const call = this.getClient().video.call(callType, callId);
+    // Map call types to valid Stream.io call types
+    let streamCallType = callType;
+    if (callType === 'video') {
+      streamCallType = 'default'; // Use 'default' for video calls
+    } else if (callType === 'audio') {
+      streamCallType = 'audio_room'; // Use 'audio_room' for audio calls
+    }
+
+    const call = this.getClient().video.call(streamCallType, callId);
     try {
       await call.get();
       return call;
@@ -52,7 +60,15 @@ export class StreamService {
   }) {
     const { callType, callId, createdById, participantIds, conversationId } = params;
 
-    const call = await this.getOrCreateCall(callType, callId, createdById);
+    // Map call types to valid Stream.io call types
+    let streamCallType = callType;
+    if (callType === 'video') {
+      streamCallType = 'default'; // Use 'default' for video calls
+    } else if (callType === 'audio') {
+      streamCallType = 'audio_room'; // Use 'audio_room' for audio calls
+    }
+
+    const call = await this.getOrCreateCall(streamCallType, callId, createdById);
 
     // Add members in Stream
     if (participantIds?.length) {
