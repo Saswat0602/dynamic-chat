@@ -63,9 +63,6 @@ export const CallParticipants: React.FC<CallParticipantsProps> = ({
               <h3 className="font-medium text-white truncate">
                 {participant.user?.name || `User ${participant.userId}`}
               </h3>
-              <p className="text-sm text-gray-400">
-                {participant.role === 'OWNER' ? 'Host' : 'Participant'}
-              </p>
             </div>
 
             {/* Audio/Video Status */}
@@ -106,7 +103,7 @@ export const CallParticipants: React.FC<CallParticipantsProps> = ({
 
           {/* Join Time */}
           <div className="mt-2 text-xs text-gray-500">
-            Joined: {new Date(participant.joinedAt).toLocaleTimeString()}
+            {new Date(participant.joinedAt).toLocaleTimeString()}
           </div>
         </div>
       ))}

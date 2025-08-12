@@ -48,10 +48,13 @@ export const CallLogs: React.FC<CallLogsProps> = ({ className = "" }) => {
   const processed = useMemo(() => {
     const data = [...callLogs]
       .map((c) => {
-        const durationSec = (c as any).durationSec ?? (c.startedAt && c.endedAt ? Math.floor((new Date(c.endedAt).getTime() - new Date(c.startedAt).getTime()) / 1000) : 0);
+        const rawDuration = (c as any).durationSec ?? (c.startedAt && c.endedAt ? Math.floor((new Date(c.endedAt).getTime() - new Date(c.startedAt).getTime()) / 1000) : 0);
         const direction = directionFor(c, me);
         const other = otherUserFor(c, me);
         const isVideo = c.callType === "video";
+        // If call never connected (missed/ringing or only caller joined), force 0 duration
+        const joinedCount = c.participants.filter((p) => !!p.joinedAt).length;
+        const durationSec = (c.status === "MISSED" || c.status === "RINGING" || joinedCount <= 1) ? 0 : rawDuration;
         return {
           ...c,
           durationSec,
