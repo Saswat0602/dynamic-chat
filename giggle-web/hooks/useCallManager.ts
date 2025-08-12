@@ -71,6 +71,20 @@ export const useCallManager = () => {
       // Join the call in the context
       joinCall(callId, callType, participants);
 
+      // Auto-end if nobody joins in 60s (still RINGING and only creator present)
+      setTimeout(async () => {
+        try {
+          // refresh session
+          const session = await callApi.getCallSession(callId);
+          const onlyOwner = session.participants.filter(p => !!p.joinedAt).length <= 1;
+          if (onlyOwner && (session.status === 'RINGING' || session.status === 'ONGOING')) {
+            await callApi.updateCallStatus({ callId, status: 'MISSED' });
+            updateCallStatus('MISSED');
+            leaveCall();
+          }
+        } catch {}
+      }, 60000);
+
       return response;
     } catch (err: any) {
       const errorMessage = err.response?.data?.message || 'Failed to initiate call';

@@ -5,6 +5,8 @@ import Image from 'next/image';
 import type { Chat } from '@/types/chatDashboardTypes';
 import { getUserInitials, formatLastSeen } from '@/utils/chatHelper';
 import { useGlobalContext } from '@/context/GlobalContext';
+import { Phone, Video } from 'lucide-react';
+import { useCallManager } from '@/hooks/useCallManager';
 
 interface ChatHeaderProps {
   chat: Chat | null;
@@ -14,6 +16,7 @@ interface ChatHeaderProps {
 
 const ChatHeader: React.FC<ChatHeaderProps> = ({ chat, onProfileClick, hideHeader }) => {
   const { chatStatuses } = useGlobalContext();
+  const { initiateCall } = useCallManager();
 
   if (!chat || hideHeader) {
     return null;
@@ -42,6 +45,13 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({ chat, onProfileClick, hideHeade
     }
 
     return 'offline';
+  };
+
+  const canCall = Boolean(otherUserId) && !chat.isGroup;
+
+  const handleStartCall = async (type: 'audio' | 'video') => {
+    if (!canCall || !otherUserId) return;
+    await initiateCall(type, [otherUserId], chat.id);
   };
 
   return (
@@ -73,7 +83,6 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({ chat, onProfileClick, hideHeade
             getUserInitials(chat.name || 'User')
           )}
         </div>
-        {/* Online indicator removed from header - will be shown near avatar in chat list instead */}
       </div>
       <div
         className="flex-1 min-w-0 cursor-pointer relative z-20"
@@ -87,6 +96,50 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({ chat, onProfileClick, hideHeade
           {getStatusText()}
         </div>
       </div>
+
+      {/* Call Actions (desktop) */}
+      {canCall && (
+        <div className="hidden md:flex items-center gap-2">
+          <button
+            onClick={() => handleStartCall('audio')}
+            className="p-2 rounded-full hover:bg-[var(--selected)]"
+            title="Start audio call"
+            aria-label="Start audio call"
+          >
+            <Phone className="w-5 h-5" />
+          </button>
+          <button
+            onClick={() => handleStartCall('video')}
+            className="p-2 rounded-full hover:bg-[var(--selected)]"
+            title="Start video call"
+            aria-label="Start video call"
+          >
+            <Video className="w-5 h-5" />
+          </button>
+        </div>
+      )}
+
+      {/* Call Actions (mobile) */}
+      {canCall && (
+        <div className="flex md:hidden items-center gap-1">
+          <button
+            onClick={() => handleStartCall('audio')}
+            className="p-2 rounded-full hover:bg-[var(--selected)]"
+            title="Audio"
+            aria-label="Audio"
+          >
+            <Phone className="w-5 h-5" />
+          </button>
+          <button
+            onClick={() => handleStartCall('video')}
+            className="p-2 rounded-full hover:bg-[var(--selected)]"
+            title="Video"
+            aria-label="Video"
+          >
+            <Video className="w-5 h-5" />
+          </button>
+        </div>
+      )}
     </div>
   );
 };

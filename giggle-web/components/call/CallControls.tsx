@@ -30,15 +30,20 @@ export const CallControls: React.FC<CallControlsProps> = ({
   } = useCall();
 
   const handleEndCall = () => {
-    if (onEndCall) {
-      onEndCall();
-    } else {
+    try {
+      if (onEndCall) {
+        onEndCall();
+      } else {
+        leaveCall();
+      }
+    } catch (e) {
+      // ensure overlay closes even if async fails
       leaveCall();
     }
   };
 
   return (
-    <div className={`flex items-center justify-center space-x-4 p-4 bg-gray-900/80 backdrop-blur-sm rounded-full ${className}`}>
+    <div className={`flex items-center justify-center space-x-4 p-4 bg-gray-900/80 backdrop-blur-sm rounded-full shadow-xl ${className}`}>
       {/* Mute/Unmute Button */}
       <button
         onClick={toggleMute}

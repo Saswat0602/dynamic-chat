@@ -89,7 +89,7 @@ export class StreamService {
           create: Array.from(new Set([createdById, ...participantIds])).map((userId) => ({
             userId,
             role: userId === createdById ? 'OWNER' : 'MEMBER',
-            joinedAt: new Date(),
+            joinedAt: userId === createdById ? new Date() : null,
           })),
         },
       },
@@ -161,7 +161,23 @@ export class StreamService {
       if (type === 'call.member_added' && event?.member?.user_id) {
         const userIdNum = Number(event.member.user_id);
         if (!Number.isNaN(userIdNum)) {
-          await this.addParticipants(callId, [userIdNum]);
+          // Ensure participant exists and mark joinedAt if missing
+          const session = await this.prisma.callSession.findFirst({ where: { callId, endedAt: null } });
+          if (session) {
+            const existing = await this.prisma.callParticipant.findFirst({
+              where: { callSessionId: session.id, userId: userIdNum },
+            });
+            if (!existing) {
+              await this.prisma.callParticipant.create({
+                data: { callSessionId: session.id, userId: userIdNum, role: 'MEMBER', joinedAt: new Date() },
+              });
+            } else if (!existing.joinedAt) {
+              await this.prisma.callParticipant.update({
+                where: { id: existing.id },
+                data: { joinedAt: new Date() },
+              });
+            }
+          }
         }
       }
     } catch (err: any) {
@@ -204,6 +220,8 @@ export class StreamService {
               }
             }
           },
+          // fetch relation to determine direction quickly
+          // createdBy already used for direction
           createdBy: {
             select: {
               id: true,
@@ -220,8 +238,17 @@ export class StreamService {
       this.prisma.callSession.count({ where })
     ]);
 
+    // enrich with computed fields for UI (direction, duration)
+    const enriched = calls.map((c) => {
+      const durationSec = c.startedAt && c.endedAt ? Math.floor((c.endedAt.getTime() - c.startedAt.getTime()) / 1000) : 0;
+      return {
+        ...c,
+        durationSec,
+      } as any;
+    });
+
     return {
-      calls,
+      calls: enriched,
       total,
       hasMore: offset + limit < total,
     };

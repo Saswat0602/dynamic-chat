@@ -30,7 +30,7 @@ export const CallInterface: React.FC<CallInterfaceProps> = ({ className = '' }) 
   }
 
   return (
-    <div className={`fixed inset-0 z-50 bg-black ${className}`}>
+    <div className={`fixed inset-0 z-[9999] bg-black ${className}`}>
       {/* Header */}
       <div className="absolute top-0 left-0 right-0 z-10 bg-gradient-to-b from-black/80 to-transparent p-4">
         <div className="flex items-center justify-between">
@@ -66,14 +66,14 @@ export const CallInterface: React.FC<CallInterfaceProps> = ({ className = '' }) 
       </div>
 
       {/* Main Content */}
-      <div className="h-full flex flex-col">
+      <div className="h-full flex flex-col relative">
         {/* Participants Grid */}
         <div className="flex-1 p-4 pt-20">
           <CallParticipants className="h-full" />
         </div>
 
         {/* Call Controls */}
-        <div className="absolute bottom-0 left-0 right-0 p-6">
+        <div className="absolute bottom-0 left-0 right-0 p-6 z-50">
           <CallControls 
             onEndCall={endCall}
             className="mx-auto max-w-md"
@@ -83,7 +83,7 @@ export const CallInterface: React.FC<CallInterfaceProps> = ({ className = '' }) 
 
       {/* Call Status Overlay */}
       {callState.status === 'RINGING' && (
-        <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+        <div className="absolute inset-0 bg-black/50 flex items-center justify-center pointer-events-none">
           <div className="text-center text-white">
             <div className="animate-pulse">
               <Phone className="w-16 h-16 mx-auto mb-4 text-blue-400" />
@@ -98,7 +98,7 @@ export const CallInterface: React.FC<CallInterfaceProps> = ({ className = '' }) 
 
       {/* Call Ended Overlay */}
       {callState.status === 'ENDED' && (
-        <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+        <div className="absolute inset-0 bg-black/50 flex items-center justify-center pointer-events-none">
           <div className="text-center text-white">
             <Phone className="w-16 h-16 mx-auto mb-4 text-red-400" />
             <h2 className="text-xl font-semibold mb-2">Call Ended</h2>

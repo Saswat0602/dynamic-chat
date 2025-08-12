@@ -1,198 +1,163 @@
-'use client';
+"use client";
 
-import React, { useState, useEffect } from 'react';
-import { useCallManager } from '../../hooks/useCallManager';
-import { CallSession } from '../../types/callTypes';
-import { 
-  Phone, 
-  Video,
-  Clock,
-  Trash2,
-  Filter,
-  Calendar
-} from 'lucide-react';
+import React, { useState, useEffect, useMemo } from "react";
+import Image from "next/image";
+import { useCallManager } from "../../hooks/useCallManager";
+import { CallSession } from "../../types/callTypes";
+import { Phone, Video, PhoneIncoming, PhoneOutgoing, PhoneMissed, Clock, Calendar } from "lucide-react";
+import { useAuth } from "../../hooks/useAuth";
 
 interface CallLogsProps {
   className?: string;
 }
 
-export const CallLogs: React.FC<CallLogsProps> = ({ className = '' }) => {
-  const { callLogs, fetchCallLogs, deleteCallLog, isLoading, error } = useCallManager();
-  const [filter, setFilter] = useState<'all' | 'RINGING' | 'ONGOING' | 'ENDED' | 'MISSED'>('all');
-  const [searchTerm, setSearchTerm] = useState('');
+const formatDuration = (seconds: number) => {
+  if (!seconds || seconds <= 0) return "00:00";
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
+};
+
+const directionFor = (call: CallSession, me?: number) => {
+  if (!me) return "outgoing" as const;
+  if (call.status === "MISSED") {
+    // If I created the call and it's missed, it's an unanswered outgoing
+    return call.createdById === me ? "missed" : "missed";
+  }
+  return call.createdById === me ? "outgoing" : "incoming";
+};
+
+const otherUserFor = (call: CallSession, me?: number) => {
+  const otherP = call.participants.find((p) => p.userId !== me);
+  // @ts-ignore createdBy is included
+  const createdBy = (call as any).createdBy;
+  return otherP?.user || (createdBy && createdBy.id !== me ? createdBy : call.participants[0]?.user);
+};
+
+export const CallLogs: React.FC<CallLogsProps> = ({ className = "" }) => {
+  const { callLogs, fetchCallLogs, isLoading, error } = useCallManager();
+  const { user } = useAuth();
+  const me = user?.id;
+
+  const [tab, setTab] = useState<"all" | "incoming" | "outgoing" | "missed">("all");
 
   useEffect(() => {
-    fetchCallLogs({ status: filter === 'all' ? undefined : filter });
-  }, [filter, fetchCallLogs]);
+    fetchCallLogs({});
+  }, [fetchCallLogs]);
 
-  const handleDeleteCall = async (callId: string) => {
-    if (confirm('Are you sure you want to delete this call log?')) {
-      await deleteCallLog(callId);
-    }
-  };
+  const processed = useMemo(() => {
+    const data = [...callLogs]
+      .map((c) => {
+        const durationSec = (c as any).durationSec ?? (c.startedAt && c.endedAt ? Math.floor((new Date(c.endedAt).getTime() - new Date(c.startedAt).getTime()) / 1000) : 0);
+        const direction = directionFor(c, me);
+        const other = otherUserFor(c, me);
+        const isVideo = c.callType === "video";
+        return {
+          ...c,
+          durationSec,
+          direction,
+          otherName: other?.name || `User ${other?.id ?? ""}`,
+          otherAvatar: other?.profilePicture,
+          isVideo,
+          startedAtIso: (c.startedAt || c.createdAt) as any,
+        } as any;
+      })
+      .sort((a, b) => new Date(b.startedAtIso).getTime() - new Date(a.startedAtIso).getTime());
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'RINGING':
-        return 'text-yellow-500';
-      case 'ONGOING':
-        return 'text-green-500';
-      case 'ENDED':
-        return 'text-gray-500';
-      case 'MISSED':
-        return 'text-red-500';
-      default:
-        return 'text-gray-400';
-    }
-  };
-
-  const getCallTypeIcon = (callType: string) => {
-    return callType === 'video' ? (
-      <Video className="w-5 h-5" />
-    ) : (
-      <Phone className="w-5 h-5" />
-    );
-  };
-
-  const formatDuration = (startedAt?: string, endedAt?: string) => {
-    if (!startedAt || !endedAt) return 'N/A';
-    
-    const start = new Date(startedAt);
-    const end = new Date(endedAt);
-    const duration = Math.floor((end.getTime() - start.getTime()) / 1000);
-    
-    const minutes = Math.floor(duration / 60);
-    const seconds = duration % 60;
-    
-    return `${minutes}:${seconds.toString().padStart(2, '0')}`;
-  };
-
-  const filteredLogs = callLogs.filter(call => {
-    const matchesSearch = 
-      call.callId.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      call.participants.some(p => 
-        p.user?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        p.user?.email?.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-    
-    return matchesSearch;
-  });
+    if (tab === "all") return data;
+    return data.filter((c) => c.direction === tab);
+  }, [callLogs, me, tab]);
 
   return (
     <div className={`space-y-4 ${className}`}>
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-semibold text-white">Call History</h2>
-        <div className="flex items-center space-x-2">
-          <Filter className="w-5 h-5 text-gray-400" />
-          <select
-            value={filter}
-            onChange={(e) => setFilter(e.target.value as any)}
-            className="bg-gray-700 text-white px-3 py-1 rounded-md text-sm"
+      {/* Tabs */}
+      <div className="flex items-center gap-2">
+        {(
+          [
+            { key: "all", label: "All" },
+            { key: "incoming", label: "Incoming" },
+            { key: "outgoing", label: "Outgoing" },
+            { key: "missed", label: "Missed" },
+          ] as const
+        ).map((t) => (
+          <button
+            key={t.key}
+            onClick={() => setTab(t.key)}
+            className={`px-3 py-1.5 rounded-full text-sm transition-colors ${
+              tab === (t.key as any) ? "bg-blue-600 text-white" : "bg-gray-700 text-gray-200 hover:bg-gray-600"
+            }`}
           >
-            <option value="all">All Calls</option>
-            <option value="RINGING">Ringing</option>
-            <option value="ONGOING">Ongoing</option>
-            <option value="ENDED">Ended</option>
-            <option value="MISSED">Missed</option>
-          </select>
-        </div>
+            {t.label}
+          </button>
+        ))}
       </div>
 
-      {/* Search */}
-      <div className="relative">
-        <input
-          type="text"
-          placeholder="Search calls..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-full bg-gray-700 text-white px-4 py-2 rounded-md pl-10"
-        />
-        <Clock className="w-5 h-5 text-gray-400 absolute left-3 top-2.5" />
-      </div>
-
-      {/* Error */}
-      {error && (
-        <div className="bg-red-500/20 border border-red-500 text-red-400 px-4 py-2 rounded-md">
-          {error}
-        </div>
-      )}
-
-      {/* Loading */}
+      {/* Loading and Error */}
       {isLoading && (
         <div className="flex items-center justify-center py-8">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
         </div>
       )}
-
-      {/* Call Logs */}
-      {!isLoading && filteredLogs.length === 0 && (
-        <div className="text-center py-8 text-gray-400">
-          <Phone className="w-12 h-12 mx-auto mb-2" />
-          <p>No call logs found</p>
-        </div>
+      {error && (
+        <div className="bg-red-500/20 border border-red-500 text-red-400 px-4 py-2 rounded-md">{error}</div>
       )}
 
-      {/* Call Logs List */}
-      <div className="space-y-3">
-        {filteredLogs.map((call) => (
-          <div
-            key={call.id}
-            className="bg-gray-800 rounded-lg p-4 border border-gray-700 hover:border-gray-600 transition-colors"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-3">
-                {/* Call Type Icon */}
-                <div className="text-blue-400">
-                  {getCallTypeIcon(call.callType)}
+      {/* List */}
+      <div className="">
+        {processed.length === 0 && !isLoading ? (
+          <div className="text-center py-8 text-gray-400">No call logs</div>
+        ) : (
+          processed.map((call: any) => {
+            const dateStr = new Date(call.startedAtIso).toLocaleString();
+            const dirIcon =
+              call.direction === "missed" ? (
+                <PhoneMissed className="w-4 h-4 text-red-500" />
+              ) : call.direction === "incoming" ? (
+                <PhoneIncoming className="w-4 h-4 text-green-500" />
+              ) : (
+                <PhoneOutgoing className="w-4 h-4 text-blue-500" />
+              );
+
+            return (
+              <div key={call.id} className="flex items-center gap-4 p-4 bg-gray-800/40 border border-gray-700 rounded-xl mb-3 hover:bg-gray-800">
+                {/* Avatar */}
+                <div className="shrink-0">
+                  {call.otherAvatar ? (
+                    <Image src={call.otherAvatar} alt={call.otherName} width={44} height={44} className="rounded-full object-cover w-11 h-11" />
+                  ) : (
+                    <div className="w-11 h-11 rounded-full bg-gray-600 flex items-center justify-center text-white text-sm">
+                      {call.otherName?.slice(0, 2)?.toUpperCase()}
+                    </div>
+                  )}
                 </div>
 
-                {/* Call Info */}
-                <div className="flex-1">
-                  <div className="flex items-center space-x-2">
-                    <h3 className="font-medium text-white">
-                      {call.callType === 'video' ? 'Video Call' : 'Audio Call'}
-                    </h3>
-                    <span className={`text-sm ${getStatusColor(call.status)}`}>
-                      {call.status}
+                {/* Main */}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    {dirIcon}
+                    <span className="font-medium text-white truncate">{call.otherName}</span>
+                  </div>
+                  <div className="mt-1 text-xs sm:text-sm text-gray-400 flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <span className="flex items-center gap-1">
+                      <Clock className="w-4 h-4" /> {formatDuration(call.durationSec)}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <Calendar className="w-4 h-4" /> {dateStr}
                     </span>
                   </div>
-                  
-                  <div className="text-sm text-gray-400 mt-1">
-                    <div className="flex items-center space-x-4">
-                      <span>ID: {call.callId}</span>
-                      <span>Duration: {formatDuration(call.startedAt, call.endedAt)}</span>
-                      <span>Participants: {call.participants.length}</span>
-                    </div>
-                  </div>
-
-                  {/* Participants */}
-                  <div className="text-sm text-gray-500 mt-2">
-                    {call.participants.map(p => p.user?.name).filter(Boolean).join(', ')}
-                  </div>
-                </div>
-              </div>
-
-              {/* Actions */}
-              <div className="flex items-center space-x-2">
-                {/* Date */}
-                <div className="text-sm text-gray-400 flex items-center space-x-1">
-                  <Calendar className="w-4 h-4" />
-                  <span>{new Date(call.createdAt).toLocaleDateString()}</span>
                 </div>
 
-                {/* Delete Button */}
-                <button
-                  onClick={() => handleDeleteCall(call.callId)}
-                  className="p-2 text-red-400 hover:text-red-300 hover:bg-red-500/20 rounded-md transition-colors"
-                  title="Delete call log"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                {/* Right: Call type */}
+                <div className="shrink-0">
+                  <span className={`inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full ${call.isVideo ? "bg-purple-600/20 text-purple-300" : "bg-blue-600/20 text-blue-300"}`}>
+                    {call.isVideo ? <Video className="w-3.5 h-3.5" /> : <Phone className="w-3.5 h-3.5" />}
+                    {call.isVideo ? "Video" : "Audio"}
+                  </span>
+                </div>
               </div>
-            </div>
-          </div>
-        ))}
+            );
+          })
+        )}
       </div>
     </div>
   );

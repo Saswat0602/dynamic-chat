@@ -5,6 +5,8 @@ import Image from 'next/image';
 import type { Chat } from '@/types/chatDashboardTypes';
 import { getUserInitials, formatLastSeen } from '@/utils/chatHelper';
 import { useGlobalContext } from '@/context/GlobalContext';
+import { Phone, Video } from 'lucide-react';
+import { useCallManager } from '@/hooks/useCallManager';
 
 interface MobileChatHeaderProps {
   chat: Chat | null;
@@ -14,6 +16,7 @@ interface MobileChatHeaderProps {
 
 const MobileChatHeader: React.FC<MobileChatHeaderProps> = ({ chat, onBackClick, onProfileClick }) => {
   const { chatStatuses } = useGlobalContext();
+  const { initiateCall } = useCallManager();
 
   if (!chat) {
     return null;
@@ -42,6 +45,13 @@ const MobileChatHeader: React.FC<MobileChatHeaderProps> = ({ chat, onBackClick, 
     }
 
     return 'Last seen recently';
+  };
+
+  const canCall = Boolean(otherUserId) && !chat.isGroup;
+
+  const handleStartCall = async (type: 'audio' | 'video') => {
+    if (!canCall || !otherUserId) return;
+    await initiateCall(type, [otherUserId], chat.id);
   };
 
   return (
@@ -93,7 +103,6 @@ const MobileChatHeader: React.FC<MobileChatHeaderProps> = ({ chat, onBackClick, 
             getUserInitials(chat.name || 'User')
           )}
         </div>
-        {/* Online indicator removed from header - will be shown near avatar in chat list instead */}
       </div>
 
       {/* Clickable name */}
@@ -108,6 +117,28 @@ const MobileChatHeader: React.FC<MobileChatHeaderProps> = ({ chat, onBackClick, 
           {getStatusText()}
         </div>
       </div>
+
+      {/* Call actions */}
+      {canCall && (
+        <div className="flex items-center gap-1 ml-2">
+          <button
+            onClick={() => handleStartCall('audio')}
+            className="p-2 rounded-full hover:bg-[var(--selected)]"
+            title="Audio"
+            aria-label="Audio"
+          >
+            <Phone className="w-5 h-5" />
+          </button>
+          <button
+            onClick={() => handleStartCall('video')}
+            className="p-2 rounded-full hover:bg-[var(--selected)]"
+            title="Video"
+            aria-label="Video"
+          >
+            <Video className="w-5 h-5" />
+          </button>
+        </div>
+      )}
     </div>
   );
 };

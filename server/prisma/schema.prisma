@@ -207,7 +207,7 @@ model CallParticipant {
   callSessionId Int
   userId        Int
   role          CallParticipantRole  @default(MEMBER)
-  joinedAt      DateTime             @default(now())
+  joinedAt      DateTime?
   leftAt        DateTime?
 
   session       CallSession          @relation(fields: [callSessionId], references: [id])
