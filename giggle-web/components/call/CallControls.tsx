@@ -3,7 +3,6 @@
 import React from 'react';
 import { useCall } from '../../context/CallContext';
 import { 
-  Phone, 
   Video, 
   VideoOff,
   Mic, 
@@ -37,7 +36,7 @@ export const CallControls: React.FC<CallControlsProps> = ({
       } else {
         leaveCall();
       }
-    } catch (e) {
+    } catch {
       // ensure overlay closes even if async fails
       leaveCall();
     }

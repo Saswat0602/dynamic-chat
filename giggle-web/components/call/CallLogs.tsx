@@ -1,56 +1,48 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import Image from "next/image";
-import { useCallManager } from "../../hooks/useCallManager";
-import { CallSession } from "../../types/callTypes";
-import { Phone, Video, PhoneIncoming, PhoneOutgoing, PhoneMissed, Clock, Calendar } from "lucide-react";
-import { useAuth } from "../../hooks/useAuth";
+import { useCallManager } from "@/hooks/useCallManager";
+import { useAuth } from "@/hooks/useAuth";
+import { 
+  Phone, 
+  Clock, 
+  Trash2, 
+  Calendar,
+  PhoneIncoming,
+  PhoneOutgoing,
+  PhoneMissed
+} from "lucide-react";
+import { CallSession, CallParticipant } from '@/types/callTypes';
 
 interface CallLogsProps {
   className?: string;
 }
 
-const formatDuration = (seconds: number) => {
-  if (!seconds || seconds <= 0) return "00:00";
-  const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
-  return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
-};
-
-const directionFor = (call: CallSession, me?: number) => {
-  if (!me) return "outgoing" as const;
-  if (call.status === "MISSED") {
-    // If I created the call and it's missed, it's an unanswered outgoing
-    return call.createdById === me ? "missed" : "missed";
-  }
-  return call.createdById === me ? "outgoing" : "incoming";
-};
-
-const otherUserFor = (call: CallSession, me?: number) => {
-  const otherP = call.participants.find((p) => p.userId !== me);
-  // @ts-ignore createdBy is included
-  const createdBy = (call as any).createdBy;
-  return otherP?.user || (createdBy && createdBy.id !== me ? createdBy : call.participants[0]?.user);
-};
+interface ProcessedCall extends CallSession {
+  durationSec: number;
+  direction: 'incoming' | 'outgoing' | 'missed';
+  otherName: string;
+  otherAvatar?: string;
+  isVideo: boolean;
+}
 
 export const CallLogs: React.FC<CallLogsProps> = ({ className = "" }) => {
-  const { callLogs, fetchCallLogs, isLoading, error } = useCallManager();
+  const { callLogs, fetchCallLogs, deleteCallLog, isLoading } = useCallManager();
   const { user } = useAuth();
-  const me = user?.id;
-
-  const [tab, setTab] = useState<"all" | "incoming" | "outgoing" | "missed">("all");
+  const [filter, setFilter] = useState<'all' | 'incoming' | 'outgoing' | 'missed'>('all');
 
   useEffect(() => {
-    fetchCallLogs({});
-  }, [fetchCallLogs]);
+    if (user) {
+      fetchCallLogs({ userId: user.id });
+    }
+  }, [user, fetchCallLogs]);
 
   const processed = useMemo(() => {
     const data = [...callLogs]
       .map((c) => {
-        const rawDuration = (c as any).durationSec ?? (c.startedAt && c.endedAt ? Math.floor((new Date(c.endedAt).getTime() - new Date(c.startedAt).getTime()) / 1000) : 0);
-        const direction = directionFor(c, me);
-        const other = otherUserFor(c, me);
+        const rawDuration = (c as CallSession & { durationSec?: number }).durationSec ?? (c.startedAt && c.endedAt ? Math.floor((new Date(c.endedAt).getTime() - new Date(c.startedAt).getTime()) / 1000) : 0);
+        const direction = directionFor(c, user);
+        const other = otherUserFor(c, user);
         const isVideo = c.callType === "video";
         // If call never connected (missed/ringing or only caller joined), force 0 duration
         const joinedCount = c.participants.filter((p) => !!p.joinedAt).length;
@@ -62,106 +54,196 @@ export const CallLogs: React.FC<CallLogsProps> = ({ className = "" }) => {
           otherName: other?.name || `User ${other?.id ?? ""}`,
           otherAvatar: other?.profilePicture,
           isVideo,
-          startedAtIso: (c.startedAt || c.createdAt) as any,
-        } as any;
+        } as ProcessedCall;
       })
-      .sort((a, b) => new Date(b.startedAtIso).getTime() - new Date(a.startedAtIso).getTime());
+      .filter((c) => {
+        if (filter === 'all') return true;
+        return c.direction === filter;
+      })
+      .sort((a, b) => new Date(b.startedAt || '').getTime() - new Date(a.startedAt || '').getTime());
+    return data;
+  }, [callLogs, filter, user]);
 
-    if (tab === "all") return data;
-    return data.filter((c) => c.direction === tab);
-  }, [callLogs, me, tab]);
+  const formatDuration = (seconds: number) => {
+    if (seconds === 0) return '--:--';
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffInHours = (now.getTime() - date.getTime()) / (1000 * 60 * 60);
+    
+    if (diffInHours < 24) {
+      return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    } else if (diffInHours < 48) {
+      return 'Yesterday';
+    } else {
+      return date.toLocaleDateString();
+    }
+  };
+
+  const getDirectionIcon = (direction: string) => {
+    switch (direction) {
+      case 'incoming':
+        return <PhoneIncoming className="w-4 h-4 text-green-500" />;
+      case 'outgoing':
+        return <PhoneOutgoing className="w-4 h-4 text-blue-500" />;
+      case 'missed':
+        return <PhoneMissed className="w-4 h-4 text-red-500" />;
+      default:
+        return <Phone className="w-4 h-4 text-gray-500" />;
+    }
+  };
+
+  const handleDelete = async (callId: string) => {
+    if (confirm('Are you sure you want to delete this call log?')) {
+      await deleteCallLog(callId);
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className={`flex items-center justify-center p-8 ${className}`}>
+        <div className="text-center text-gray-500">
+          <Clock className="w-8 h-8 mx-auto mb-2 animate-spin" />
+          <p>Loading call logs...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={`space-y-4 ${className}`}>
-      {/* Tabs */}
-      <div className="flex items-center gap-2">
-        {(
-          [
-            { key: "all", label: "All" },
-            { key: "incoming", label: "Incoming" },
-            { key: "outgoing", label: "Outgoing" },
-            { key: "missed", label: "Missed" },
-          ] as const
-        ).map((t) => (
+      {/* Filter Tabs */}
+      <div className="flex space-x-1 p-1 bg-gray-100 rounded-lg">
+        {[
+          { key: 'all', label: 'All' },
+          { key: 'incoming', label: 'Incoming' },
+          { key: 'outgoing', label: 'Outgoing' },
+          { key: 'missed', label: 'Missed' }
+        ].map((tab) => (
           <button
-            key={t.key}
-            onClick={() => setTab(t.key)}
-            className={`px-3 py-1.5 rounded-full text-sm transition-colors ${
-              tab === (t.key as any) ? "bg-blue-600 text-white" : "bg-gray-700 text-gray-200 hover:bg-gray-600"
+            key={tab.key}
+            onClick={() => setFilter(tab.key as 'all' | 'incoming' | 'outgoing' | 'missed')}
+            className={`flex-1 px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+              filter === tab.key
+                ? 'bg-white text-gray-900 shadow-sm'
+                : 'text-gray-600 hover:text-gray-900'
             }`}
           >
-            {t.label}
+            {tab.label}
           </button>
         ))}
       </div>
 
-      {/* Loading and Error */}
-      {isLoading && (
-        <div className="flex items-center justify-center py-8">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
-        </div>
-      )}
-      {error && (
-        <div className="bg-red-500/20 border border-red-500 text-red-400 px-4 py-2 rounded-md">{error}</div>
-      )}
-
-      {/* List */}
-      <div className="">
-        {processed.length === 0 && !isLoading ? (
-          <div className="text-center py-8 text-gray-400">No call logs</div>
+      {/* Call Logs List */}
+      <div className="space-y-2">
+        {processed.length === 0 ? (
+          <div className="text-center py-8 text-gray-500">
+            <Phone className="w-12 h-12 mx-auto mb-2 opacity-50" />
+            <p>No call logs found</p>
+          </div>
         ) : (
-          processed.map((call: any) => {
-            const dateStr = new Date(call.startedAtIso).toLocaleString();
-            const dirIcon =
-              call.direction === "missed" ? (
-                <PhoneMissed className="w-4 h-4 text-red-500" />
-              ) : call.direction === "incoming" ? (
-                <PhoneIncoming className="w-4 h-4 text-green-500" />
-              ) : (
-                <PhoneOutgoing className="w-4 h-4 text-blue-500" />
-              );
-
-            return (
-              <div key={call.id} className="flex items-center gap-4 p-4 bg-gray-800/40 border border-gray-700 rounded-xl mb-3 hover:bg-gray-800">
-                {/* Avatar */}
-                <div className="shrink-0">
-                  {call.otherAvatar ? (
-                    <Image src={call.otherAvatar} alt={call.otherName} width={44} height={44} className="rounded-full object-cover w-11 h-11" />
-                  ) : (
-                    <div className="w-11 h-11 rounded-full bg-gray-600 flex items-center justify-center text-white text-sm">
-                      {call.otherName?.slice(0, 2)?.toUpperCase()}
-                    </div>
-                  )}
-                </div>
-
-                {/* Main */}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    {dirIcon}
-                    <span className="font-medium text-white truncate">{call.otherName}</span>
-                  </div>
-                  <div className="mt-1 text-xs sm:text-sm text-gray-400 flex flex-wrap items-center gap-x-4 gap-y-1">
-                    <span className="flex items-center gap-1">
-                      <Clock className="w-4 h-4" /> {formatDuration(call.durationSec)}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Calendar className="w-4 h-4" /> {dateStr}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Right: Call type */}
-                <div className="shrink-0">
-                  <span className={`inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full ${call.isVideo ? "bg-purple-600/20 text-purple-300" : "bg-blue-600/20 text-blue-300"}`}>
-                    {call.isVideo ? <Video className="w-3.5 h-3.5" /> : <Phone className="w-3.5 h-3.5" />}
-                    {call.isVideo ? "Video" : "Audio"}
+          processed.map((call) => (
+            <div
+              key={call.callId}
+              className="flex items-center p-3 bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow"
+            >
+              {/* Avatar */}
+              <div className="flex-shrink-0 w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center mr-3">
+                {call.otherAvatar ? (
+                  <img
+                    src={call.otherAvatar}
+                    alt={call.otherName}
+                    className="w-10 h-10 rounded-full object-cover"
+                  />
+                ) : (
+                  <span className="text-sm font-medium text-gray-600">
+                    {call.otherName.split(' ').map((n: string) => n[0]).join('').toUpperCase()}
                   </span>
+                )}
+              </div>
+
+              {/* Call Info */}
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-medium text-gray-900 truncate">
+                    {call.otherName}
+                  </h3>
+                  <div className="flex items-center space-x-2">
+                    {getDirectionIcon(call.direction)}
+                    <span className={`px-2 py-1 text-xs rounded-full ${
+                      call.isVideo 
+                        ? 'bg-purple-100 text-purple-800' 
+                        : 'bg-blue-100 text-blue-800'
+                    }`}>
+                      {call.isVideo ? 'Video' : 'Audio'}
+                    </span>
+                  </div>
+                </div>
+                
+                <div className="flex items-center space-x-4 text-xs text-gray-500 mt-1">
+                  <div className="flex items-center space-x-1">
+                    <Clock className="w-3 h-3" />
+                    <span>{formatDuration(call.durationSec)}</span>
+                  </div>
+                  <div className="flex items-center space-x-1">
+                    <Calendar className="w-3 h-3" />
+                    <span>{formatDate(call.startedAt || '')}</span>
+                  </div>
                 </div>
               </div>
-            );
-          })
+
+              {/* Delete Button */}
+              <button
+                onClick={() => handleDelete(call.callId)}
+                className="flex-shrink-0 p-2 text-gray-400 hover:text-red-500 transition-colors"
+                title="Delete call log"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+          ))
         )}
       </div>
     </div>
   );
 };
+
+// Helper functions
+function directionFor(call: CallSession, currentUser: { id: number } | null): 'incoming' | 'outgoing' | 'missed' {
+  if (!currentUser) return 'outgoing';
+  
+  const isCreator = call.createdById === currentUser.id;
+  const isParticipant = call.participants.some((p: CallParticipant) => p.userId === currentUser.id);
+  
+  if (!isParticipant) return 'outgoing';
+  
+  if (call.status === 'MISSED') {
+    return isCreator ? 'outgoing' : 'missed';
+  }
+  
+  return isCreator ? 'outgoing' : 'incoming';
+}
+
+function otherUserFor(call: CallSession, currentUser: { id: number } | null): { id: number; name: string; profilePicture?: string } | null {
+  if (!currentUser) return null;
+  
+  // Find the other participant (not the current user)
+  const otherParticipant = call.participants.find((p: CallParticipant) => p.userId !== currentUser.id);
+  if (otherParticipant?.user) {
+    return otherParticipant.user;
+  }
+  
+  // Fallback: if no user data, return a basic object
+  if (otherParticipant) {
+    return { id: otherParticipant.userId, name: `User ${otherParticipant.userId}` };
+  }
+  
+  return null;
+}
+
+export default CallLogs;
