@@ -369,7 +369,7 @@ export function useChatManager({
       try {
         const clientMessageId = uuid.v4() as string;
 
-        if (socket) {
+        if (socket && socket.connected) {
           const optimisticMessage: Message = {
             id: clientMessageId,
             content: content.trim(),
