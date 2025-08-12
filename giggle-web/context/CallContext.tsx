@@ -1,11 +1,11 @@
 'use client';
 
 import React, { createContext, useContext, useReducer, ReactNode } from 'react';
-import { CallState, CallAction, CallParticipant } from '../types/callTypes';
+import { CallState, CallParticipant } from '../types/callTypes';
 
 interface CallContextType {
   callState: CallState;
-  dispatch: React.Dispatch<CallAction>;
+  dispatch: React.Dispatch<CallReducerAction>;
   joinCall: (callId: string, callType: 'audio' | 'video', participants: CallParticipant[]) => void;
   leaveCall: () => void;
   toggleMute: () => void;
@@ -85,6 +85,7 @@ const callReducer = (state: CallState, action: CallReducerAction): CallState => 
       return {
         ...state,
         participants: [...state.participants, action.payload],
+        status: 'ONGOING',
       };
 
     case 'REMOVE_PARTICIPANT':

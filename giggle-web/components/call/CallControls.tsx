@@ -9,7 +9,8 @@ import {
   Mic, 
   MicOff,
   Monitor,
-  X 
+  X,
+  Minimize2
 } from 'lucide-react';
 
 interface CallControlsProps {
@@ -44,6 +45,18 @@ export const CallControls: React.FC<CallControlsProps> = ({
 
   return (
     <div className={`flex items-center justify-center space-x-4 p-4 bg-gray-900/80 backdrop-blur-sm rounded-full shadow-xl ${className}`}>
+      {/* Minimize (UI only for now) */}
+      <button
+        onClick={() => {
+          if (typeof document !== 'undefined') {
+            document.body.classList.add('call-minimized');
+          }
+        }}
+        className="p-3 rounded-full bg-gray-700 hover:bg-gray-600 text-white"
+        title="Minimize"
+      >
+        <Minimize2 className="w-6 h-6" />
+      </button>
       {/* Mute/Unmute Button */}
       <button
         onClick={toggleMute}

@@ -13,6 +13,7 @@ import { NotificationService } from '../notification/notification.service';
   imports: [AuthModule, PrismaModule],
   controllers: [ConversationController],
   providers: [ChatGateway, UserService, ConversationService, MessageService, GroupService, NotificationService],
-  exports: [ConversationService],
+  // Export gateway and user service so other modules (e.g. stream) can emit socket events to users
+  exports: [ConversationService, ChatGateway, UserService],
 })
 export class ChatModule {}

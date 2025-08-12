@@ -10,6 +10,14 @@ interface SocketContextType {
   socket: Socket | null;
   isConnected: boolean;
   typingUsers: Record<number, number[]>; // conversationId -> array of userIds typing
+  incomingCall?: {
+    callId: string;
+    callType: 'audio' | 'video' | string;
+    createdById: number;
+    participantIds: number[];
+    conversationId?: number | null;
+  } | null;
+  setIncomingCall?: (data: any) => void;
 }
 
 const SocketContext = createContext<SocketContextType | undefined>(undefined);
@@ -18,14 +26,23 @@ interface SocketProviderProps {
   children: ReactNode;
 }
 
-// Resolve socket URL from env with sensible fallbacks per environment.
-// NEXT_PUBLIC_SOCKET_URL should include the namespace, e.g. http://localhost:5050/chat
-const SOCKET_URL =
-  process.env.NEXT_PUBLIC_SOCKET_URL ||
-  (typeof window !== 'undefined' && window.location.hostname === 'localhost'
-    ? 'http://localhost:5050/chat'
-    : 'https://api.giggleapp.io/chat');
-console.log('🔌 [SocketContext] Using socket URL====:', SOCKET_URL);
+// Resolve socket URL with robust local-network fallback.
+// Priority: NEXT_PUBLIC_SOCKET_URL > NEXT_PUBLIC_API_BASE_URL + '/chat' > current host + ':5050/chat'.
+let RESOLVED_SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL as string | undefined;
+if (!RESOLVED_SOCKET_URL) {
+  const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL;
+  if (apiBase) {
+    RESOLVED_SOCKET_URL = apiBase.replace(/\/$/, '') + '/chat';
+  } else if (typeof window !== 'undefined') {
+    const protocol = window.location.protocol || 'http:';
+    const host = window.location.hostname || 'localhost';
+    RESOLVED_SOCKET_URL = `${protocol}//${host}:5050/chat`;
+  } else {
+    RESOLVED_SOCKET_URL = 'http://localhost:5050/chat';
+  }
+}
+const SOCKET_URL = RESOLVED_SOCKET_URL;
+console.log('🔌 [SocketContext] Socket URL:', SOCKET_URL);
 
 export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
   const { accessToken } = useSelector((state: RootState) => state.auth);
@@ -34,6 +51,7 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
   const [socket, setSocket] = useState<Socket | null>(null);
   const { chatStatuses, setChatStatuses } = useGlobalContext();
   const [typingUsers, setTypingUsers] = useState<Record<number, number[]>>({});
+  const [incomingCall, setIncomingCall] = useState<any | null>(null);
 
   // Store handler references to ensure proper cleanup
   const handlersRef = useRef<{
@@ -42,6 +60,9 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
     handleGlobalNewMessage?: (data: any) => void;
     handleGlobalMessageRead?: (data: any) => void;
     handleGlobalMessageDelivered?: (data: any) => void;
+    handleIncomingCall?: (data: any) => void;
+    handleCallParticipantJoined?: (data: any) => void;
+    handleCallStatusUpdated?: (data: any) => void;
   }>({});
 
   useEffect(() => {
@@ -224,6 +245,19 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
     newSocket.on('messageDelivered', handleGlobalMessageDelivered);
     newSocket.on('userStartTyping', handleUserStartTyping);
     newSocket.on('userStopTyping', handleUserStopTyping);
+    const handleIncomingCall = (data: any) => {
+      console.log('📞 [SocketContext] incomingCall event:', data);
+      setIncomingCall(data);
+    };
+    const handleCallParticipantJoined = (data: any) => {
+      console.log('👥 [SocketContext] callParticipantJoined:', data);
+    };
+    const handleCallStatusUpdated = (data: any) => {
+      console.log('🔄 [SocketContext] callStatusUpdated:', data);
+    };
+    newSocket.on('incomingCall', handleIncomingCall);
+    newSocket.on('callParticipantJoined', handleCallParticipantJoined);
+    newSocket.on('callStatusUpdated', handleCallStatusUpdated);
 
     // Clean up on unmount
     return () => {
@@ -245,6 +279,15 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
       if (handlers.handleGlobalMessageDelivered) {
         newSocket.off('messageDelivered', handlers.handleGlobalMessageDelivered);
       }
+      if (handlers.handleIncomingCall) {
+        newSocket.off('incomingCall', handlers.handleIncomingCall);
+      }
+      if (handlers.handleCallParticipantJoined) {
+        newSocket.off('callParticipantJoined', handlers.handleCallParticipantJoined);
+      }
+      if (handlers.handleCallStatusUpdated) {
+        newSocket.off('callStatusUpdated', handlers.handleCallStatusUpdated);
+      }
       newSocket.off('userStartTyping', handleUserStartTyping);
       newSocket.off('userStopTyping', handleUserStopTyping);
 
@@ -253,7 +296,7 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
   }, [accessToken, setChatStatuses, auth?.user?.id]);
 
   return (
-    <SocketContext.Provider value={{ socket, isConnected, typingUsers }}>
+    <SocketContext.Provider value={{ socket, isConnected, typingUsers, incomingCall, setIncomingCall }}>
       {children}
     </SocketContext.Provider>
   );

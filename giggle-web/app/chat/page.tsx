@@ -14,6 +14,7 @@ import { useUI } from '@/hooks/useUI';
 
 import { useGlobalContext } from '@/context/GlobalContext';
 import { CallInterface } from '@/components/call/CallInterface';
+import IncomingCallToast from '@/components/call/IncomingCallToast';
 
 const ChatDashboardScreen = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -57,7 +58,10 @@ const ChatDashboardScreen = () => {
       return (
     <div className="flex flex-col min-h-screen h-screen" style={{ background: 'var(--background)' }}>
       <NavBar />
+      <IncomingCallToast />
+      <IncomingCallToast />
       <CallInterface />
+      <IncomingCallToast />
         {/* Chat List as main view, ChatWindow as overlay */}
         <div className="flex-1 relative">
           {/* Chat List (hidden when chat is open) */}
@@ -137,6 +141,7 @@ const ChatDashboardScreen = () => {
   // Render desktop layout
   return (
     <div className="flex min-h-screen h-screen overflow-x-hidden" style={{ background: 'var(--background)' }}>
+      <IncomingCallToast />
       <CallInterface />
       {/* Hamburger for mobile */}
       <button

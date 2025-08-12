@@ -77,8 +77,8 @@ export const CallParticipants: React.FC<CallParticipantsProps> = ({
                     <Mic className="w-4 h-4 text-green-400" />
                   )
                 ) : (
-                  // Other participants (would need real-time updates)
-                  <MicrophoneIcon className="w-4 h-4 text-green-400" />
+                  // Other participants (static indicator for now)
+                  <Mic className="w-4 h-4 text-green-400" />
                 )}
               </div>
 
@@ -93,18 +93,15 @@ export const CallParticipants: React.FC<CallParticipantsProps> = ({
                       <Video className="w-4 h-4 text-green-400" />
                     )
                   ) : (
-                    // Other participants (would need real-time updates)
-                    <VideoCameraIcon className="w-4 h-4 text-green-400" />
+                    // Other participants (static indicator for now)
+                    <Video className="w-4 h-4 text-green-400" />
                   )}
                 </div>
               )}
             </div>
           </div>
 
-          {/* Join Time */}
-          <div className="mt-2 text-xs text-gray-500">
-            {new Date(participant.joinedAt).toLocaleTimeString()}
-          </div>
+          {/* Footer (optional info removed for cleaner UI) */}
         </div>
       ))}
     </div>

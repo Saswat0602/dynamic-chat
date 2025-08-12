@@ -2,6 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { StreamClient } from '@stream-io/node-sdk';
 import { PrismaService } from '../utils/prisma.service';
 import { NotificationService } from '../notification/notification.service';
+import { ChatGateway } from '../chat/chat/chat.gateway';
+import { UserService } from '../chat/services/user.service';
 import { ConfigService } from '@nestjs/config';
 
 @Injectable()
@@ -13,6 +15,8 @@ export class StreamService {
     private readonly prisma: PrismaService,
     private readonly notificationService: NotificationService,
     private readonly config: ConfigService,
+    private readonly chatGateway: ChatGateway,
+    private readonly userService: UserService,
   ) {
     // Lazy init in getClient()
   }
@@ -87,7 +91,7 @@ export class StreamService {
         status: 'RINGING',
         participants: {
           create: Array.from(new Set([createdById, ...participantIds])).map((userId) => ({
-            userId,
+            user: { connect: { id: userId } },
             role: userId === createdById ? 'OWNER' : 'MEMBER',
             joinedAt: userId === createdById ? new Date() : null,
           })),
@@ -114,33 +118,120 @@ export class StreamService {
       } catch (err: any) {
         this.logger.error('Failed to send call invite notifications', err?.message || err);
       }
+      // Also emit realtime socket event to online users
+      try {
+        // Fetch creator name for nicer UI
+        let creatorName: string | undefined;
+        try {
+          const creator = await this.prisma.user.findUnique({ where: { id: createdById }, select: { name: true } });
+          creatorName = creator?.name || undefined;
+        } catch {}
+
+        // Emit to each online invitee directly
+        for (const uid of inviteeIds) {
+          const socketId = this.userService.getSocketIdByUser(uid);
+          this.logger.log(`[StreamService] emitting incomingCall to user ${uid}, socketId=${socketId}`);
+          if (socketId) {
+            this.chatGateway.server.to(socketId).emit('incomingCall', {
+              callId,
+              callType,
+              createdById,
+              creatorName,
+              participantIds,
+              conversationId: conversationId ?? null,
+              startedAt: new Date().toISOString(),
+            });
+          }
+        }
+      } catch (e) {
+        this.logger.error('Emit incomingCall failed:', e);
+      }
     }
 
     return { sessionId: session.id, callId, callType };
   }
 
   async updateCallStatus(callId: string, status: 'ONGOING' | 'ENDED' | 'MISSED') {
-    const session = await this.prisma.callSession.findFirst({ where: { callId, endedAt: null } });
+    const session = await this.prisma.callSession.findFirst({ where: { callId, endedAt: null }, include: { participants: true } });
     if (!session) return null;
     const data: any = { status };
     if (status === 'ENDED' || status === 'MISSED') {
       data.endedAt = new Date();
     }
-    return this.prisma.callSession.update({ where: { id: session.id }, data });
+    const updated = await this.prisma.callSession.update({ where: { id: session.id }, data, include: { participants: true } });
+
+    // Emit call status update to creator and all participants
+    try {
+      const recipientIds = Array.from(new Set([updated.createdById, ...updated.participants.map(p => p.userId)]));
+      for (const uid of recipientIds) {
+        const socketId = this.userService.getSocketIdByUser(uid);
+        if (socketId) {
+          this.chatGateway.server.to(socketId).emit('callStatusUpdated', {
+            callId,
+            status,
+            participants: updated.participants.map(p => ({ userId: p.userId, joinedAt: p.joinedAt })),
+          });
+        }
+      }
+    } catch (e) {
+      this.logger.error('Emit callStatusUpdated failed:', e);
+    }
+
+    return updated;
   }
 
   async addParticipants(callId: string, userIds: number[]) {
-    const call = this.getClient().video.call('default', callId);
+    // Resolve call type from DB so we address the correct Stream call type
+    const session = await this.prisma.callSession.findFirst({ where: { callId, endedAt: null } });
+    if (!session) return;
+
+    let streamCallType: string = session.callType;
+    if (session.callType === 'video') streamCallType = 'default';
+    else if (session.callType === 'audio') streamCallType = 'audio_room';
+
+    const call = this.getClient().video.call(streamCallType, callId);
+    try {
+      await call.get();
+    } catch {
+      // If somehow missing on Stream, create it to proceed
+      await call.create({ data: { created_by_id: String(session.createdById) } });
+    }
+
     await call.updateCallMembers({
       update_members: userIds.map((id) => ({ user_id: String(id), role: 'user' })),
     });
+    for (const uid of userIds) {
+      const existing = await this.prisma.callParticipant.findFirst({ where: { callSessionId: session.id, userId: uid } });
+      if (!existing) {
+        await this.prisma.callParticipant.create({
+          data: { callSessionId: session.id, userId: uid, role: 'MEMBER', joinedAt: new Date() },
+        });
+      } else if (!existing.joinedAt) {
+        await this.prisma.callParticipant.update({ where: { id: existing.id }, data: { joinedAt: new Date() } });
+      }
+    }
 
-    const session = await this.prisma.callSession.findFirst({ where: { callId, endedAt: null } });
-    if (!session) return;
-    await this.prisma.callParticipant.createMany({
-      data: userIds.map((uid) => ({ callSessionId: session.id, userId: uid, role: 'MEMBER' })),
-      skipDuplicates: true,
-    });
+    // Notify creator and all online participants about the join and status change
+    try {
+      const refreshed = await this.prisma.callSession.findUnique({ where: { id: session.id }, include: { participants: true } });
+      const recipientIds = Array.from(new Set([refreshed.createdById, ...refreshed.participants.map(p => p.userId)]));
+      for (const uid of recipientIds) {
+        const socketId = this.userService.getSocketIdByUser(uid);
+        if (socketId) {
+          this.chatGateway.server.to(socketId).emit('callParticipantJoined', {
+            callId,
+            participants: refreshed.participants.map(p => ({ userId: p.userId, joinedAt: p.joinedAt })),
+          });
+          this.chatGateway.server.to(socketId).emit('callStatusUpdated', {
+            callId,
+            status: 'ONGOING',
+            participants: refreshed.participants.map(p => ({ userId: p.userId, joinedAt: p.joinedAt })),
+          });
+        }
+      }
+    } catch (e) {
+      this.logger.error('Emit callParticipantJoined/status failed:', e);
+    }
   }
 
   async handleWebhook(event: any) {

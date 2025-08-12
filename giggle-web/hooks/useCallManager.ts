@@ -101,14 +101,24 @@ export const useCallManager = () => {
     setError(null);
 
     try {
+      // Ensure call exists on Stream
       await callApi.getOrCreateCall(callType, callId);
-      
-      // Get call session details
+
+      // Add myself as participant if not present and set joinedAt
+      if (user) {
+        try {
+          await callApi.addParticipants({ callId, userIds: [user.id] });
+        } catch {}
+      }
+
+      // Refresh session and move to ONGOING
       const session = await callApi.getCallSession(callId);
-      
-      // Join the call in the context
       joinCall(callId, callType, session.participants);
-      
+      updateCallStatus('ONGOING');
+
+      // Update server-side status as ONGOING
+      try { await callApi.updateCallStatus({ callId, status: 'ONGOING' }); } catch {}
+
       return session;
     } catch (err: any) {
       const errorMessage = err.response?.data?.message || 'Failed to join call';
@@ -117,7 +127,7 @@ export const useCallManager = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [joinCall]);
+  }, [joinCall, updateCallStatus, user]);
 
   // End the current call
   const endCall = useCallback(async () => {
