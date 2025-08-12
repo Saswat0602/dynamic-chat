@@ -7,6 +7,7 @@ import { ThemeProvider } from '@/context/ThemeContext';
 import { AuthProvider } from '@/context/AuthContext';
 import { GlobalProvider } from '@/context/GlobalContext';
 import { SocketProvider } from '@/context/SocketContext';
+import { CallProvider } from '@/context/CallContext';
 
 interface ProvidersProps {
   children: React.ReactNode;
@@ -19,7 +20,9 @@ export const Providers: React.FC<ProvidersProps> = ({ children }) => {
         <AuthProvider>
           <GlobalProvider>
             <SocketProvider>
-              {children}
+              <CallProvider>
+                {children}
+              </CallProvider>
             </SocketProvider>
           </GlobalProvider>
         </AuthProvider>

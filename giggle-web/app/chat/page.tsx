@@ -13,6 +13,7 @@ import NavBar from '@/components/common/NavBar';
 import { useUI } from '@/hooks/useUI';
 
 import { useGlobalContext } from '@/context/GlobalContext';
+import { CallInterface } from '@/components/call/CallInterface';
 
 const ChatDashboardScreen = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -53,9 +54,10 @@ const ChatDashboardScreen = () => {
 
   // Render mobile layout
   if (!isDesktop) {
-    return (
-      <div className="flex flex-col min-h-screen h-screen" style={{ background: 'var(--background)' }}>
-        <NavBar />
+      return (
+    <div className="flex flex-col min-h-screen h-screen" style={{ background: 'var(--background)' }}>
+      <NavBar />
+      <CallInterface />
         {/* Chat List as main view, ChatWindow as overlay */}
         <div className="flex-1 relative">
           {/* Chat List (hidden when chat is open) */}
@@ -135,6 +137,7 @@ const ChatDashboardScreen = () => {
   // Render desktop layout
   return (
     <div className="flex min-h-screen h-screen overflow-x-hidden" style={{ background: 'var(--background)' }}>
+      <CallInterface />
       {/* Hamburger for mobile */}
       <button
         className="fixed top-4 left-4 z-50 md:hidden p-2 rounded-full shadow-lg"

@@ -168,6 +168,166 @@ export class StreamService {
       this.logger.error('Webhook handling failed', err?.message || err);
     }
   }
+
+  async getCallLogs(params: {
+    userId: number;
+    limit?: number;
+    offset?: number;
+    status?: 'RINGING' | 'ONGOING' | 'ENDED' | 'MISSED';
+  }) {
+    const { userId, limit = 20, offset = 0, status } = params;
+
+    const where: any = {
+      OR: [
+        { createdById: userId },
+        { participants: { some: { userId } } }
+      ]
+    };
+
+    if (status) {
+      where.status = status;
+    }
+
+    const [calls, total] = await Promise.all([
+      this.prisma.callSession.findMany({
+        where,
+        include: {
+          participants: {
+            include: {
+              user: {
+                select: {
+                  id: true,
+                  name: true,
+                  email: true,
+                  profilePicture: true,
+                }
+              }
+            }
+          },
+          createdBy: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              profilePicture: true,
+            }
+          }
+        },
+        orderBy: { startedAt: 'desc' },
+        take: limit,
+        skip: offset,
+      }),
+      this.prisma.callSession.count({ where })
+    ]);
+
+    return {
+      calls,
+      total,
+      hasMore: offset + limit < total,
+    };
+  }
+
+  async deleteCallLog(callId: string, userId: number) {
+    const session = await this.prisma.callSession.findFirst({
+      where: { 
+        callId,
+        OR: [
+          { createdById: userId },
+          { participants: { some: { userId } } }
+        ]
+      }
+    });
+
+    if (!session) {
+      throw new Error('Call log not found or access denied');
+    }
+
+    // Delete participants first
+    await this.prisma.callParticipant.deleteMany({
+      where: { callSessionId: session.id }
+    });
+
+    // Delete the session
+    await this.prisma.callSession.delete({
+      where: { id: session.id }
+    });
+
+    return {
+      success: true,
+      message: 'Call log deleted successfully'
+    };
+  }
+
+  async getCallSession(callId: string) {
+    const session = await this.prisma.callSession.findFirst({
+      where: { callId },
+      include: {
+        participants: {
+          include: {
+            user: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                profilePicture: true,
+              }
+            }
+          }
+        },
+        createdBy: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            profilePicture: true,
+          }
+        }
+      }
+    });
+
+    if (!session) {
+      throw new Error('Call session not found');
+    }
+
+    return session;
+  }
+
+  async getCallStats(userId: number) {
+    const sessions = await this.prisma.callSession.findMany({
+      where: {
+        OR: [
+          { createdById: userId },
+          { participants: { some: { userId } } }
+        ],
+        status: { in: ['ENDED', 'MISSED'] }
+      },
+      include: {
+        participants: {
+          where: { userId }
+        }
+      }
+    });
+
+    const totalCalls = sessions.length;
+    const missedCalls = sessions.filter(s => s.status === 'MISSED').length;
+    
+    let totalDuration = 0;
+    sessions.forEach(session => {
+      if (session.startedAt && session.endedAt) {
+        const duration = new Date(session.endedAt).getTime() - new Date(session.startedAt).getTime();
+        totalDuration += duration;
+      }
+    });
+
+    const averageDuration = totalCalls > 0 ? totalDuration / totalCalls : 0;
+
+    return {
+      totalCalls,
+      totalDuration: Math.floor(totalDuration / 1000), // in seconds
+      missedCalls,
+      averageDuration: Math.floor(averageDuration / 1000), // in seconds
+    };
+  }
 }
 
 
