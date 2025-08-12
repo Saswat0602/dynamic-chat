@@ -5,11 +5,12 @@ import { useCall } from '../../context/CallContext';
 import { CallParticipant } from '../../types/callTypes';
 import { 
   Mic, 
-  MicOff,
+  MicOff, 
   Video, 
-  VideoOff,
+  VideoOff, 
   User 
 } from 'lucide-react';
+import Image from 'next/image';
 
 interface CallParticipantsProps {
   participants?: CallParticipant[];
@@ -45,9 +46,11 @@ export const CallParticipants: React.FC<CallParticipantsProps> = ({
           {/* Participant Video/Avatar */}
           <div className="aspect-video bg-gray-700 rounded-lg mb-3 flex items-center justify-center">
             {participant.user?.profilePicture ? (
-              <img
+              <Image
                 src={participant.user.profilePicture}
                 alt={participant.user.name}
+                width={320}
+                height={180}
                 className="w-full h-full object-cover rounded-lg"
               />
             ) : (

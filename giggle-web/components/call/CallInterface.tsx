@@ -7,7 +7,6 @@ import { CallControls } from './CallControls';
 import { CallParticipants } from './CallParticipants';
 import { Phone, Video } from 'lucide-react';
 import { useSocket } from '@/context/SocketContext';
-import { useStreamVideo } from '@/context/StreamVideoContext';
 import { Call as StreamCall } from '@stream-io/video-react-sdk';
 
 interface CallInterfaceProps {

@@ -13,6 +13,7 @@ import {
   PhoneMissed
 } from "lucide-react";
 import { CallSession, CallParticipant } from '@/types/callTypes';
+import Image from 'next/image';
 
 interface CallLogsProps {
   className?: string;
@@ -155,9 +156,11 @@ export const CallLogs: React.FC<CallLogsProps> = ({ className = "" }) => {
               {/* Avatar */}
               <div className="flex-shrink-0 w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center mr-3">
                 {call.otherAvatar ? (
-                  <img
+                  <Image
                     src={call.otherAvatar}
                     alt={call.otherName}
+                    width={40}
+                    height={40}
                     className="w-10 h-10 rounded-full object-cover"
                   />
                 ) : (

@@ -14,6 +14,18 @@ import { useAuth } from './useAuth';
 import { useStreamVideo } from '@/context/StreamVideoContext';
 import { Call as StreamCall } from '@stream-io/video-react-sdk';
 
+// Simple preflight to trigger default browser prompt without custom UI
+async function preflight(kind: 'audio' | 'video'): Promise<boolean> {
+  try {
+    const constraints = kind === 'audio' ? { audio: true, video: false } : { audio: true, video: true };
+    const stream = await navigator.mediaDevices.getUserMedia(constraints as MediaStreamConstraints);
+    stream.getTracks().forEach(t => t.stop());
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export const useCallManager = () => {
   const { callState, joinCall, leaveCall, updateCallStatus } = useCall();
   const { user } = useAuth();
@@ -34,50 +46,27 @@ export const useCallManager = () => {
     participantIds: number[],
     conversationId?: number
   ) => {
-    if (!user) {
-      setError('User not authenticated');
-      return null;
-    }
+    if (!user) { setError('User not authenticated'); return null; }
 
-    setIsLoading(true);
-    setError(null);
+    // Trigger default browser permission prompt; if denied, abort
+    const ok = await preflight(callType);
+    if (!ok) { setError('Permissions denied'); return null; }
 
+    setIsLoading(true); setError(null);
     try {
       const callId = `call_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-      
-      const createCallData: CreateCallRequest = {
-        callId,
-        callType,
-        participantIds,
-        conversationId,
-      };
-
-      const response = await callApi.createCall(createCallData);
-      
-      // Create initial participants array
-      const participants: CallParticipant[] = [
-        {
-          id: 0,
-          userId: user.id,
-          callSessionId: response.sessionId,
-          role: 'OWNER',
-          joinedAt: new Date().toISOString(),
-          user: {
-            id: user.id,
-            name: user.name,
-            email: user.email,
-            profilePicture: user.profilePicture,
-          },
-        },
-      ];
-
-      // Join the call in the context
+      const response = await callApi.createCall({ callId, callType, participantIds, conversationId });
+      const participants: CallParticipant[] = [{
+        id: 0,
+        userId: user.id,
+        callSessionId: response.sessionId,
+        role: 'OWNER',
+        joinedAt: new Date().toISOString(),
+        user: { id: user.id, name: user.name, email: user.email, profilePicture: user.profilePicture },
+      }];
       joinCall(callId, callType, participants);
-
-      // Auto-end if nobody joins in 60s (still RINGING and only creator present)
       setTimeout(async () => {
         try {
-          // refresh session
           const session = await callApi.getCallSession(callId);
           const onlyOwner = session.participants.filter(p => !!p.joinedAt).length <= 1;
           if (onlyOwner && (session.status === 'RINGING' || session.status === 'ONGOING')) {
@@ -87,49 +76,31 @@ export const useCallManager = () => {
           }
         } catch {}
       }, 60000);
-
       return response;
     } catch (err: any) {
-      const errorMessage = err.response?.data?.message || 'Failed to initiate call';
-      setError(errorMessage);
+      setError(err.response?.data?.message || 'Failed to initiate call');
       return null;
-    } finally {
-      setIsLoading(false);
-    }
-  }, [user, joinCall]);
+    } finally { setIsLoading(false); }
+  }, [user, joinCall, updateCallStatus, leaveCall]);
 
   // Join an existing call
   const joinExistingCall = useCallback(async (callId: string, callType: 'audio' | 'video') => {
-    setIsLoading(true);
-    setError(null);
-
+    setIsLoading(true); setError(null);
     try {
-      // Ensure call exists on Stream
       await callApi.getOrCreateStreamCall(callType, callId);
+      const ok = await preflight(callType);
+      if (!ok) throw new Error('Permissions denied');
 
-      // Add myself as participant if not present and set joinedAt
-      if (user) {
-        try {
-          await callApi.addParticipants({ callId, userIds: [user.id] });
-        } catch {}
-      }
-
-      // Refresh session and move to ONGOING
+      if (user) { try { await callApi.addParticipants({ callId, userIds: [user.id] }); } catch {} }
       const session = await callApi.getCallSession(callId);
       joinCall(callId, callType, session.participants);
       updateCallStatus('ONGOING');
-
-      // Update server-side status as ONGOING
       try { await callApi.updateCallStatus({ callId, status: 'ONGOING' }); } catch {}
-
       return session;
     } catch (err: any) {
-      const errorMessage = err.response?.data?.message || 'Failed to join call';
-      setError(errorMessage);
+      setError(err.response?.data?.message || err.message || 'Failed to join call');
       return null;
-    } finally {
-      setIsLoading(false);
-    }
+    } finally { setIsLoading(false); }
   }, [joinCall, updateCallStatus, user]);
 
   // End the current call
@@ -276,22 +247,18 @@ export const useCallManager = () => {
   }, []);
 
   const joinStreamRoom = useCallback(async (callType: 'audio'|'video', callId: string): Promise<StreamCall | null> => {
-    if (!client) {
-      console.warn('[useCallManager] Stream client not ready');
-      return null;
-    }
+    if (!client) { console.warn('[useCallManager] Stream client not ready'); return null; }
     try {
-      // Always use 'default' to avoid audio_room backstage permission
-      const streamCallType = 'default';
-      const call = client.call(streamCallType, callId);
-      // Request permissions and join; this triggers the browser prompt
+      const wantsVideo = callType === 'video';
+      const call = client.call('default', callId);
       await call.join({ create: true });
+      try {
+        if (wantsVideo) { await call.microphone.enable(); await call.camera.enable(); }
+        else { await call.microphone.enable(); try { await call.camera.disable(); } catch {} }
+      } catch (mediaErr) { console.warn('[useCallManager] Media track setup warning:', mediaErr); }
       console.log('[useCallManager] Successfully joined Stream room:', callId);
       return call;
-    } catch (error) {
-      console.error('[useCallManager] Failed to join Stream room:', error);
-      return null;
-    }
+    } catch (error) { console.error('[useCallManager] Failed to join Stream room:', error); return null; }
   }, [client]);
 
   const leaveStreamRoom = useCallback(async (call: StreamCall | null) => {

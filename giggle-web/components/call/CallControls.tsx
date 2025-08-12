@@ -2,7 +2,6 @@
 
 import React from 'react';
 import { useCall } from '../../context/CallContext';
-import { useStreamVideo } from '@/context/StreamVideoContext';
 import { useEffect, useRef } from 'react';
 import { Call as StreamCall } from '@stream-io/video-react-sdk';
 import { useCallManager } from '@/hooks/useCallManager';
@@ -65,6 +64,7 @@ export const CallControls: React.FC<CallControlsProps> = ({
   };
 
   const handleToggleVideo = async () => {
+    if (callState.callType !== 'video') return; // no video track for audio calls
     try {
       const c = streamCallRef.current;
       if (c) {
@@ -77,6 +77,7 @@ export const CallControls: React.FC<CallControlsProps> = ({
   };
 
   const handleScreenShare = async () => {
+    if (callState.callType !== 'video') return; // no screen share in audio-only calls
     try {
       const c = streamCallRef.current;
       if (c) {
@@ -151,18 +152,20 @@ export const CallControls: React.FC<CallControlsProps> = ({
         </button>
       )}
 
-      {/* Screen Share Button */}
-      <button
-        onClick={handleScreenShare}
-        className={`p-3 rounded-full transition-all duration-200 ${
-          callState.isScreenSharing 
-            ? 'bg-blue-500 hover:bg-blue-600 text-white' 
-            : 'bg-gray-700 hover:bg-gray-600 text-white'
-        }`}
-        title={callState.isScreenSharing ? 'Stop sharing' : 'Share screen'}
-      >
-        <Monitor className="w-6 h-6" />
-      </button>
+      {/* Screen Share Button (video calls only) */}
+      {callState.callType === 'video' && (
+        <button
+          onClick={handleScreenShare}
+          className={`p-3 rounded-full transition-all duration-200 ${
+            callState.isScreenSharing 
+              ? 'bg-blue-500 hover:bg-blue-600 text-white' 
+              : 'bg-gray-700 hover:bg-gray-600 text-white'
+          }`}
+          title={callState.isScreenSharing ? 'Stop sharing' : 'Share screen'}
+        >
+          <Monitor className="w-6 h-6" />
+        </button>
+      )}
 
       {/* End Call Button */}
       <button
