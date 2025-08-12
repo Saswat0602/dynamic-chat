@@ -11,6 +11,8 @@ import {
   GetCallLogsResponse 
 } from '../types/callTypes';
 import { useAuth } from './useAuth';
+import { useStreamVideo } from '@/context/StreamVideoContext';
+import { Call as StreamCall } from '@stream-io/video-react-sdk';
 
 export const useCallManager = () => {
   const { callState, joinCall, leaveCall, updateCallStatus } = useCall();
@@ -24,6 +26,7 @@ export const useCallManager = () => {
     missedCalls: 0,
     averageDuration: 0,
   });
+  const { client } = useStreamVideo();
 
   // Initialize a call
   const initiateCall = useCallback(async (
@@ -102,7 +105,7 @@ export const useCallManager = () => {
 
     try {
       // Ensure call exists on Stream
-      await callApi.getOrCreateCall(callType, callId);
+      await callApi.getOrCreateStreamCall(callType, callId);
 
       // Add myself as participant if not present and set joinedAt
       if (user) {
@@ -272,6 +275,29 @@ export const useCallManager = () => {
     setError(null);
   }, []);
 
+  const joinStreamRoom = useCallback(async (callType: 'audio'|'video', callId: string): Promise<StreamCall | null> => {
+    if (!client) {
+      console.warn('[useCallManager] Stream client not ready');
+      return null;
+    }
+    try {
+      // Always use 'default' to avoid audio_room backstage permission
+      const streamCallType = 'default';
+      const call = client.call(streamCallType, callId);
+      // Request permissions and join; this triggers the browser prompt
+      await call.join({ create: true });
+      console.log('[useCallManager] Successfully joined Stream room:', callId);
+      return call;
+    } catch (error) {
+      console.error('[useCallManager] Failed to join Stream room:', error);
+      return null;
+    }
+  }, [client]);
+
+  const leaveStreamRoom = useCallback(async (call: StreamCall | null) => {
+    try { await call?.leave(); } catch {}
+  }, []);
+
   return {
     // State
     callState,
@@ -294,5 +320,7 @@ export const useCallManager = () => {
     // Context actions
     leaveCall,
     updateCallStatus,
+    joinStreamRoom,
+    leaveStreamRoom,
   };
 };

@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.8.2",
+    "@stream-io/video-react-sdk": "^1.19.6",
     "@types/uuid": "^10.0.0",
     "axios": "^1.10.0",
     "clsx": "^2.1.1",

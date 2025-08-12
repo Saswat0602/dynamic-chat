@@ -7,6 +7,8 @@ import { CallControls } from './CallControls';
 import { CallParticipants } from './CallParticipants';
 import { Phone, Video } from 'lucide-react';
 import { useSocket } from '@/context/SocketContext';
+import { useStreamVideo } from '@/context/StreamVideoContext';
+import { Call as StreamCall } from '@stream-io/video-react-sdk';
 
 interface CallInterfaceProps {
   className?: string;
@@ -14,9 +16,10 @@ interface CallInterfaceProps {
 
 export const CallInterface: React.FC<CallInterfaceProps> = ({ className = '' }) => {
   const { callState } = useCall();
-  const { endCall } = useCallManager();
+  const { endCall, joinStreamRoom, leaveStreamRoom } = useCallManager();
   const { socket } = useSocket();
   const { addParticipant, updateCallStatus } = useCall();
+  const streamCallRef = React.useRef<StreamCall | null>(null);
 
   // Auto-end call when status changes to ENDED
   useEffect(() => {
@@ -69,6 +72,31 @@ export const CallInterface: React.FC<CallInterfaceProps> = ({ className = '' }) 
       socket.off('callStatusUpdated', handleStatusUpdated);
     };
   }, [socket, callState.callId, callState.participants, addParticipant, endCall, updateCallStatus]);
+
+  // Join/leave Stream room on call lifecycle
+  useEffect(() => {
+    let cancelled = false;
+    const connect = async () => {
+      if (callState.isInCall && callState.callId && callState.callType) {
+        try {
+          const call = await joinStreamRoom(callState.callType, callState.callId);
+          if (!cancelled) {
+            streamCallRef.current = call;
+          }
+        } catch (e) {
+          console.error('[CallInterface] Failed to join Stream room', e);
+          // Don't fail the call UI - user can still see the interface
+          // but mic/camera controls won't work
+        }
+      }
+    };
+    connect();
+    return () => {
+      cancelled = true;
+      void leaveStreamRoom(streamCallRef.current);
+      streamCallRef.current = null;
+    };
+  }, [callState.isInCall, callState.callId, callState.callType, joinStreamRoom, leaveStreamRoom]);
 
   if (!callState.isInCall) {
     return null;

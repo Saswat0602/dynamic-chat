@@ -8,6 +8,7 @@ import { AuthProvider } from '@/context/AuthContext';
 import { GlobalProvider } from '@/context/GlobalContext';
 import { SocketProvider } from '@/context/SocketContext';
 import { CallProvider } from '@/context/CallContext';
+import { StreamVideoProvider } from '@/context/StreamVideoContext';
 
 interface ProvidersProps {
   children: React.ReactNode;
@@ -21,7 +22,9 @@ export const Providers: React.FC<ProvidersProps> = ({ children }) => {
           <GlobalProvider>
             <SocketProvider>
               <CallProvider>
-                {children}
+                <StreamVideoProvider>
+                  {children}
+                </StreamVideoProvider>
               </CallProvider>
             </SocketProvider>
           </GlobalProvider>

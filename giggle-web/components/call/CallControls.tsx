@@ -2,6 +2,10 @@
 
 import React from 'react';
 import { useCall } from '../../context/CallContext';
+import { useStreamVideo } from '@/context/StreamVideoContext';
+import { useEffect, useRef } from 'react';
+import { Call as StreamCall } from '@stream-io/video-react-sdk';
+import { useCallManager } from '@/hooks/useCallManager';
 import { 
   Video, 
   VideoOff,
@@ -28,6 +32,61 @@ export const CallControls: React.FC<CallControlsProps> = ({
     toggleScreenShare,
     leaveCall 
   } = useCall();
+  const { joinStreamRoom, leaveStreamRoom } = useCallManager() as {
+    joinStreamRoom: (callType: 'audio'|'video', callId: string) => Promise<StreamCall | null>;
+    leaveStreamRoom: (call: StreamCall | null) => Promise<void>;
+  };
+  const streamCallRef = useRef<StreamCall | null>(null);
+
+  useEffect(() => {
+    // Keep a local ref to the current call so we can toggle tracks
+    const maybeAttach = async () => {
+      if (callState.isInCall && callState.callType && callState.callId && !streamCallRef.current) {
+        streamCallRef.current = await joinStreamRoom(callState.callType, callState.callId);
+      }
+    };
+    void maybeAttach();
+    return () => {
+      void leaveStreamRoom(streamCallRef.current);
+      streamCallRef.current = null;
+    };
+  }, [callState.isInCall, callState.callType, callState.callId, joinStreamRoom, leaveStreamRoom]);
+
+  const handleToggleMute = async () => {
+    try {
+      const c = streamCallRef.current;
+      if (c) {
+        const micEnabled = c.microphone.state.status === 'enabled';
+        if (micEnabled) await c.microphone.disable();
+        else await c.microphone.enable();
+      }
+    } catch {}
+    toggleMute();
+  };
+
+  const handleToggleVideo = async () => {
+    try {
+      const c = streamCallRef.current;
+      if (c) {
+        const camEnabled = c.camera.state.status === 'enabled';
+        if (camEnabled) await c.camera.disable();
+        else await c.camera.enable();
+      }
+    } catch {}
+    toggleVideo();
+  };
+
+  const handleScreenShare = async () => {
+    try {
+      const c = streamCallRef.current;
+      if (c) {
+        const sharing = c.screenShare.state.status === 'enabled';
+        if (sharing) await c.screenShare.disable();
+        else await c.screenShare.enable();
+      }
+    } catch {}
+    toggleScreenShare();
+  };
 
   const handleEndCall = () => {
     try {
@@ -58,7 +117,7 @@ export const CallControls: React.FC<CallControlsProps> = ({
       </button>
       {/* Mute/Unmute Button */}
       <button
-        onClick={toggleMute}
+        onClick={handleToggleMute}
         className={`p-3 rounded-full transition-all duration-200 ${
           callState.isMuted 
             ? 'bg-red-500 hover:bg-red-600 text-white' 
@@ -76,7 +135,7 @@ export const CallControls: React.FC<CallControlsProps> = ({
       {/* Video On/Off Button */}
       {callState.callType === 'video' && (
         <button
-          onClick={toggleVideo}
+          onClick={handleToggleVideo}
           className={`p-3 rounded-full transition-all duration-200 ${
             !callState.isVideoEnabled 
               ? 'bg-red-500 hover:bg-red-600 text-white' 
@@ -94,7 +153,7 @@ export const CallControls: React.FC<CallControlsProps> = ({
 
       {/* Screen Share Button */}
       <button
-        onClick={toggleScreenShare}
+        onClick={handleScreenShare}
         className={`p-3 rounded-full transition-all duration-200 ${
           callState.isScreenSharing 
             ? 'bg-blue-500 hover:bg-blue-600 text-white' 

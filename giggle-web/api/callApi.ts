@@ -59,13 +59,13 @@ export const callApi = {
     }
   },
 
-  // Get or create call by type and ID
-  getOrCreateCall: async (callType: string, callId: string): Promise<{ callId: string; callType: string }> => {
+  // Get or create a Stream call on the server (ensures call exists in Stream)
+  getOrCreateStreamCall: async (callType: 'audio'|'video', callId: string): Promise<{ callId: string; callType: string }> => {
     try {
       const response = await api.get(`/stream/call/${callType}/${callId}`);
       return response.data;
     } catch (error: any) {
-      console.error('Failed to get or create call:', error);
+      console.error('Failed to get or create Stream call:', error);
       throw error;
     }
   },

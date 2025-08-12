@@ -33,16 +33,28 @@ export class StreamService {
   }
 
   async generateUserToken(userId: string): Promise<string> {
-    return this.getClient().generateUserToken({ user_id: userId });
+    // Ensure user exists in Stream
+    try {
+      await this.getClient().upsertUsers([{
+        id: userId,
+        role: 'user',
+      }]);
+    } catch (error) {
+      this.logger.warn(`Failed to upsert user ${userId} in Stream:`, error);
+    }
+
+    return this.getClient().generateUserToken({ 
+      user_id: userId,
+      role: 'user',
+      exp: Math.floor(Date.now() / 1000) + 3600, // 1 hour expiry
+    });
   }
 
   async getOrCreateCall(callType: string, callId: string, createdById: number) {
     // Map call types to valid Stream.io call types
     let streamCallType = callType;
-    if (callType === 'video') {
-      streamCallType = 'default'; // Use 'default' for video calls
-    } else if (callType === 'audio') {
-      streamCallType = 'audio_room'; // Use 'audio_room' for audio calls
+    if (callType === 'video' || callType === 'audio') {
+      streamCallType = 'default';
     }
 
     const call = this.getClient().video.call(streamCallType, callId);
@@ -66,18 +78,17 @@ export class StreamService {
 
     // Map call types to valid Stream.io call types
     let streamCallType = callType;
-    if (callType === 'video') {
-      streamCallType = 'default'; // Use 'default' for video calls
-    } else if (callType === 'audio') {
-      streamCallType = 'audio_room'; // Use 'audio_room' for audio calls
+    if (callType === 'video' || callType === 'audio') {
+      streamCallType = 'default';
     }
 
     const call = await this.getOrCreateCall(streamCallType, callId, createdById);
 
-    // Add members in Stream
-    if (participantIds?.length) {
+    // Add members in Stream (include creator)
+    const allMemberIds = Array.from(new Set([createdById, ...participantIds]));
+    if (allMemberIds?.length) {
       await call.updateCallMembers({
-        update_members: participantIds.map((id) => ({ user_id: String(id), role: 'user' })),
+        update_members: allMemberIds.map((id) => ({ user_id: String(id), role: 'user' })),
       });
     }
 
@@ -181,13 +192,11 @@ export class StreamService {
   }
 
   async addParticipants(callId: string, userIds: number[]) {
-    // Resolve call type from DB so we address the correct Stream call type
     const session = await this.prisma.callSession.findFirst({ where: { callId, endedAt: null } });
     if (!session) return;
 
     let streamCallType: string = session.callType;
-    if (session.callType === 'video') streamCallType = 'default';
-    else if (session.callType === 'audio') streamCallType = 'audio_room';
+    if (session.callType === 'video' || session.callType === 'audio') streamCallType = 'default';
 
     const call = this.getClient().video.call(streamCallType, callId);
     try {
