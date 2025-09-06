@@ -51,7 +51,8 @@ const MobileChatHeader: React.FC<MobileChatHeaderProps> = ({ chat, onBackClick, 
 
   const handleStartCall = async (type: 'audio' | 'video') => {
     if (!canCall || !otherUserId) return;
-    await initiateCall(type, [otherUserId], chat.id);
+    const conversationId = chat.id > 0 ? chat.id : undefined;
+    await initiateCall(type, [otherUserId], conversationId);
   };
 
   return (

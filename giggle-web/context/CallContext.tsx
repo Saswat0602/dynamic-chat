@@ -23,7 +23,8 @@ const initialState: CallState = {
   participants: [],
   status: null,
   isMuted: false,
-  isVideoEnabled: true,
+  // Default to video off until a video call explicitly enables it
+  isVideoEnabled: false,
   isScreenSharing: false,
 };
 
@@ -48,7 +49,8 @@ const callReducer = (state: CallState, action: CallReducerAction): CallState => 
         participants: action.payload.participants,
         status: 'RINGING',
         isMuted: false,
-        isVideoEnabled: true,
+        // Only consider video enabled for video calls
+        isVideoEnabled: action.payload.callType === 'video',
         isScreenSharing: false,
       };
 

@@ -45,7 +45,7 @@ services:
     container_name: giggle-adminer
     restart: always
     ports:
-      - "8080:8080"
+      - "8888:8080"
 
 volumes:
   pgdata:

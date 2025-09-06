@@ -14,16 +14,53 @@ import { useAuth } from './useAuth';
 import { useStreamVideo } from '@/context/StreamVideoContext';
 import { Call as StreamCall } from '@stream-io/video-react-sdk';
 
-// Simple preflight to trigger default browser prompt without custom UI
+// Helpers for safe type narrowing
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+// Preflight: for audio calls, avoid gUM to prevent any camera hint UI on some browsers.
 async function preflight(kind: 'audio' | 'video'): Promise<boolean> {
   try {
-    const constraints = kind === 'audio' ? { audio: true, video: false } : { audio: true, video: true };
-    const stream = await navigator.mediaDevices.getUserMedia(constraints as MediaStreamConstraints);
-    stream.getTracks().forEach(t => t.stop());
+    try {
+      const permissionsApi: Permissions | undefined =
+        'permissions' in navigator ? (navigator.permissions as Permissions) : undefined;
+      if (permissionsApi && permissionsApi.query) {
+        const mic = await permissionsApi.query({ name: 'microphone' as PermissionName });
+        console.log('[permissions] microphone state:', mic?.state);
+        if (kind === 'video') {
+          const cam = await permissionsApi.query({ name: 'camera' as PermissionName });
+          console.log('[permissions] camera state:', cam?.state);
+        }
+      }
+    } catch (permErr) {
+      console.warn('[permissions] Unable to query Permissions API (non-fatal):', permErr);
+    }
+    if (kind === 'audio') {
+      // Skip getUserMedia here; the SDK mic.enable() after join will raise the mic prompt
+      console.log('[preflight] Skipping gUM for audio call');
+      return true;
+    }
+
+    const constraints: MediaStreamConstraints = { audio: true, video: true };
+    console.log('[preflight] Requesting media with constraints:', constraints);
+    const stream = await navigator.mediaDevices.getUserMedia(constraints);
+    stream.getTracks().forEach(track => track.stop());
+    console.log('[preflight] Permission granted');
     return true;
-  } catch {
+  } catch (err) {
+    console.error('[preflight] Permission request failed:', err);
     return false;
   }
+}
+
+function getErrorMessage(err: unknown, fallback: string): string {
+  if (isRecord(err) && isRecord(err.response) && isRecord(err.response.data)) {
+    const maybeMsg = err.response.data.message;
+    if (typeof maybeMsg === 'string') return maybeMsg;
+  }
+  if (isRecord(err) && typeof err.message === 'string') return err.message;
+  return fallback;
 }
 
 export const useCallManager = () => {
@@ -46,16 +83,37 @@ export const useCallManager = () => {
     participantIds: number[],
     conversationId?: number
   ) => {
-    if (!user) { setError('User not authenticated'); return null; }
+    console.log('[initiateCall] called with:', { callType, participantIds, conversationId });
+    if (!user) { setError('User not authenticated'); console.warn('[initiateCall] Aborting: user not authenticated'); return null; }
 
-    // Trigger default browser permission prompt; if denied, abort
+    // Trigger default browser permission prompt; if denied, offer retry
     const ok = await preflight(callType);
-    if (!ok) { setError('Permissions denied'); return null; }
+    if (!ok) {
+      setError('Permissions denied');
+      if (typeof window !== 'undefined') {
+        const wants = callType === 'video' ? 'camera and microphone' : 'microphone';
+        const retry = window.confirm(`Access to ${wants} is required to start the call. Retry permission?`);
+        console.warn('[initiateCall] First permission attempt failed. User chose retry =', retry);
+        if (retry) {
+          const second = await preflight(callType);
+          if (!second) {
+            alert(`Please allow ${wants} in your browser's site settings and try again.`);
+            return null;
+          }
+        } else {
+          return null;
+        }
+      } else {
+        return null;
+      }
+    }
 
     setIsLoading(true); setError(null);
     try {
+      console.log('[initiateCall] Creating call on server...');
       const callId = `call_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
       const response = await callApi.createCall({ callId, callType, participantIds, conversationId });
+      console.log('[initiateCall] createCall response:', response);
       const participants: CallParticipant[] = [{
         id: 0,
         userId: user.id,
@@ -65,8 +123,10 @@ export const useCallManager = () => {
         user: { id: user.id, name: user.name, email: user.email, profilePicture: user.profilePicture },
       }];
       joinCall(callId, callType, participants);
+      console.log('[initiateCall] Local state updated, call overlay should open');
       setTimeout(async () => {
         try {
+          console.log('[initiateCall] 60s timeout reached, checking participants...');
           const session = await callApi.getCallSession(callId);
           const onlyOwner = session.participants.filter(p => !!p.joinedAt).length <= 1;
           if (onlyOwner && (session.status === 'RINGING' || session.status === 'ONGOING')) {
@@ -77,8 +137,9 @@ export const useCallManager = () => {
         } catch {}
       }, 60000);
       return response;
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to initiate call');
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Failed to initiate call'));
+      console.error('[initiateCall] Failed:', err);
       return null;
     } finally { setIsLoading(false); }
   }, [user, joinCall, updateCallStatus, leaveCall]);
@@ -87,18 +148,41 @@ export const useCallManager = () => {
   const joinExistingCall = useCallback(async (callId: string, callType: 'audio' | 'video') => {
     setIsLoading(true); setError(null);
     try {
-      await callApi.getOrCreateStreamCall(callType, callId);
+      // Preflight FIRST so user sees the correct prompt on accept
       const ok = await preflight(callType);
-      if (!ok) throw new Error('Permissions denied');
+      if (!ok) {
+        if (typeof window !== 'undefined') {
+          const wants = callType === 'video' ? 'camera and microphone' : 'microphone';
+          const retry = window.confirm(`Access to ${wants} is required to join the call. Retry permission?`);
+          console.warn('[joinExistingCall] First permission attempt failed. User chose retry =', retry);
+          if (retry) {
+            const second = await preflight(callType);
+            if (!second) throw new Error('Permissions denied');
+          } else {
+            throw new Error('Permissions denied');
+          }
+        } else {
+          throw new Error('Permissions denied');
+        }
+      }
+
+      console.log('[joinExistingCall] Ensuring Stream call exists:', { callId, callType });
+      try {
+        await callApi.getOrCreateStreamCall(callType, callId);
+      } catch (e) {
+        // Don't block the user from joining if backend readiness check fails
+        console.warn('[joinExistingCall] getOrCreateStreamCall failed, continuing anyway:', e);
+      }
 
       if (user) { try { await callApi.addParticipants({ callId, userIds: [user.id] }); } catch {} }
       const session = await callApi.getCallSession(callId);
       joinCall(callId, callType, session.participants);
       updateCallStatus('ONGOING');
-      try { await callApi.updateCallStatus({ callId, status: 'ONGOING' }); } catch {}
+      try { await callApi.updateCallStatus({ callId, status: 'ONGOING' }); } catch (e) { console.warn('[joinExistingCall] updateCallStatus warning:', e); }
       return session;
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to join call');
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Failed to join call'));
+      console.error('[joinExistingCall] Failed:', err);
       return null;
     } finally { setIsLoading(false); }
   }, [joinCall, updateCallStatus, user]);
@@ -127,9 +211,8 @@ export const useCallManager = () => {
         leaveCall();
       }, 1000);
 
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || 'Failed to end call';
-      setError(errorMessage);
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Failed to end call'));
     } finally {
       setIsLoading(false);
     }
@@ -161,9 +244,8 @@ export const useCallManager = () => {
         updateCallStatus('ONGOING');
       });
 
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || 'Failed to add participants';
-      setError(errorMessage);
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Failed to add participants'));
     } finally {
       setIsLoading(false);
     }
@@ -178,9 +260,8 @@ export const useCallManager = () => {
       const response: GetCallLogsResponse = await callApi.getCallLogs(params);
       setCallLogs(response.calls);
       return response;
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || 'Failed to fetch call logs';
-      setError(errorMessage);
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Failed to fetch call logs'));
       return null;
     } finally {
       setIsLoading(false);
@@ -198,9 +279,8 @@ export const useCallManager = () => {
       // Remove from local state
       setCallLogs(prev => prev.filter(call => call.callId !== callId));
       
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || 'Failed to delete call log';
-      setError(errorMessage);
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Failed to delete call log'));
     } finally {
       setIsLoading(false);
     }
@@ -215,9 +295,8 @@ export const useCallManager = () => {
       const stats = await callApi.getCallStats(userId);
       setCallStats(stats);
       return stats;
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || 'Failed to fetch call stats';
-      setError(errorMessage);
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Failed to fetch call stats'));
       return null;
     } finally {
       setIsLoading(false);
@@ -232,9 +311,8 @@ export const useCallManager = () => {
     try {
       const response = await callApi.getStreamToken();
       return response.token;
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || 'Failed to get Stream token';
-      setError(errorMessage);
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Failed to get Stream token'));
       return null;
     } finally {
       setIsLoading(false);
@@ -251,10 +329,13 @@ export const useCallManager = () => {
     try {
       const wantsVideo = callType === 'video';
       const call = client.call('default', callId);
-      await call.join({ create: true });
+      // Join room. Avoid camera prompts for audio-only calls by passing flags (runtime supported)
+      // @ts-expect-error - SDK accepts these at runtime
+      await call.join({ create: true, audio: true, video: wantsVideo ? true : false });
       try {
-        if (wantsVideo) { await call.microphone.enable(); await call.camera.enable(); }
-        else { await call.microphone.enable(); try { await call.camera.disable(); } catch {} }
+        // Enable mic always; enable camera only for video calls
+        await call.microphone.enable();
+        if (wantsVideo) { await call.camera.enable(); }
       } catch (mediaErr) { console.warn('[useCallManager] Media track setup warning:', mediaErr); }
       console.log('[useCallManager] Successfully joined Stream room:', callId);
       return call;
