@@ -167,7 +167,13 @@ main() {
     
     # Install dependencies
     print_status "📦 Installing dependencies..."
-    npm ci --only=production
+    npm install
+    
+    # Verify NestJS CLI is installed
+    if [ ! -f "node_modules/.bin/nest" ]; then
+        print_error "NestJS CLI not found. Installing @nestjs/cli..."
+        npm install @nestjs/cli --save-dev
+    fi
     
     # Generate Prisma client
     print_status "🔧 Generating Prisma client..."
@@ -180,6 +186,13 @@ main() {
     # Build the project
     print_status "🛠️ Building NestJS app..."
     npm run build
+    
+    # Verify build was successful
+    if [ ! -f "dist/main.js" ]; then
+        print_error "Build failed! dist/main.js not found"
+        print_status "Trying alternative build method..."
+        npx nest build
+    fi
     
     # Stop existing PM2 process if running
     if pm2 list | grep -q "$APP_NAME"; then
