@@ -9,7 +9,7 @@ APP_DIR="/home/ubuntu/dynamic-chat/server"     # Path to your NestJS app
 ENTRY_FILE="dist/main.js"                      # Compiled entry file
 BRANCH="main"                                  # Git branch to pull from
 GIT_REPO="https://github.com/Saswat0602/dynamic-chat.git"
-NODE_VERSION="18"                              # Node.js version
+NODE_VERSION="22"                              # Node.js version
 PORT="5050"                                    # Application port
 
 # Colors for output
