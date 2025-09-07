@@ -24,7 +24,7 @@ const SOCKET_URL =
   process.env.NEXT_PUBLIC_SOCKET_URL ||
   (typeof window !== 'undefined' && window.location.hostname === 'localhost'
     ? 'http://localhost:5050/chat'
-    : 'https://api.giggleapp.io/chat');
+    : 'https://api.saswatranjan.site/chat');
 console.log('🔌 [SocketContext] Using socket URL====:', SOCKET_URL);
 
 export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
@@ -63,14 +63,33 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
       auth: { token: accessToken },
       // Start with polling then upgrade to websocket. This avoids strict WS-only failures on some setups.
       transports: ['polling', 'websocket'],
-      forceNew: true,
+      forceNew: false, // Allow connection reuse
       withCredentials: true,
+      // Add connection stability options
+      timeout: 20000,
+      reconnection: true,
+      reconnectionAttempts: 5,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
+      // Force upgrade to websocket after initial connection
+      upgrade: true,
+      rememberUpgrade: true,
     });
 
     setSocket(newSocket);
 
     newSocket.on('connect', () => {
       setIsConnected(true);
+      console.log('🔌 [SocketContext] Connected with transport:', newSocket.io.engine.transport.name);
+    });
+
+    // Monitor transport upgrades
+    newSocket.io.engine.on('upgrade', () => {
+      console.log('🔌 [SocketContext] Transport upgraded to:', newSocket.io.engine.transport.name);
+    });
+
+    newSocket.io.engine.on('upgradeError', (error) => {
+      console.error('🔌 [SocketContext] Transport upgrade failed:', error);
     });
 
     newSocket.on('disconnect', (reason) => {
