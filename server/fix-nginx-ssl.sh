@@ -43,6 +43,28 @@ server {
     listen 80;
     server_name api.saswatranjan.site;
     
+    # Socket.io WebSocket support - MUST come before general location /
+    location /socket.io/ {
+        proxy_pass http://localhost:5050;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_cache_bypass $http_upgrade;
+        
+        # WebSocket specific timeouts
+        proxy_connect_timeout 60s;
+        proxy_send_timeout 60s;
+        proxy_read_timeout 60s;
+        
+        # Disable buffering for real-time communication
+        proxy_buffering off;
+        proxy_request_buffering off;
+    }
+    
     # Proxy to your NestJS app
     location / {
         proxy_pass http://localhost:5050;
