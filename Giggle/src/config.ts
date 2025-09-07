@@ -2,15 +2,11 @@
 // src/config.ts
 import Config from 'react-native-config';
 
-// Debug logging
-console.log('All Config values:', Config);
-
+// Centralized environment configuration for the React Native app
 export const API_BASE_URL = Config.API_BASE_URL || 'http://localhost:5050';
+export const SOCKET_URL = `${API_BASE_URL}/chat`;
+export const SOCKET_PATH = '/socket.io';
 export const PERPLEXITY_API_KEY = Config.PERPLEXITY_API_KEY;
-
-// Debug logging
-console.log('API_BASE_URL:', API_BASE_URL);
-console.log('PERPLEXITY_API_KEY:', PERPLEXITY_API_KEY ? 'Set' : 'Not set');
 
 
 // const API_URL = 'http://192.168.36.79:5050'; //!-----GT MASTER

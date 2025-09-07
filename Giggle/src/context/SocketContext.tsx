@@ -4,6 +4,7 @@ import io, { Socket } from 'socket.io-client';
 import { useSelector } from 'react-redux';
 import { RootState } from '../redux/store';
 import { useGlobalContext } from './GlobalContext';
+import { SOCKET_URL, SOCKET_PATH } from '../config';
 
 interface SocketContextType {
   socket: Socket | null;
@@ -17,7 +18,6 @@ interface SocketProviderProps {
   children: ReactNode;
 }
 
-const SOCKET_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/chat`
 console.log('🔌 [SocketContext] Using socket URL:', SOCKET_URL);
 
 
@@ -54,15 +54,24 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
     }
 
     const newSocket = io(SOCKET_URL, {
+      path: SOCKET_PATH,
       auth: { token: accessToken },
-      transports: ['websocket'],
+      // Start with polling then upgrade, to be resilient across RN Android/iOS networks
+      transports: ['polling', 'websocket'],
       forceNew: true,
+      withCredentials: true,
     });
 
     setSocket(newSocket);
 
     newSocket.on('connect', () => setIsConnected(true));
     newSocket.on('disconnect', () => setIsConnected(false));
+    newSocket.on('connect_error', (err) => {
+      console.log('[SocketContext RN] connect_error:', err?.message);
+    });
+    newSocket.on('error', (err) => {
+      console.log('[SocketContext RN] error:', err);
+    });
 
     // Helper to update chatStatuses
     const updateChatStatus = (
@@ -110,7 +119,6 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
         deliveryStatus: data.deliveryStatus || {},
       }));
 
-      // Emit messageDelivered if not from current user
       if (auth?.user?.id && data.senderId !== auth.user.id) {
         newSocket.emit('messageDelivered', {
           clientMessageId: data.clientMessageId,
