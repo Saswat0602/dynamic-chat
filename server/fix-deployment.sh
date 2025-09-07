@@ -48,24 +48,18 @@ print_header "🚀 Starting Deployment Process"
 print_status "📁 Navigating to app directory..."
 cd $APP_DIR
 
-# Pull latest changes from git
-print_status "📥 Pulling latest changes from git..."
-cd ..
-git pull origin master
-print_status "📋 Current commit: $(git log --oneline -1)"
+# # Pull latest changes from git
+# print_status "📥 Pulling latest changes from git..."
+# cd ..
+# git pull origin master
+# print_status "📋 Current commit: $(git log --oneline -1)"
 
-# Check if package.json changed (for smart dependency installation)
-if [ -f "package-lock.json" ]; then
-    if [ "package-lock.json" -nt "node_modules" ] || [ ! -d "node_modules" ]; then
-        print_status "📦 Package dependencies changed. Installing..."
-        npm ci --production=false
-    else
-        print_status "✅ Dependencies are up to date. Skipping npm install."
-    fi
-else
-    print_status "📦 No package-lock.json found. Installing dependencies..."
-    npm install
-fi
+# Clean install dependencies to avoid conflicts
+print_status "🧹 Cleaning node_modules to avoid conflicts..."
+rm -rf node_modules package-lock.json
+
+print_status "📦 Installing dependencies..."
+npm install
 
 # Generate Prisma client
 print_status "🔧 Generating Prisma client..."
