@@ -48,17 +48,11 @@ print_header "🚀 Starting Deployment Process"
 print_status "📁 Navigating to app directory..."
 cd $APP_DIR
 
-# Check if we're in a git repository
-if [ ! -d ".git" ]; then
-    print_warning "Not a git repository. Skipping git pull..."
-else
-    # Pull latest changes
-    print_status "📥 Pulling latest changes from git..."
-    git pull origin main || git pull origin master
-    
-    # Show current commit
-    print_status "📋 Current commit: $(git log --oneline -1)"
-fi
+# Pull latest changes from git
+print_status "📥 Pulling latest changes from git..."
+cd ..
+git pull origin master
+print_status "📋 Current commit: $(git log --oneline -1)"
 
 # Check if package.json changed (for smart dependency installation)
 if [ -f "package-lock.json" ]; then
