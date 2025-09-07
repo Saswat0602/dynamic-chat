@@ -17,6 +17,7 @@ import { PrismaService } from '../../utils/prisma.service';
 import { AuthService } from '../../auth/auth.service';
 import { normalizeDeliveryStatus } from '../utils/message.utils';
 import { NotificationService } from '../../notification/notification.service';
+import { RedisRealtimeService } from '../../redis/redis-realtime.service';
 
 interface MessageData {
   conversationId: number;
@@ -57,6 +58,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     private prisma: PrismaService,
     private authService: AuthService,
     private notificationService: NotificationService,
+    private redisRealtimeService: RedisRealtimeService,
   ) {}
 
   // Enhanced token validation with refresh capability
@@ -114,11 +116,17 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
       const { userId, accessToken } = authResult;
       
+      // Use Redis for online status
+      await this.redisRealtimeService.setUserOnline(userId, client.id);
+      
+      // Also update PostgreSQL for persistence
       this.userService.addOnlineUser(userId, client.id);
       await this.userService.setUserOnline(userId);
       
       this.notifyUserStatusChange(userId, 'online', null);
       
+      // Get online users from Redis (faster)
+      const onlineUserIds = await this.redisRealtimeService.getOnlineUsers();
       const onlineUsers = await this.userService.getOnlineUsersWithLastSeen();
       client.emit('onlineUsers', { users: onlineUsers });
       
@@ -142,10 +150,17 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   async handleDisconnect(client: Socket) {
     const userId = this.userService.getUserIdBySocket(client.id);
     if (userId) {
-      this.clearTypingIndicator(client.id);
+      // Clear typing indicators from Redis
+      await this.clearTypingIndicator(client.id);
+      
+      // Update Redis online status
+      await this.redisRealtimeService.setUserOffline(userId, client.id);
+      
+      // Update PostgreSQL for persistence
       this.userService.removeOnlineUser(userId, client.id);
       const now = new Date();
       await this.userService.setUserOffline(userId, now);
+      
       this.notifyUserStatusChange(userId, 'offline', now);
       this.logger.log(`User ${userId} disconnected (socket: ${client.id})`);
     }
@@ -174,13 +189,21 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     }
     try {
       const savedMessage = await this.messageService.createMessage(messageData);
-      this.clearTypingIndicator(client.id);
+      await this.clearTypingIndicator(client.id);
       await this.conversationService.incrementUnread(messageData.conversationId, messageData.senderId);
       const participants = await this.conversationService.getConversationMembers(messageData.conversationId);
       // Send confirmation to sender immediately
       client.emit('messageSent', { messageId: savedMessage.id, status: 'sent', clientMessageId: savedMessage.clientMessageId });
+      
+      // Update conversation activity in Redis
+      await this.redisRealtimeService.updateConversationActivity(messageData.conversationId, messageData.senderId);
+      
       const fullMessage = await this.messageService.findByClientMessageId(savedMessage.clientMessageId);
       const readStatus = await this.prisma.messageReadStatus.findMany({ where: { messageId: fullMessage.id } });
+      
+      // Set message as delivered to sender in Redis
+      await this.redisRealtimeService.setMessageDelivered(savedMessage.id, messageData.senderId);
+      
       this.server.to(client.id).emit('newMessage', {
         ...savedMessage,
         conversationId: messageData.conversationId,
@@ -344,17 +367,45 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const userId = this.userService.getUserIdBySocket(client.id);
     if (!userId) return;
     this.logger.log(`[messageDelivered] userId=${userId}, clientMessageId=${data.clientMessageId}`);
-    await this.messageService.markAsDeliveredByClientId(data.clientMessageId, userId);
-    const { unread, lastMessage } = await this.conversationService.getUnreadAndLastMessage(data.conversationId, userId);
-    // Get the message to find the sender
-    const message = await this.messageService.findByClientMessageId(data.clientMessageId);
-    if (message) {
-      await this.notifyMessageDelivered(
-        data.clientMessageId,
-        userId,
-        data.conversationId,
-        message.senderId
-      );
+    
+    try {
+      // SECURITY: Verify user is a participant in the conversation
+      const isParticipant = await this.conversationService.getConversationMembers(data.conversationId);
+      if (!isParticipant.includes(userId)) {
+        client.emit('error', { message: 'Unauthorized: Not a participant in this conversation' });
+        return;
+      }
+      
+      // Mark as delivered in PostgreSQL (with built-in security validation)
+      await this.messageService.markAsDeliveredByClientId(data.clientMessageId, userId);
+      
+      // Get the message to find the message ID
+      const message = await this.messageService.findByClientMessageId(data.clientMessageId);
+      if (message) {
+        // SECURITY: Verify the message belongs to the specified conversation
+        if (message.conversationId !== data.conversationId) {
+          client.emit('error', { message: 'Message does not belong to this conversation' });
+          return;
+        }
+        
+        // Set message as delivered in Redis
+        await this.redisRealtimeService.setMessageDelivered(message.id, userId);
+        
+        // Update conversation activity
+        await this.redisRealtimeService.updateConversationActivity(data.conversationId, userId);
+        
+        const { unread, lastMessage } = await this.conversationService.getUnreadAndLastMessage(data.conversationId, userId);
+        
+        await this.notifyMessageDelivered(
+          data.clientMessageId, 
+          userId, 
+          data.conversationId, 
+          message.senderId
+        );
+      }
+    } catch (error) {
+      this.logger.error(`[messageDelivered] Error: ${error.message}`);
+      client.emit('error', { message: error.message });
     }
   }
 
@@ -366,25 +417,55 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const userId = this.userService.getUserIdBySocket(client.id);
     if (!userId) return;
     this.logger.log(`[messageRead] userId=${userId}, clientMessageId=${data.clientMessageId}`);
-    const wasUpdated = await this.messageService.markAsReadByClientId(data.clientMessageId, userId);
-    if (!wasUpdated) {
-      // Already read, do not emit again
-      return;
+    
+    try {
+      // SECURITY: Verify user is a participant in the conversation
+      const isParticipant = await this.conversationService.getConversationMembers(data.conversationId);
+      if (!isParticipant.includes(userId)) {
+        client.emit('error', { message: 'Unauthorized: Not a participant in this conversation' });
+        return;
+      }
+      
+      // Mark as read in PostgreSQL (with built-in security validation)
+      const wasUpdated = await this.messageService.markAsReadByClientId(data.clientMessageId, userId);
+      if (!wasUpdated) {
+        // Already read, do not emit again
+        return;
+      }
+      
+      // Get the message to find the message ID
+      const message = await this.messageService.findByClientMessageId(data.clientMessageId);
+      if (message) {
+        // SECURITY: Verify the message belongs to the specified conversation
+        if (message.conversationId !== data.conversationId) {
+          client.emit('error', { message: 'Message does not belong to this conversation' });
+          return;
+        }
+        
+        // Set message as read in Redis
+        await this.redisRealtimeService.setMessageRead(message.id, userId);
+        
+        // Update conversation activity
+        await this.redisRealtimeService.updateConversationActivity(data.conversationId, userId);
+      }
+      
+      this.logger.log(`[messageRead] DB updated for clientMessageId=${data.clientMessageId}, userId=${userId}`);
+      await this.conversationService.resetUnread(data.conversationId, userId);
+      const { unread, lastMessage } = await this.conversationService.getUnreadAndLastMessage(data.conversationId, userId);
+      
+      this.logger.log(`[messageRead] Emitting messageRead event for clientMessageId=${data.clientMessageId}, userId=${userId}`);
+      this.server.to(data.conversationId.toString()).emit('messageRead', {
+        clientMessageId: data.clientMessageId,
+        userId,
+        readAt: new Date(),
+        conversationId: data.conversationId,
+        unread,
+        lastMessage,
+      });
+    } catch (error) {
+      this.logger.error(`[messageRead] Error: ${error.message}`);
+      client.emit('error', { message: error.message });
     }
-    this.logger.log(`[messageRead] DB updated for clientMessageId=${data.clientMessageId}, userId=${userId}`);
-    await this.conversationService.resetUnread(data.conversationId, userId);
-    const { unread, lastMessage } = await this.conversationService.getUnreadAndLastMessage(data.conversationId, userId);
-    // Fetch message to get clientMessageId
-    const message = await this.messageService.findByClientMessageId(data.clientMessageId);
-    this.logger.log(`[messageRead] Emitting messageRead event for clientMessageId=${data.clientMessageId}, userId=${userId}`);
-    this.server.to(data.conversationId.toString()).emit('messageRead', {
-      clientMessageId: data.clientMessageId,
-      userId,
-      readAt: new Date(),
-      conversationId: data.conversationId,
-      unread,
-      lastMessage,
-    });
   }
 
   @SubscribeMessage('startTyping')
@@ -395,16 +476,20 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       return;
     }
 
-    this.clearTypingIndicator(client.id);
-    this.conversationService.addTypingUser(data.conversationId, userId);
+    // Clear any existing typing indicator
+    await this.clearTypingIndicator(client.id);
+    
+    // Set typing status in Redis
+    await this.redisRealtimeService.setUserTyping(userId, data.conversationId);
 
-    const timer = setTimeout(() => {
-      this.handleStopTyping({ conversationId: data.conversationId }, client);
+    // Set local timer for auto-stop
+    const timer = setTimeout(async () => {
+      await this.handleStopTyping({ conversationId: data.conversationId }, client);
     }, 3000);
 
     this.typingUsers.set(client.id, { userId, conversationId: data.conversationId, timer });
 
-    // Fetch all participants from the DB
+    // Broadcast to all participants in the conversation
     const participants = await this.conversationService.getConversationMembers(data.conversationId);
     for (const participantId of participants) {
       if (participantId !== userId) { // Don't send to the typist
@@ -419,7 +504,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       }
     }
 
-    this.broadcastTypingUsers(data.conversationId);
+    await this.broadcastTypingUsers(data.conversationId);
   }
 
   @SubscribeMessage('stopTyping')
@@ -427,9 +512,11 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const userId = this.userService.getUserIdBySocket(client.id);
     if (!userId) return;
 
-    this.clearTypingIndicator(client.id);
+    // Clear typing indicator from Redis and local state
+    await this.clearTypingIndicator(client.id);
+    await this.redisRealtimeService.removeUserTyping(userId, data.conversationId);
 
-    // Fetch all participants from the DB
+    // Broadcast to all participants in the conversation
     const participants = await this.conversationService.getConversationMembers(data.conversationId);
     for (const participantId of participants) {
       if (participantId !== userId) { // Don't send to the typist
@@ -444,7 +531,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       }
     }
 
-    this.broadcastTypingUsers(data.conversationId);
+    await this.broadcastTypingUsers(data.conversationId);
   }
 
   @SubscribeMessage('typing')
@@ -493,31 +580,57 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     
     this.logger.log(`[batchMessageDelivered] userId=${userId}, messageIds=${JSON.stringify(data.messageIds)}`);
     
-    for (const messageId of data.messageIds) {
-      await this.messageService.markAsDeliveredByClientId(messageId.toString(), userId);
-      
-      const { unread, lastMessage } = await this.conversationService.getUnreadAndLastMessage(data.conversationId, userId);
-      
-      // Get message to find sender
-      const message = await this.messageService.findById(messageId);
-      if (message) {
-        await this.notifyMessageDelivered(message.clientMessageId, userId, data.conversationId, message.senderId);
+    try {
+      // SECURITY: Verify user is a participant in the conversation
+      const isParticipant = await this.conversationService.getConversationMembers(data.conversationId);
+      if (!isParticipant.includes(userId)) {
+        client.emit('error', { message: 'Unauthorized: Not a participant in this conversation' });
+        return;
       }
+      
+      for (const messageId of data.messageIds) {
+        // Mark as delivered (with built-in security validation)
+        await this.messageService.markAsDeliveredByClientId(messageId.toString(), userId);
+        
+        const { unread, lastMessage } = await this.conversationService.getUnreadAndLastMessage(data.conversationId, userId);
+        
+        // Get message to find sender
+        const message = await this.messageService.findById(messageId);
+        if (message) {
+          // SECURITY: Verify the message belongs to the specified conversation
+          if (message.conversationId !== data.conversationId) {
+            this.logger.warn(`[batchMessageDelivered] Message ${messageId} does not belong to conversation ${data.conversationId}`);
+            continue;
+          }
+          
+          await this.notifyMessageDelivered(message.clientMessageId, userId, data.conversationId, message.senderId);
+        }
+      }
+    } catch (error) {
+      this.logger.error(`[batchMessageDelivered] Error: ${error.message}`);
+      client.emit('error', { message: error.message });
     }
   }
 
   // Helper Methods
-  private clearTypingIndicator(socketId: string) {
+  private async clearTypingIndicator(socketId: string) {
     const typingInfo = this.typingUsers.get(socketId);
     if (typingInfo) {
       clearTimeout(typingInfo.timer);
       this.typingUsers.delete(socketId);
+      
+      // Remove from Redis
+      await this.redisRealtimeService.removeUserTyping(typingInfo.userId, typingInfo.conversationId);
+      
+      // Also remove from local service for backward compatibility
       this.conversationService.removeTypingUser(typingInfo.conversationId, typingInfo.userId);
     }
   }
 
-  private broadcastTypingUsers(conversationId: number) {
-    const typingUsersArray = this.conversationService.getTypingUsers(conversationId);
+  private async broadcastTypingUsers(conversationId: number) {
+    // Get typing users from Redis (faster and more reliable)
+    const typingUsersArray = await this.redisRealtimeService.getTypingUsers(conversationId);
+    
     this.server.to(conversationId.toString()).emit('conversationTypingUsers', {
       conversationId,
       typingUsers: typingUsersArray,

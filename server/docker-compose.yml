@@ -14,6 +14,9 @@ services:
     environment:
       - PORT=5050
       - CORS_ORIGINS=http://localhost:3000,https://giggle-indol.vercel.app,https://next-web.d3g9b6nl5i2mpi.amplifyapp.com,https://api.saswatranjan.site,https://saswatranjan.site
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=
     volumes:
       - .:/app
       - /app/node_modules

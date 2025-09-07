@@ -99,10 +99,30 @@ export class MessageService {
     });
   }
 
-  // --- UPDATED: Mark as delivered using clientMessageId ---
+  // --- UPDATED: Mark as delivered using clientMessageId with security validation ---
   async markAsDeliveredByClientId(clientMessageId: string, userId: number) {
     const message = await this.findByClientMessageId(clientMessageId);
     if (!message) throw new Error('Message not found');
+    
+    // SECURITY: Verify user is a participant in the conversation
+    const isParticipant = await this.prisma.conversationParticipant.findUnique({
+      where: { 
+        userId_conversationId: { 
+          userId, 
+          conversationId: message.conversationId 
+        } 
+      }
+    });
+    
+    if (!isParticipant) {
+      throw new Error('Unauthorized: User is not a participant in this conversation');
+    }
+    
+    // SECURITY: Don't allow marking own messages as delivered to self
+    if (message.senderId === userId) {
+      throw new Error('Cannot mark own message as delivered to self');
+    }
+    
     try {
       await this.prisma.messageReadStatus.create({
         data: { messageId: message.id, userId, isRead: false }
@@ -112,10 +132,30 @@ export class MessageService {
     }
   }
 
-  // --- UPDATED: Mark as read using clientMessageId ---
+  // --- UPDATED: Mark as read using clientMessageId with security validation ---
   async markAsReadByClientId(clientMessageId: string, userId: number): Promise<boolean> {
     const message = await this.findByClientMessageId(clientMessageId);
     if (!message) throw new Error('Message not found');
+    
+    // SECURITY: Verify user is a participant in the conversation
+    const isParticipant = await this.prisma.conversationParticipant.findUnique({
+      where: { 
+        userId_conversationId: { 
+          userId, 
+          conversationId: message.conversationId 
+        } 
+      }
+    });
+    
+    if (!isParticipant) {
+      throw new Error('Unauthorized: User is not a participant in this conversation');
+    }
+    
+    // SECURITY: Don't allow marking own messages as read by self
+    if (message.senderId === userId) {
+      throw new Error('Cannot mark own message as read by self');
+    }
+    
     // Check if already read
     const existing = await this.prisma.messageReadStatus.findUnique({
       where: { messageId_userId: { messageId: message.id, userId } },
