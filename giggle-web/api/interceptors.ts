@@ -98,7 +98,6 @@ export const responseInterceptor = async (error: AxiosError): Promise<never> => 
         return axios.default(originalRequest);
       }
     } catch (refreshError) {
-      console.error('Token refresh failed:', refreshError);
       // Clear auth data if refresh fails
       const store = typeof window !== 'undefined' ? (window as any).__REDUX_STORE__ : null;
       if (store) {

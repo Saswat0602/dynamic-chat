@@ -49,8 +49,7 @@ const MessageItem: React.FC<MessageItemProps> = ({ message, isGroup }) => {
         minute: '2-digit',
         hour12: true
       });
-    } catch (error) {
-      console.error('Error formatting time:', error);
+    } catch {
       return '';
     }
   };

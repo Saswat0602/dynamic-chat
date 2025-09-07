@@ -6,7 +6,6 @@ export const conversationApi = {
       const response = await api.post('/conversations/personal', { targetUserId });
       return response.data;
     } catch (error) {
-      console.error('Error creating or getting personal conversation:', error);
       throw error;
     }
   },
@@ -18,7 +17,6 @@ export const conversationApi = {
       const response = await api.get(`/conversations/${conversationId}/messages?${params.toString()}`);
       return response.data;
     } catch (error) {
-      console.error('Error fetching messages:', error);
       return { messages: [], hasMore: false, nextCursor: null };
     }
   },
@@ -33,7 +31,6 @@ export const conversationApi = {
       });
       return response.data;
     } catch (error) {
-      console.error('Error sending message:', error);
       throw error;
     }
   },

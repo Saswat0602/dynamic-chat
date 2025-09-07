@@ -1,19 +1,17 @@
 "use client";
 import React from "react";
-import { MessageCircle, Sun, Moon, User, Wifi, WifiOff } from "lucide-react";
+import { MessageCircle, Sun, Moon, User } from "lucide-react";
 import { useTheme } from "@/context/ThemeContext";
 import { useRouter } from "next/navigation";
 import { useSelector } from "react-redux";
 import { RootState } from "@/redux/store";
 import { getUserInitials } from "@/utils/chatHelper";
-import { useSocket } from "@/context/SocketContext";
 import Image from "next/image";
 
 export default function NavBar() {
   const { theme, toggleTheme } = useTheme();
   const router = useRouter();
   const currentUser = useSelector((state: RootState) => state.auth.user);
-  const { isConnected } = useSocket();
 
   return (
     <nav
@@ -36,32 +34,18 @@ export default function NavBar() {
         <span className="text-xl font-bold">Giggle</span>
       </div>
       <div className="flex items-center gap-3">
-        {/* Socket Connection Status */}
-        <div 
-          className="p-2 rounded-full transition-all"
-          style={{
-            backgroundColor: 'var(--surface-variant)',
-            color: 'var(--on-surface)'
-          }}
-          title={isConnected ? 'Socket Connected' : 'Socket Disconnected'}
-        >
-          {isConnected ? (
-            <Wifi className="w-4 h-4 text-green-500" />
-          ) : (
-            <WifiOff className="w-4 h-4 text-red-500" />
-          )}
-        </div>
+       
 
         <button
           onClick={toggleTheme}
-          className="p-3 rounded-full hover:bg-opacity-10 transition-all"
+          className="p-2 rounded-full hover:bg-opacity-10 transition-all"
           style={{
             backgroundColor: 'var(--surface-variant)',
             color: 'var(--on-surface)'
           }}
           aria-label="Toggle theme"
         >
-          {theme === "dark" ? <Sun className="w-6 h-6" /> : <Moon className="w-6 h-6" />}
+          {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
         </button>
         
         {/* Profile Button */}

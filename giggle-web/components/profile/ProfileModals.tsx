@@ -89,8 +89,7 @@ const ProfileModals: React.FC<ProfileModalsProps> = ({
            if (cloudinaryRes.data && (cloudinaryRes.data.url || cloudinaryRes.data.secure_url)) {
              url = cloudinaryRes.data.url || cloudinaryRes.data.secure_url;
            }
-         } catch (err) {
-           console.log('Cloudinary upload failed:', err);
+         } catch {
          }
          
          // Try ImageKit if Cloudinary failed
@@ -100,8 +99,7 @@ const ProfileModals: React.FC<ProfileModalsProps> = ({
              if (imagekitRes.data && (imagekitRes.data.url || imagekitRes.data.filePath || imagekitRes.data.fileUrl)) {
                url = imagekitRes.data.url || imagekitRes.data.filePath || imagekitRes.data.fileUrl;
              }
-           } catch (err) {
-             console.log('ImageKit upload failed:', err);
+           } catch {
            }
          }
          
@@ -123,7 +121,6 @@ const ProfileModals: React.FC<ProfileModalsProps> = ({
          }
          
        } catch (e: unknown) {
-         console.error('Upload error:', e);
          const errorMessage = e instanceof Error ? e.message : 'Failed to upload image. Please try again.';
          showToast('storm', 'Upload Failed', errorMessage);
        } finally {
@@ -181,7 +178,6 @@ const ProfileModals: React.FC<ProfileModalsProps> = ({
       setEditField(null);
       showToast('shield', 'Profile Updated', 'Your profile has been updated successfully!');
     } catch (e: unknown) {
-      console.error('Profile update error:', e);
       const errorMessage = e instanceof Error ? e.message : 'Failed to update profile. Please try again.';
       showToast('storm', 'Update Failed', errorMessage);
     } finally {

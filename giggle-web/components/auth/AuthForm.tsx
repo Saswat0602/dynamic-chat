@@ -116,12 +116,10 @@ export default function AuthForm({ isMobile = false }: AuthFormProps) {
             return;
           }
           setShouldShake(true); // Trigger shake on backend error
-          console.error('Auth error:', error);
         }
       }
-    } catch (error) {
+    } catch {
       setShouldShake(true); // Trigger shake on backend error
-      console.error('Auth error:', error);
     }
   };
 

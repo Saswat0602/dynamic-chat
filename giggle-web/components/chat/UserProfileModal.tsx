@@ -19,15 +19,10 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({ isVisible, onClose,
   useEffect(() => {
     if (isVisible) {
       setIsAnimating(true);
-      // Debug user data
-      console.log('UserProfileModal - User data:', user);
-      console.log('UserProfileModal - Is online:', user?.isOnline);
-      console.log('UserProfileModal - Last seen:', user?.lastSeen);
     }
   }, [isVisible, user]);
 
   const handleClose = () => {
-    console.log('UserProfileModal handleClose');
     setIsAnimating(false);
     onClose();
   };
@@ -46,7 +41,6 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({ isVisible, onClose,
 
   const handleBlock = () => {
     if (confirm(`Are you sure you want to block ${user?.name}?`)) {
-      console.log('Blocked');
     }
   };
 

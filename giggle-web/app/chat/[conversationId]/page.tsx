@@ -41,8 +41,7 @@ const ChatScreen = () => {
         };
 
         setChat(basicChat);
-      } catch (err) {
-        console.error('Error fetching conversation:', err);
+      } catch {
         setError('Failed to load conversation');
       } finally {
         setLoading(false);

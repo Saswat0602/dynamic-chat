@@ -25,7 +25,6 @@ const SOCKET_URL =
   (typeof window !== 'undefined' && window.location.hostname === 'localhost'
     ? 'http://localhost:5050/chat'
     : 'https://api.saswatranjan.site/chat');
-console.log('🔌 [SocketContext] Using socket URL====:', SOCKET_URL);
 
 export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
   const { accessToken } = useSelector((state: RootState) => state.auth);
@@ -80,16 +79,13 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
 
     newSocket.on('connect', () => {
       setIsConnected(true);
-      console.log('🔌 [SocketContext] Connected with transport:', newSocket.io.engine.transport.name);
     });
 
     // Monitor transport upgrades
     newSocket.io.engine.on('upgrade', () => {
-      console.log('🔌 [SocketContext] Transport upgraded to:', newSocket.io.engine.transport.name);
     });
 
     newSocket.io.engine.on('upgradeError', (error) => {
-      console.error('🔌 [SocketContext] Transport upgrade failed:', error);
     });
 
     newSocket.on('disconnect', (reason) => {
@@ -97,15 +93,9 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
     });
 
     newSocket.on('connect_error', (error) => {
-      console.error('🔌 [SocketContext] Socket connection error:', error);
-      console.error('🔌 [SocketContext] Error details:', {
-        message: error.message,
-        stack: error.stack
-      });
     });
 
     newSocket.on('error', (error) => {
-      console.error('🔌 [SocketContext] Socket error:', error);
     });
 
     newSocket.on('reconnect', (attemptNumber) => {
@@ -115,11 +105,9 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
     });
 
     newSocket.on('reconnect_error', (error) => {
-      console.error('🔌 [SocketContext] Socket reconnection error:', error);
     });
 
     newSocket.on('reconnect_failed', () => {
-      console.error('🔌 [SocketContext] Socket reconnection failed');
     });
 
     // Helper to update chatStatuses

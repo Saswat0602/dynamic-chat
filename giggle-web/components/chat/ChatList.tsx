@@ -84,8 +84,7 @@ const ChatList: React.FC<ChatListProps> = ({ onSelectConversation, selectedConve
         const validUsers = Array.isArray(users) ? users : [];
         setUserResults(validUsers);
       }
-    }).catch(error => {
-      console.error('Search error:', error);
+    }).catch(() => {
       if (active) {
         setUserResults([]);
       }

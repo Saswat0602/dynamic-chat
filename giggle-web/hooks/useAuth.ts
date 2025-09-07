@@ -111,7 +111,6 @@ export const useAuth = () => {
       router.push('/auth');
     } catch (error: any) {
       dispatch(setLoading(false));
-      console.error('Logout error:', error);
       
       // Even if logout fails, clear local state and redirect
       dispatch(clearAuthData());

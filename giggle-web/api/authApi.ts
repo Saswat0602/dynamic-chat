@@ -117,7 +117,6 @@ export const authApi = {
         throw new Error('No refresh token available');
       }
 
-      console.log('Attempting to refresh access token...');
       const response = await api.post('/auth/refresh', { refreshToken });
       
       const { accessToken, refreshToken: newRefreshToken, user } = response.data.data;
@@ -137,10 +136,8 @@ export const authApi = {
         localStorage.setItem('refreshToken', newRefreshToken);
       }
       
-      console.log('Token refresh successful');
       return response.data;
     } catch (error: any) {
-      console.error('Token refresh failed:', error);
       // Clear invalid tokens
       const store = getStore();
       store?.dispatch(clearAuthData());
@@ -214,7 +211,6 @@ export const authApi = {
       const store = getStore();
       store?.dispatch(clearAuthData());
     } catch (error: any) {
-      console.error('Logout error:', error);
       // Even if logout fails, clear local data
       const store = getStore();
       store?.dispatch(clearAuthData());
@@ -226,11 +222,9 @@ export const authApi = {
     try {
       const refreshToken = localStorage.getItem('refreshToken');
       if (!refreshToken) {
-        console.log('No refresh token found, user needs to login');
         return false;
       }
 
-      console.log('Attempting to refresh token on app initialization...');
       const response = await api.post('/auth/refresh', { refreshToken });
       const { accessToken, refreshToken: newRefreshToken, user } = response.data.data;
       
@@ -245,10 +239,8 @@ export const authApi = {
         localStorage.setItem('refreshToken', newRefreshToken);
       }
       
-      console.log('Token refresh successful on app initialization');
       return true;
     } catch (error: any) {
-      console.error('Token refresh failed on app initialization:', error);
       // Clear invalid tokens
       const store = getStore();
       store?.dispatch(clearAuthData());

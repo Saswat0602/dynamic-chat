@@ -34,15 +34,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   useEffect(() => {
     const initializeAuthState = async () => {
       try {
-        console.log('Initializing auth state...');
         const refreshSuccess = await authApi.tryRefreshOnInit();
         if (refreshSuccess) {
-          console.log('Auth state initialized successfully');
         } else {
-          console.log('No valid refresh token found, user needs to login');
         }
       } catch (error) {
-        console.error('Error initializing auth state:', error);
       } finally {
         setIsInitialized(true);
       }

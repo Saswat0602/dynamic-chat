@@ -135,13 +135,6 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
   const handleSend = async () => {
     if (!input.trim() || sending) return;
 
-    console.log('📤 [ChatWindow] Starting to send message:', {
-      content: input.trim(),
-      conversationId: chat?.id,
-      isPendingChat,
-      socketConnected: socket?.connected,
-      socketId: socket?.id
-    });
 
     setSending(true);
 
@@ -153,7 +146,6 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
 
     try {
       if (isPendingChat) {
-        console.log('📤 [ChatWindow] Sending pending chat message');
         let conversationId = chat.id;
         if (chat.otherUser) {
           const conversationApi = await import('@/api/conversationApi');
@@ -164,7 +156,6 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
           api.conversationApi.sendMessage(conversationId, input.trim())
         );
       } else {
-        console.log('📤 [ChatWindow] Sending message via chatManager');
         if (!chatManager) {
           throw new Error('ChatManager is not initialized');
         }
@@ -174,7 +165,6 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
         if (!success) {
           // On mobile, try direct API call as fallback
           if (typeof window !== 'undefined' && window.innerWidth < 768) {
-            console.log('📤 [ChatWindow] Mobile fallback - trying direct API call');
             const conversationApi = await import('@/api/conversationApi');
             await conversationApi.conversationApi.sendMessage(chat.id, input.trim());
           } else {
@@ -183,25 +173,12 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
         }
       }
 
-      console.log('📤 [ChatWindow] Message sent successfully');
       setInput('');
       // Keep focus on input after sending
       setTimeout(() => {
         inputRef.current?.focus();
       }, 50);
     } catch (e) {
-      console.error('[ChatWindow] Failed to send message:', e);
-      console.error('[ChatWindow] Error details:', {
-        message: e instanceof Error ? e.message : 'Unknown error',
-        stack: e instanceof Error ? e.stack : undefined,
-        conversationId: chat?.id,
-        isPendingChat,
-        socketConnected: socket?.connected,
-        socketId: socket?.id,
-        chatManagerExists: !!chatManager
-      });
-
-      // Show more specific error message
       let errorMessage = 'Failed to send message';
       if (e instanceof Error) {
         if (e.message.includes('network') || e.message.includes('fetch')) {
@@ -223,7 +200,6 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, isPendingChat, hideHeader
   };
 
   const handleCloseProfile = () => {
-    console.log('handleCloseProfile called');
     setShowProfileModal(false);
   };
 
